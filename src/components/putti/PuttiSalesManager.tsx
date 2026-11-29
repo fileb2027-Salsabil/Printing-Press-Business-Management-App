@@ -10,6 +10,7 @@ import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { SectorChartPanel, HorizontalBarList, DonutChartCard } from '../common/SectorCharts';
 import {
   Boxes,
   Plus,
@@ -483,6 +484,39 @@ export const PuttiSalesManager: React.FC = () => {
           <span className="text-[10px] text-amber-600 font-semibold">পরবর্তীতে আদায়যোগ্য</span>
         </div>
       </div>
+
+      {/* Visual Analytics */}
+      <SectorChartPanel
+        title="পট্টি বিক্রি ও আদায়ের গ্রাফ চিত্র"
+        subtitle="ক্যাটাগরি অনুযায়ী বিক্রির পরিমাণ (কেজি) এবং নগদ-অগ্রিম-বকেয়া বিভাজন"
+        className="no-print"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <HorizontalBarList
+            title="ধরন অনুযায়ী পট্টি বিক্রি (কেজি)"
+            data={Object.entries(
+              filteredSales.reduce((acc: Record<string, number>, r) => {
+                acc[r.category] = (acc[r.category] || 0) + (r.quantityKg || 0);
+                return acc;
+              }, {})
+            ).map(([label, value]) => ({ label, value }))}
+            unitSuffix="কেজি"
+            barColor="#0284c7"
+            lang={lang}
+          />
+          <DonutChartCard
+            title="বিক্রয়ের টাকা সমন্বয় (অগ্রিম / নগদ / বাকি)"
+            centerLabel="মোট বিক্রি"
+            valueType="currency"
+            lang={lang}
+            slices={[
+              { label: 'অগ্রিম থেকে কর্তন', value: totalAdvances, color: '#4f46e5' },
+              { label: 'নগদ আদায়', value: totalCashCollected, color: '#059669' },
+              { label: 'অবশিষ্ট বাকি', value: totalDues, color: '#d97706' },
+            ]}
+          />
+        </div>
+      </SectorChartPanel>
 
       {/* Filter Bar */}
       <div className="no-print bg-white p-3 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap gap-3 items-center">

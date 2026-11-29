@@ -19,6 +19,12 @@ import {
   BadgeDollarSign,
 } from 'lucide-react';
 import { PhoneLink } from '../common/PhoneLink';
+import {
+  SectorChartPanel,
+  VerticalBarChart,
+  HorizontalBarList,
+  DonutChartCard,
+} from '../common/SectorCharts';
 
 interface DashboardProps {
   onNavigate: (tab: string) => void;
@@ -462,6 +468,109 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
           </button>
         </div>
       </div>
+
+      {/* Business & Financial Visual Analytics */}
+      <SectorChartPanel
+        title="ব্যবসার সামগ্রিক গ্রাফ ও বিশ্লেষণ (Visual Analytics)"
+        subtitle="সাম্প্রতিক আয়-ব্যয়, প্রডাকশন, বকেয়া পার্টি ও মাসিক খরচের চিত্র"
+      >
+        {(() => {
+          const numFmt = db.settings.numberFormat;
+          const dateMap = new Map<string, { income: number; expense: number; reams: number }>();
+          db.transactions.forEach((tx) => {
+            const cur = dateMap.get(tx.date) || { income: 0, expense: 0, reams: 0 };
+            if (tx.type === 'income') cur.income += tx.amount;
+            else cur.expense += tx.amount;
+            dateMap.set(tx.date, cur);
+          });
+          db.productions.forEach((p) => {
+            const cur = dateMap.get(p.date) || { income: 0, expense: 0, reams: 0 };
+            cur.reams += p.reams || 0;
+            dateMap.set(p.date, cur);
+          });
+          const sortedDates = Array.from(dateMap.keys()).sort().slice(-10);
+          const cashflowData = sortedDates.map((d) => ({
+            label: d.slice(5),
+            value: dateMap.get(d)?.income || 0,
+            secondaryValue: dateMap.get(d)?.expense || 0,
+          }));
+          const prodData = sortedDates.map((d) => ({
+            label: d.slice(5),
+            value: Math.round((dateMap.get(d)?.reams || 0) * 100) / 100,
+          }));
+
+          const partyDueData = db.parties
+            .map((party) => {
+              const openingDue = party.openingDue || 0;
+              const invTotal = db.invoices
+                .filter((inv) => inv.partyId === party.id)
+                .reduce((s, inv) => s + inv.grandTotal, 0);
+              const colTotal = db.collections
+                .filter((col) => col.partyId === party.id)
+                .reduce((s, col) => s + col.amount, 0);
+              return { label: party.name, value: Math.max(0, openingDue + invTotal - colTotal) };
+            })
+            .filter((p) => p.value > 0);
+
+          const expCatMap = new Map<string, number>();
+          monthTransactions
+            .filter((tx) => tx.type === 'expense')
+            .forEach((tx) => {
+              expCatMap.set(tx.category, (expCatMap.get(tx.category) || 0) + tx.amount);
+            });
+          const expPalette = ['#e11d48', '#d97706', '#4f46e5', '#0284c7', '#7c3aed', '#059669'];
+          const expSlices = Array.from(expCatMap.entries())
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 6)
+            .map(([label, value], i) => ({
+              label,
+              value,
+              color: expPalette[i % expPalette.length],
+            }));
+
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <VerticalBarChart
+                title="আয় বনাম ব্যয় (সাম্প্রতিক তারিখ)"
+                data={cashflowData}
+                primaryLabel="আয়"
+                secondaryLabel="ব্যয়"
+                primaryColor="#059669"
+                secondaryColor="#e11d48"
+                valueType="currency"
+                lang={lang}
+                numFmt={numFmt}
+              />
+              <VerticalBarChart
+                title="প্রডাকশন ট্রেন্ড (রিম)"
+                data={prodData}
+                primaryLabel="উৎপাদন (রিম)"
+                primaryColor="#4f46e5"
+                valueType="number"
+                unitSuffix="রিম"
+                lang={lang}
+                numFmt={numFmt}
+              />
+              <HorizontalBarList
+                title="সর্বোচ্চ বকেয়া পার্টিসমূহ"
+                data={partyDueData}
+                valueType="currency"
+                barColor="#d97706"
+                lang={lang}
+                numFmt={numFmt}
+              />
+              <DonutChartCard
+                title="চলতি মাসের ব্যয়ের খাতসমূহ"
+                slices={expSlices}
+                centerLabel="মোট ব্যয়"
+                valueType="currency"
+                lang={lang}
+                numFmt={numFmt}
+              />
+            </div>
+          );
+        })()}
+      </SectorChartPanel>
     </div>
   );
 };

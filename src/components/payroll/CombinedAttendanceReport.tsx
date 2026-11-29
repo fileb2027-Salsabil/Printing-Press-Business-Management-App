@@ -11,6 +11,7 @@ import {
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, triggerPrint } from '../common/PrintHeader';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { SectorChartPanel, VerticalBarChart, DonutChartCard } from '../common/SectorCharts';
 import {
   Layers,
   Calendar,
@@ -219,6 +220,60 @@ export const CombinedAttendanceReport: React.FC = () => {
           />
         </div>
       </div>
+
+      {/* Visual Analytics */}
+      <SectorChartPanel
+        title="সমন্বিত হাজিরা ও ওভারটাইম বেতন গ্রাফ"
+        subtitle={`${monthString} মাসের কর্মী ভিত্তিক হাজিরা বেতন বনাম OT এবং মোট বেতন বিভাজন`}
+        className="no-print"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="lg:col-span-2">
+            <VerticalBarChart
+              title="কর্মচারী অনুযায়ী হাজিরা বেতন ও OT টাকা (৳)"
+              data={filteredData.map((r) => ({
+                label: r.emp.name.split(' ')[0] || r.emp.name,
+                value: Math.round(r.calc.attendancePay),
+                secondaryValue: Math.round(r.calc.otPay),
+              }))}
+              primaryLabel="হাজিরা বেতন + বোনাস"
+              secondaryLabel="ওভারটাইম (OT)"
+              primaryColor="#059669"
+              secondaryColor="#d97706"
+              valueType="currency"
+              lang={lang}
+            />
+          </div>
+          <DonutChartCard
+            title="মোট বেতন খাতের বিভাজন"
+            centerLabel="মোট নিট"
+            valueType="currency"
+            lang={lang}
+            slices={[
+              {
+                label: 'হাজিরা বেতন',
+                value: filteredData.reduce((s, r) => s + r.calc.attendanceSalary, 0),
+                color: '#059669',
+              },
+              {
+                label: 'হাজিরা বোনাস',
+                value: filteredData.reduce((s, r) => s + r.calc.attendanceBonus, 0),
+                color: '#0284c7',
+              },
+              {
+                label: 'OT টাকা',
+                value: filteredData.reduce((s, r) => s + r.calc.otPay, 0),
+                color: '#d97706',
+              },
+              {
+                label: 'অগ্রিম কর্তন',
+                value: filteredData.reduce((s, r) => s + r.advanceDue, 0),
+                color: '#7c3aed',
+              },
+            ]}
+          />
+        </div>
+      </SectorChartPanel>
 
       {/* Master Combined Table */}
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">

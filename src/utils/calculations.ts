@@ -279,28 +279,39 @@ export function calculateProductionMetrics(
   sheetsPerReam: number = 500,
   method: 'forma_impression' | 'copies_direct' = 'forma_impression'
 ): { calculatedSheets: number; calculatedReams: number } {
-  const safeForma = Math.max(1, forma || 1);
+  const safeForma = Number.isFinite(forma) && forma > 0 ? forma : 0;
   const reamDivisorSheets = sheetsPerReam > 0 ? sheetsPerReam : 500;
+
+  if (safeForma <= 0) {
+    return { calculatedSheets: 0, calculatedReams: 0 };
+  }
 
   let calculatedSheets = 0;
   let calculatedReams = 0;
 
   if (method === 'forma_impression') {
     // 1000 copies = 1 ream = 500 sheets per forma
-    const effectiveCopies = copies > 0 ? copies : (chhapa > 0 ? chhapa : 1000);
+    const effectiveCopies = copies > 0 ? copies : (chhapa > 0 ? chhapa : 0);
+    if (effectiveCopies <= 0) {
+      return { calculatedSheets: 0, calculatedReams: 0 };
+    }
     const totalCopies = effectiveCopies * safeForma;
     calculatedReams = totalCopies / 1000;
     calculatedSheets = calculatedReams * reamDivisorSheets;
   } else {
     // copies_direct: 1000 copies = 1 ream = 500 sheets
-    const totalCopies = (copies > 0 ? copies : 1000) * safeForma;
+    const effectiveCopies = copies > 0 ? copies : 0;
+    if (effectiveCopies <= 0) {
+      return { calculatedSheets: 0, calculatedReams: 0 };
+    }
+    const totalCopies = effectiveCopies * safeForma;
     calculatedReams = totalCopies / 1000;
     calculatedSheets = calculatedReams * reamDivisorSheets;
   }
 
   return {
-    calculatedSheets: Math.round(calculatedSheets),
-    calculatedReams: roundToTwo(calculatedReams),
+    calculatedSheets: roundToPrecision(calculatedSheets, 6),
+    calculatedReams: roundToPrecision(calculatedReams, 6),
   };
 }
 
@@ -333,6 +344,16 @@ export function calculateInvoice(
  */
 export function roundToTwo(num: number): number {
   return Math.round((num + Number.EPSILON) * 100) / 100;
+}
+
+/**
+ * Number rounding to arbitrary decimal precision (up to 6 decimal places by default)
+ * to eliminate IEEE-754 floating-point artifacts while keeping full user precision.
+ */
+export function roundToPrecision(num: number, decimals: number = 6): number {
+  if (!Number.isFinite(num)) return 0;
+  const factor = Math.pow(10, decimals);
+  return Math.round((num + Number.EPSILON) * factor) / factor;
 }
 
 /**
@@ -391,7 +412,7 @@ export function formatNumber(
   const num = typeof value === 'number' ? value : parseFloat(String(value));
   if (isNaN(num)) return String(value);
 
-  const formatted = num.toLocaleString('en-US');
+  const formatted = num.toLocaleString('en-US', { maximumFractionDigits: 6 });
   const targetFmt = numberFormat || activeGlobalNumberFormat || (lang === 'bn' ? 'bn' : 'en');
   const useBangla = targetFmt === 'bn';
   return useBangla ? toBanglaDigits(formatted) : formatted;

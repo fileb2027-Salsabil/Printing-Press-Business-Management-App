@@ -11,6 +11,7 @@ import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { SectorChartPanel, HorizontalBarList, DonutChartCard } from '../common/SectorCharts';
 import { CuttingWorkerLedgerModal } from './CuttingWorkerLedgerModal';
 import { CuttingPaymentModal } from './CuttingPaymentModal';
 import {
@@ -354,6 +355,46 @@ export const PaperCuttingManager: React.FC = () => {
           subtitle={`মোট রিম কাটা হয়েছে: ${totalCuttingReams} রিম | মোট কাটিং খরচ: ${formatCurrency(totalCuttingCost, lang)}`}
         />
       </div>
+
+      {/* Visual Analytics */}
+      <SectorChartPanel
+        title="কাগজ কাটিং খরচ ও রিম গ্রাফ বিশ্লেষণ"
+        subtitle="কাটিং ম্যান অনুযায়ী কাজের পরিমাণ ও বিল পরিশোধের অবস্থা"
+        className="no-print"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <HorizontalBarList
+            title="কাটিং ম্যান অনুযায়ী মোট বিল (৳)"
+            data={Object.entries(
+              filteredRecords.reduce((acc: Record<string, number>, r) => {
+                const name = r.cuttingWorkerName || 'অনির্ধারিত';
+                acc[name] = (acc[name] || 0) + (r.totalCost || 0);
+                return acc;
+              }, {})
+            ).map(([label, value]) => ({ label, value }))}
+            valueType="currency"
+            barColor="#e11d48"
+            lang={lang}
+          />
+          <DonutChartCard
+            title="কাটিং বিল পরিশোধ বনাম বকেয়া"
+            centerLabel="মোট খরচ"
+            valueType="currency"
+            lang={lang}
+            slices={(() => {
+              const totalPaid = filteredRecords.reduce(
+                (s, r) => s + (r.paidAmount !== undefined ? r.paidAmount : r.totalCost),
+                0
+              );
+              const totalDue = Math.max(0, totalCuttingCost - totalPaid);
+              return [
+                { label: 'পরিশোধিত', value: totalPaid, color: '#059669' },
+                { label: 'বকেয়া', value: totalDue, color: '#e11d48' },
+              ];
+            })()}
+          />
+        </div>
+      </SectorChartPanel>
 
       {/* Tabs */}
       <div className="no-print border-b border-slate-200 flex space-x-2">

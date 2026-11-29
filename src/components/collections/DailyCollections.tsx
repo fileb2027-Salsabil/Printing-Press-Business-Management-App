@@ -7,6 +7,11 @@ import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '
 import { ConfirmModal } from '../common/ConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
 import {
+  SectorChartPanel,
+  VerticalBarChart,
+  DonutChartCard,
+} from '../common/SectorCharts';
+import {
   CreditCard,
   Plus,
   Search,
@@ -265,6 +270,55 @@ export const DailyCollections: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Collection Visual Analytics */}
+      <SectorChartPanel
+        title="কালেকশন গ্রাফ ও বিশ্লেষণ"
+        subtitle={`মোট আদায়: ${formatCurrency(totalCollected, lang)}`}
+        className="no-print"
+      >
+        {(() => {
+          const numFmt = db.settings.numberFormat;
+          const dateMap = new Map<string, number>();
+          const methodMap = new Map<string, number>();
+          filteredCollections.forEach((col) => {
+            dateMap.set(col.date, (dateMap.get(col.date) || 0) + col.amount);
+            const m = col.paymentMethod || 'cash';
+            methodMap.set(m, (methodMap.get(m) || 0) + col.amount);
+          });
+          const dateBars = Array.from(dateMap.keys())
+            .sort()
+            .slice(-12)
+            .map((d) => ({ label: d.slice(5), value: dateMap.get(d) || 0 }));
+          const palette = ['#059669', '#2563eb', '#d97706', '#9333ea', '#0284c7'];
+          const methodSlices = Array.from(methodMap.entries()).map(([label, value], i) => ({
+            label: label.toUpperCase(),
+            value,
+            color: palette[i % palette.length],
+          }));
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <VerticalBarChart
+                title="তারিখ অনুযায়ী কালেকশন (৳)"
+                data={dateBars}
+                primaryLabel="আদায়"
+                primaryColor="#059669"
+                valueType="currency"
+                lang={lang}
+                numFmt={numFmt}
+              />
+              <DonutChartCard
+                title="পেমেন্ট মাধ্যম অনুযায়ী আদায়"
+                slices={methodSlices}
+                centerLabel="মোট আদায়"
+                valueType="currency"
+                lang={lang}
+                numFmt={numFmt}
+              />
+            </div>
+          );
+        })()}
+      </SectorChartPanel>
 
       {/* Collections Table */}
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">

@@ -5,6 +5,11 @@ import { formatCurrency } from '../../utils/calculations';
 import { translations } from '../../utils/i18n';
 import { SmartNumberInput } from '../common/SmartNumberInput';
 import {
+  SectorChartPanel,
+  HorizontalBarList,
+  DonutChartCard,
+} from '../common/SectorCharts';
+import {
   BookOpen,
   Plus,
   Search,
@@ -217,6 +222,49 @@ export const BookManager: React.FC<BookManagerProps> = ({ onSelectParty }) => {
           className="w-full text-xs outline-none bg-transparent"
         />
       </div>
+
+      {/* Books Visual Analytics */}
+      <SectorChartPanel
+        title="বইয়ের হিসাব গ্রাফ ও বিশ্লেষণ"
+        subtitle={`মোট বই: ${db.books.length} টি`}
+      >
+        {(() => {
+          const formaData = filteredBooks.map((b) => ({ label: b.name, value: b.forma || 0 }));
+          const dcCount = filteredBooks.filter((b) => {
+            const s = (b.size || '').toLowerCase();
+            return s.includes('dc') || s.includes('20*30') || s.includes('২০×৩০');
+          }).length;
+          const ddCount = filteredBooks.filter((b) => {
+            const s = (b.size || '').toLowerCase();
+            return s.includes('dd') || s.includes('23*36') || s.includes('২৩×৩৬');
+          }).length;
+          const otherCount = Math.max(0, filteredBooks.length - dcCount - ddCount);
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <HorizontalBarList
+                title="বই অনুযায়ী ফর্মা সংখ্যা"
+                data={formaData}
+                unitSuffix="ফর্মা"
+                barColor="#059669"
+                lang={lang}
+                numFmt={db.settings.numberFormat}
+              />
+              <DonutChartCard
+                title="বই / প্লেট সাইজ অনুযায়ী বিভাজন"
+                slices={[
+                  { label: '23*36 DD', value: ddCount, color: '#2563eb' },
+                  { label: '20*30 DC', value: dcCount, color: '#d97706' },
+                  { label: 'অন্যান্য সাইজ', value: otherCount, color: '#64748b' },
+                ]}
+                centerLabel="মোট বই"
+                unitSuffix="টি"
+                lang={lang}
+                numFmt={db.settings.numberFormat}
+              />
+            </div>
+          );
+        })()}
+      </SectorChartPanel>
 
       {/* Books Table */}
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
@@ -540,7 +588,6 @@ export const BookManager: React.FC<BookManagerProps> = ({ onSelectParty }) => {
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">ফর্মা সংখ্যা</label>
                   <SmartNumberInput
-                    integer
                     min={0}
                     fallbackOnBlur={0}
                     value={form.forma}
@@ -551,7 +598,6 @@ export const BookManager: React.FC<BookManagerProps> = ({ onSelectParty }) => {
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">প্লেট সংখ্যা</label>
                   <SmartNumberInput
-                    integer
                     min={0}
                     fallbackOnBlur={0}
                     value={form.plates}

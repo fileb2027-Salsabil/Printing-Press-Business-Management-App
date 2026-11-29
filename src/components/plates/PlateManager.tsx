@@ -7,6 +7,11 @@ import { PrintHeader, PrintSignatures, triggerPrint } from '../common/PrintHeade
 import { ConfirmModal } from '../common/ConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
 import {
+  SectorChartPanel,
+  DonutChartCard,
+  HorizontalBarList,
+} from '../common/SectorCharts';
+import {
   Disc,
   Plus,
   Search,
@@ -536,6 +541,48 @@ export const PlateManager: React.FC = () => {
         </div>
       </div>
 
+      {/* Plate Visual Analytics */}
+      <SectorChartPanel
+        title="প্লেট অবস্থান ও পার্টিভিত্তিক গ্রাফ"
+        subtitle={`মোট প্লেট: ${totalCount} টি (${plates.length} টি রেকর্ড)`}
+        className="no-print"
+      >
+        {(() => {
+          const numFmt = db.settings.numberFormat;
+          const partyMap = new Map<string, number>();
+          plates.forEach((p) => {
+            partyMap.set(p.partyName, (partyMap.get(p.partyName) || 0) + (p.plateCount || 0));
+          });
+          const partyData = Array.from(partyMap.entries()).map(([label, value]) => ({ label, value }));
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <DonutChartCard
+                title="প্লেটের অবস্থান অনুযায়ী বণ্টন"
+                slices={[
+                  { label: 'প্রেসে আছে', value: inPressCount, color: '#2563eb' },
+                  { label: 'গোডাউন-১', value: inGodown1Count, color: '#d97706' },
+                  { label: 'গোডাউন-২', value: inGodown2Count, color: '#b45309' },
+                  { label: 'বিক্রি হয়েছে', value: soldCount, color: '#9333ea' },
+                  { label: 'পার্টিকে ফেরত', value: returnedCount, color: '#059669' },
+                ]}
+                centerLabel="মোট প্লেট"
+                unitSuffix="টি"
+                lang={lang}
+                numFmt={numFmt}
+              />
+              <HorizontalBarList
+                title="পার্টি অনুযায়ী প্লেট সংখ্যা"
+                data={partyData}
+                unitSuffix="টি"
+                barColor="#2563eb"
+                lang={lang}
+                numFmt={numFmt}
+              />
+            </div>
+          );
+        })()}
+      </SectorChartPanel>
+
       {/* Filter and Search Bar */}
       <div className="no-print bg-white p-3 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row items-center gap-3">
         <div className="flex-1 flex items-center space-x-2 w-full">
@@ -991,13 +1038,12 @@ export const PlateManager: React.FC = () => {
                     প্লেট সংখ্যা *
                   </label>
                   <SmartNumberInput
-                    integer
                     required
                     min={0}
                     clearableToEmpty
                     value={plateCount}
                     onTextValueChange={(s) =>
-                      setPlateCount(s === '' ? '' : Number.isFinite(parseInt(s, 10)) ? parseInt(s, 10) : '')
+                      setPlateCount(s === '' ? '' : Number.isFinite(parseFloat(s)) ? parseFloat(s) : '')
                     }
                     className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900"
                   />

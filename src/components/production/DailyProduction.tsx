@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useDatabase } from '../../context/DatabaseContext';
 import { Production, ProductionItemType } from '../../types';
-import { calculateProductionMetrics, formatDate, formatNumber } from '../../utils/calculations';
+import { calculateProductionMetrics, formatDate, formatNumber, roundToPrecision } from '../../utils/calculations';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
@@ -25,6 +25,12 @@ import {
   Bookmark,
 } from 'lucide-react';
 import { PhoneLink } from '../common/PhoneLink';
+import {
+  SectorChartPanel,
+  VerticalBarChart,
+  DonutChartCard,
+  HorizontalBarList,
+} from '../common/SectorCharts';
 
 export const DailyProduction: React.FC = () => {
   const { db, isReadOnly, addProduction, updateProduction, deleteProduction, addParty, addBook, getPaperStockBalance } = useDatabase();
@@ -90,32 +96,53 @@ export const DailyProduction: React.FC = () => {
     const party = db.parties.find((p) => p.id === partyId);
     const partyBooks = db.books.filter((b) => b.partyIds?.includes(partyId));
     const firstBook = partyBooks[0] || db.books[0];
-    setForm((prev) => ({
-      ...prev,
-      partyId,
-      bookId: firstBook?.id || '',
-      forma: firstBook?.forma || 1,
-      plates: firstBook?.plates || 4,
-    }));
+    setForm((prev) => {
+      const nextForma = firstBook?.forma ?? prev.forma;
+      const metrics = calculateProductionMetrics(
+        nextForma,
+        prev.chhapa,
+        prev.copies,
+        db.settings.sheetsPerReam || 500,
+        prev.calculationMethod as any
+      );
+      return {
+        ...prev,
+        partyId,
+        bookId: firstBook?.id || '',
+        forma: nextForma,
+        plates: firstBook?.plates ?? prev.plates,
+        sheets: metrics.calculatedSheets,
+        reams: metrics.calculatedReams,
+      };
+    });
     if (party) setPartySearch(party.name);
     if (firstBook) setBookSearch(firstBook.name);
     setIsPartyDropdownOpen(false);
-    recalcMetrics(firstBook?.forma || form.forma, form.chhapa, form.copies);
   };
 
   const handleBookChange = (bookId: string) => {
     const book = db.books.find((b) => b.id === bookId);
     if (book) {
-      setForm((prev) => ({
-        ...prev,
-        bookId,
-        forma: book.forma,
-        plates: book.plates,
-        paperSize: book.size || prev.paperSize,
-      }));
+      setForm((prev) => {
+        const metrics = calculateProductionMetrics(
+          book.forma,
+          prev.chhapa,
+          prev.copies,
+          db.settings.sheetsPerReam || 500,
+          prev.calculationMethod as any
+        );
+        return {
+          ...prev,
+          bookId,
+          forma: book.forma,
+          plates: book.plates,
+          paperSize: book.size || prev.paperSize,
+          sheets: metrics.calculatedSheets,
+          reams: metrics.calculatedReams,
+        };
+      });
       setBookSearch(book.name);
       setIsBookDropdownOpen(false);
-      recalcMetrics(book.forma, form.chhapa, form.copies);
     }
   };
 
@@ -153,8 +180,8 @@ export const DailyProduction: React.FC = () => {
     const created = addBook({
       name: name.trim(),
       code: `BK-${Date.now().toString().slice(-4)}`,
-      forma: form.forma || 1,
-      plates: form.plates || 4,
+      forma: form.forma ?? 0,
+      plates: form.plates ?? 0,
       defaultRate: db.settings.globalDefaultRatePerForma || 450,
       partyIds: form.partyId ? [form.partyId] : [],
       isActive: true,
@@ -169,19 +196,21 @@ export const DailyProduction: React.FC = () => {
     setIsBookDropdownOpen(false);
   };
 
-  const recalcMetrics = (forma: number, chhapa: number, copies: number) => {
-    const metrics = calculateProductionMetrics(
-      forma,
-      chhapa,
-      copies,
-      db.settings.sheetsPerReam || 500,
-      form.calculationMethod as any
-    );
-    setForm((prev) => ({
-      ...prev,
-      sheets: metrics.calculatedSheets,
-      reams: metrics.calculatedReams,
-    }));
+  const recalcMetrics = (forma: number, chhapa: number, copies: number, methodOverride?: string) => {
+    setForm((prev) => {
+      const metrics = calculateProductionMetrics(
+        forma,
+        chhapa,
+        copies,
+        db.settings.sheetsPerReam || 500,
+        (methodOverride || prev.calculationMethod) as any
+      );
+      return {
+        ...prev,
+        sheets: metrics.calculatedSheets,
+        reams: metrics.calculatedReams,
+      };
+    });
   };
 
   const handleOpenModal = (prod?: Production) => {
@@ -288,8 +317,8 @@ export const DailyProduction: React.FC = () => {
         const createdBook = addBook({
           name: bookSearch.trim(),
           code: `BK-${Date.now().toString().slice(-4)}`,
-          forma: form.forma || 1,
-          plates: form.plates || 4,
+          forma: form.forma ?? 0,
+          plates: form.plates ?? 0,
           defaultRate: db.settings.globalDefaultRatePerForma || 450,
           partyIds: [finalPartyId],
           isActive: true,
@@ -362,10 +391,16 @@ export const DailyProduction: React.FC = () => {
     return matchDate && matchParty && matchItem && matchSearch;
   });
 
-  const totalReams = filteredProductions.reduce((s, p) => s + p.reams, 0);
-  const totalSheets = filteredProductions.reduce((s, p) => s + p.sheets, 0);
-  const totalBookReams = filteredProductions.filter(p => (p.itemType || 'book') === 'book').reduce((s, p) => s + p.reams, 0);
-  const totalCoverReams = filteredProductions.filter(p => p.itemType === 'cover').reduce((s, p) => s + p.reams, 0);
+  const totalReams = roundToPrecision(filteredProductions.reduce((s, p) => s + p.reams, 0), 6);
+  const totalSheets = roundToPrecision(filteredProductions.reduce((s, p) => s + p.sheets, 0), 6);
+  const totalBookReams = roundToPrecision(
+    filteredProductions.filter(p => (p.itemType || 'book') === 'book').reduce((s, p) => s + p.reams, 0),
+    6
+  );
+  const totalCoverReams = roundToPrecision(
+    filteredProductions.filter(p => p.itemType === 'cover').reduce((s, p) => s + p.reams, 0),
+    6
+  );
 
   if (selectedProdSlip) {
     const slipParty = db.parties.find((pty) => pty.id === selectedProdSlip.partyId);
@@ -604,6 +639,63 @@ export const DailyProduction: React.FC = () => {
         </div>
       </div>
 
+      {/* Production Visual Charts */}
+      <SectorChartPanel
+        title="প্রডাকশন গ্রাফ ও বিশ্লেষণ"
+        subtitle={`মোট ${formatNumber(filteredProductions.length, lang, numFmt)} টি রেকর্ড • ${formatNumber(totalReams, lang, numFmt)} রিম (${formatNumber(totalSheets, lang, numFmt)} শিট)`}
+        className="no-print"
+      >
+        {(() => {
+          const dateTotals = new Map<string, number>();
+          const bookTotals = new Map<string, number>();
+          filteredProductions.forEach((p) => {
+            dateTotals.set(p.date, roundToPrecision((dateTotals.get(p.date) || 0) + (p.reams || 0), 4));
+            const bkName = db.books.find((b) => b.id === p.bookId)?.name || 'অন্যান্য বই';
+            bookTotals.set(bkName, roundToPrecision((bookTotals.get(bkName) || 0) + (p.reams || 0), 4));
+          });
+          const dateChartData = Array.from(dateTotals.keys())
+            .sort()
+            .slice(-12)
+            .map((d) => ({ label: d.slice(5), value: dateTotals.get(d) || 0 }));
+          const topBookData = Array.from(bookTotals.entries()).map(([label, value]) => ({
+            label,
+            value,
+          }));
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <VerticalBarChart
+                title="তারিখ অনুযায়ী উৎপাদন (রিম)"
+                data={dateChartData}
+                primaryLabel="রিম"
+                primaryColor="#059669"
+                unitSuffix="রিম"
+                lang={lang}
+                numFmt={numFmt}
+              />
+              <DonutChartCard
+                title="বই বনাম কভার বিভাজন (রিম)"
+                slices={[
+                  { label: '📖 বই (ভেতরের ফর্মা)', value: totalBookReams, color: '#2563eb' },
+                  { label: '📕 কভার', value: totalCoverReams, color: '#9333ea' },
+                ]}
+                centerLabel="মোট রিম"
+                unitSuffix="রিম"
+                lang={lang}
+                numFmt={numFmt}
+              />
+              <HorizontalBarList
+                title="সর্বোচ্চ উৎপাদিত বইসমূহ (রিম)"
+                data={topBookData}
+                unitSuffix="রিম"
+                barColor="#0d9488"
+                lang={lang}
+                numFmt={numFmt}
+              />
+            </div>
+          );
+        })()}
+      </SectorChartPanel>
+
       {/* Productions Table */}
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
@@ -807,15 +899,25 @@ export const DailyProduction: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      setForm((prev) => ({
-                        ...prev,
-                        itemType: 'cover',
-                        forma: 1,
-                        plates: 4,
-                        colorCount: 4,
-                        paperType: prev.paperType === 'অফসেট পেপার' ? 'আর্ট পেপার' : prev.paperType,
-                      }));
-                      recalcMetrics(1, form.chhapa, form.copies);
+                      setForm((prev) => {
+                        const metrics = calculateProductionMetrics(
+                          1,
+                          prev.chhapa,
+                          prev.copies,
+                          db.settings.sheetsPerReam || 500,
+                          prev.calculationMethod as any
+                        );
+                        return {
+                          ...prev,
+                          itemType: 'cover',
+                          forma: 1,
+                          plates: 4,
+                          colorCount: 4,
+                          paperType: prev.paperType === 'অফসেট পেপার' ? 'আর্ট পেপার' : prev.paperType,
+                          sheets: metrics.calculatedSheets,
+                          reams: metrics.calculatedReams,
+                        };
+                      });
                     }}
                     className={`py-2 px-3 rounded-xl text-xs font-bold border flex items-center justify-center space-x-2 transition ${
                       form.itemType === 'cover'
@@ -849,8 +951,22 @@ export const DailyProduction: React.FC = () => {
                   <select
                     value={form.calculationMethod}
                     onChange={(e) => {
-                      setForm({ ...form, calculationMethod: e.target.value });
-                      recalcMetrics(form.forma, form.chhapa, form.copies);
+                      const nextMethod = e.target.value;
+                      setForm((prev) => {
+                        const metrics = calculateProductionMetrics(
+                          prev.forma,
+                          prev.chhapa,
+                          prev.copies,
+                          db.settings.sheetsPerReam || 500,
+                          nextMethod as any
+                        );
+                        return {
+                          ...prev,
+                          calculationMethod: nextMethod,
+                          sheets: metrics.calculatedSheets,
+                          reams: metrics.calculatedReams,
+                        };
+                      });
                     }}
                     className="w-full border rounded-lg p-2 text-xs"
                   >
@@ -1022,11 +1138,10 @@ export const DailyProduction: React.FC = () => {
                   {/* Paper Size: 100% Custom writable */}
                   <div>
                     <label className="block text-xs font-bold text-slate-800 mb-1">
-                      কাগজের সাইজ (ইচ্ছামত লিখুন) *
+                      কাগজের সাইজ (ইচ্ছামত লিখুন)
                     </label>
                     <input
                       type="text"
-                      required
                       value={form.paperSize}
                       onChange={(e) => setForm({ ...form, paperSize: e.target.value })}
                       placeholder="যেমন: ২৩×৩৬, ২০×৩০, ২৪×৩৬"
@@ -1055,7 +1170,7 @@ export const DailyProduction: React.FC = () => {
                   {/* Paper GSM: Custom writable with chips */}
                   <div>
                     <label className="block text-xs font-bold text-slate-800 mb-1">
-                      কাগজের গ্রাম (GSM) *
+                      কাগজের গ্রাম (GSM)
                     </label>
                     <input
                       type="text"
@@ -1128,11 +1243,11 @@ export const DailyProduction: React.FC = () => {
                             : 'text-emerald-700'
                         }`}
                       >
-                        {getPaperStockBalance(form.paperSize, form.paperType, form.partyId, form.paperGsm).toFixed(2)} রিম
+                        {formatNumber(roundToPrecision(getPaperStockBalance(form.paperSize, form.paperType, form.partyId, form.paperGsm), 4), lang, numFmt)} রিম
                       </span>
                     </div>
                     <span className="text-[10px] text-amber-900 font-semibold bg-amber-100/70 px-2 py-0.5 rounded">
-                      প্রডাকশন সেভ করলে শুধুমাত্র এই পার্টির স্টক থেকেই {form.reams} রিম খরচ হবে
+                      প্রডাকশন সেভ করলে শুধুমাত্র এই পার্টির স্টক থেকেই {formatNumber(form.reams, lang, numFmt)} রিম খরচ হবে
                     </span>
                   </div>
                 )}
@@ -1143,7 +1258,7 @@ export const DailyProduction: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
                     <Palette className="w-4 h-4 text-indigo-700" />
-                    <span>কয় কালার ছাপা হবে? *</span>
+                    <span>কয় কালার ছাপা হবে?</span>
                   </label>
                   <span className="text-[10px] text-indigo-700 font-bold bg-indigo-100 px-2 py-0.5 rounded-full">
                     কালার সিলেকশন
@@ -1159,7 +1274,7 @@ export const DailyProduction: React.FC = () => {
                         setForm((prev) => ({
                           ...prev,
                           colorCount: num,
-                          plates: num === 1 ? (prev.plates > 2 ? 1 : prev.plates) : num * (prev.forma || 1),
+                          plates: num === 1 ? (prev.plates > 2 ? 1 : prev.plates) : roundToPrecision(num * (prev.forma || 0), 4),
                         }));
                       }}
                       className={`py-2 rounded-lg text-xs font-bold border transition ${
@@ -1222,54 +1337,89 @@ export const DailyProduction: React.FC = () => {
 
               <div className="grid grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">ফর্মা</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">ফর্মা (ঐচ্ছিক)</label>
                   <SmartNumberInput
-                    integer
                     min={0}
                     fallbackOnBlur={0}
                     value={form.forma}
                     onValueChange={(f) => {
-                      setForm({ ...form, forma: f });
-                      recalcMetrics(f, form.chhapa, form.copies);
+                      setForm((prev) => {
+                        const metrics = calculateProductionMetrics(
+                          f,
+                          prev.chhapa,
+                          prev.copies,
+                          db.settings.sheetsPerReam || 500,
+                          prev.calculationMethod as any
+                        );
+                        return {
+                          ...prev,
+                          forma: f,
+                          sheets: metrics.calculatedSheets,
+                          reams: metrics.calculatedReams,
+                        };
+                      });
                     }}
                     className="w-full border rounded p-1.5 text-xs text-center font-bold"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">প্লেট</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">প্লেট (ঐচ্ছিক)</label>
                   <SmartNumberInput
-                    integer
                     min={0}
                     fallbackOnBlur={0}
                     value={form.plates}
-                    onValueChange={(val) => setForm({ ...form, plates: val })}
+                    onValueChange={(val) => setForm((prev) => ({ ...prev, plates: val }))}
                     className="w-full border rounded p-1.5 text-xs text-center font-bold"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">ছাপা (কাউন্টার)</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">ছাপা (ঐচ্ছিক)</label>
                   <SmartNumberInput
-                    integer
                     min={0}
                     fallbackOnBlur={0}
                     value={form.chhapa}
                     onValueChange={(ch) => {
-                      setForm({ ...form, chhapa: ch });
-                      recalcMetrics(form.forma, ch, form.copies);
+                      setForm((prev) => {
+                        const metrics = calculateProductionMetrics(
+                          prev.forma,
+                          ch,
+                          prev.copies,
+                          db.settings.sheetsPerReam || 500,
+                          prev.calculationMethod as any
+                        );
+                        return {
+                          ...prev,
+                          chhapa: ch,
+                          sheets: metrics.calculatedSheets,
+                          reams: metrics.calculatedReams,
+                        };
+                      });
                     }}
                     className="w-full border rounded p-1.5 text-xs text-center font-bold font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">কপি সংখ্যা</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">কপি (ঐচ্ছিক)</label>
                   <SmartNumberInput
-                    integer
                     min={0}
                     fallbackOnBlur={0}
                     value={form.copies}
                     onValueChange={(cp) => {
-                      setForm({ ...form, copies: cp });
-                      recalcMetrics(form.forma, form.chhapa, cp);
+                      setForm((prev) => {
+                        const metrics = calculateProductionMetrics(
+                          prev.forma,
+                          prev.chhapa,
+                          cp,
+                          db.settings.sheetsPerReam || 500,
+                          prev.calculationMethod as any
+                        );
+                        return {
+                          ...prev,
+                          copies: cp,
+                          sheets: metrics.calculatedSheets,
+                          reams: metrics.calculatedReams,
+                        };
+                      });
                     }}
                     className="w-full border rounded p-1.5 text-xs text-center font-bold"
                   />
@@ -1280,16 +1430,15 @@ export const DailyProduction: React.FC = () => {
                 <div>
                   <span className="block text-[11px] font-bold text-emerald-800">মোট শিট (Sheets)</span>
                   <SmartNumberInput
-                    integer
                     min={0}
                     fallbackOnBlur={0}
                     value={form.sheets}
                     onValueChange={(sh) => {
-                      setForm({
-                        ...form,
+                      setForm((prev) => ({
+                        ...prev,
                         sheets: sh,
-                        reams: Math.round((sh / (db.settings.sheetsPerReam || 500)) * 100) / 100,
-                      });
+                        reams: roundToPrecision(sh / (db.settings.sheetsPerReam || 500), 6),
+                      }));
                     }}
                     className="w-full border border-emerald-300 rounded p-1.5 text-sm font-bold bg-white text-emerald-900"
                   />
@@ -1303,11 +1452,11 @@ export const DailyProduction: React.FC = () => {
                     fallbackOnBlur={0}
                     value={form.reams}
                     onValueChange={(rm) => {
-                      setForm({
-                        ...form,
+                      setForm((prev) => ({
+                        ...prev,
                         reams: rm,
-                        sheets: Math.round(rm * (db.settings.sheetsPerReam || 500)),
-                      });
+                        sheets: roundToPrecision(rm * (db.settings.sheetsPerReam || 500), 6),
+                      }));
                     }}
                     className="w-full border border-emerald-300 rounded p-1.5 text-sm font-bold bg-white text-emerald-900"
                   />

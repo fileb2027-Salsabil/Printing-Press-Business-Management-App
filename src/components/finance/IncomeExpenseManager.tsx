@@ -7,6 +7,11 @@ import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '
 import { ConfirmModal } from '../common/ConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
 import {
+  SectorChartPanel,
+  VerticalBarChart,
+  DonutChartCard,
+} from '../common/SectorCharts';
+import {
   TrendingUp,
   TrendingDown,
   Plus,
@@ -306,6 +311,64 @@ export const IncomeExpenseManager: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Income & Expense Visual Analytics */}
+      <SectorChartPanel
+        title="আয় ও ব্যয়ের গ্রাফ বিশ্লেষণ"
+        subtitle={`মোট আয়: ${formatCurrency(totalIncome, lang)} • মোট ব্যয়: ${formatCurrency(totalExpense, lang)}`}
+        className="no-print"
+      >
+        {(() => {
+          const numFmt = db.settings.numberFormat;
+          const dateMap = new Map<string, { inc: number; exp: number }>();
+          const expCatMap = new Map<string, number>();
+          filteredTransactions.forEach((tx) => {
+            const cur = dateMap.get(tx.date) || { inc: 0, exp: 0 };
+            if (tx.type === 'income') cur.inc += tx.amount;
+            else {
+              cur.exp += tx.amount;
+              expCatMap.set(tx.category, (expCatMap.get(tx.category) || 0) + tx.amount);
+            }
+            dateMap.set(tx.date, cur);
+          });
+          const barData = Array.from(dateMap.keys())
+            .sort()
+            .slice(-12)
+            .map((d) => ({
+              label: d.slice(5),
+              value: dateMap.get(d)?.inc || 0,
+              secondaryValue: dateMap.get(d)?.exp || 0,
+            }));
+          const palette = ['#e11d48', '#d97706', '#4f46e5', '#0284c7', '#7c3aed', '#059669'];
+          const expSlices = Array.from(expCatMap.entries())
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 6)
+            .map(([label, value], i) => ({ label, value, color: palette[i % palette.length] }));
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <VerticalBarChart
+                title="তারিখ অনুযায়ী আয় বনাম ব্যয়"
+                data={barData}
+                primaryLabel="আয়"
+                secondaryLabel="ব্যয়"
+                primaryColor="#059669"
+                secondaryColor="#e11d48"
+                valueType="currency"
+                lang={lang}
+                numFmt={numFmt}
+              />
+              <DonutChartCard
+                title="খাতভিত্তিক ব্যয়ের বণ্টন"
+                slices={expSlices}
+                centerLabel="মোট ব্যয়"
+                valueType="currency"
+                lang={lang}
+                numFmt={numFmt}
+              />
+            </div>
+          );
+        })()}
+      </SectorChartPanel>
 
       {/* Filter and Tab Bar */}
       <div className="no-print bg-white p-3 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap gap-3 items-center">

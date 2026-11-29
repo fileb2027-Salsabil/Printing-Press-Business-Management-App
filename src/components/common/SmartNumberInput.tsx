@@ -54,6 +54,8 @@ export const SmartNumberInput = React.forwardRef<HTMLInputElement, SmartNumberIn
       typeof value === 'number' && Number.isFinite(value) ? value : null
     );
     const lastPropStringRef = useRef<string>(formatPropVal(value));
+    const hasTextCallbackRef = useRef<boolean>(onTextValueChange !== undefined);
+    hasTextCallbackRef.current = onTextValueChange !== undefined;
 
     useEffect(() => {
       const nextStr = formatPropVal(value);
@@ -67,14 +69,14 @@ export const SmartNumberInput = React.forwardRef<HTMLInputElement, SmartNumberIn
         const numChangedExternally =
           nextNum !== null && lastEmittedNumRef.current !== null && nextNum !== lastEmittedNumRef.current;
         const textChangedExternally =
-          onTextValueChange !== undefined && nextStr !== lastPropStringRef.current;
+          hasTextCallbackRef.current && nextStr !== lastPropStringRef.current;
         if (numChangedExternally || textChangedExternally) {
           setDraftText(nextStr);
           lastEmittedNumRef.current = nextNum;
           lastPropStringRef.current = nextStr;
         }
       }
-    }, [value, isFocused, onTextValueChange]);
+    }, [value, isFocused]);
 
     const sanitizeInput = (rawInput: string): string => {
       const converted = toEnglishDigits(rawInput).replace(/[, ]+/g, '');

@@ -7,6 +7,11 @@ import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '
 import { ConfirmModal } from '../common/ConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
 import {
+  SectorChartPanel,
+  VerticalBarChart,
+  DonutChartCard,
+} from '../common/SectorCharts';
+import {
   FileText,
   Plus,
   Search,
@@ -709,6 +714,49 @@ export const BillingManager: React.FC = () => {
         />
       </div>
 
+      {/* Billing Visual Analytics */}
+      <SectorChartPanel
+        title="বিলিং ও ইনভয়েস গ্রাফ"
+        subtitle={`মোট ইনভয়েস: ${formatNumber(filteredInvoices.length, lang, numFmt)} টি`}
+        className="no-print"
+      >
+        {(() => {
+          const invBars = filteredInvoices.slice(-10).map((inv) => ({
+            label: inv.invoiceNo,
+            value: inv.grandTotal,
+            secondaryValue: inv.paidAmount,
+          }));
+          const sumPaid = filteredInvoices.reduce((s, inv) => s + (inv.paidAmount || 0), 0);
+          const sumDue = filteredInvoices.reduce((s, inv) => s + Math.max(0, inv.currentDue || 0), 0);
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <VerticalBarChart
+                title="সাম্প্রতিক ইনভয়েস (মোট বিল বনাম জমা)"
+                data={invBars}
+                primaryLabel="মোট বিল"
+                secondaryLabel="নগদ জমা"
+                primaryColor="#4f46e5"
+                secondaryColor="#059669"
+                valueType="currency"
+                lang={lang}
+                numFmt={numFmt}
+              />
+              <DonutChartCard
+                title="ইনভয়েস আদায় বনাম বকেয়া"
+                slices={[
+                  { label: 'আদায়কৃত টাকা', value: sumPaid, color: '#059669' },
+                  { label: 'বকেয়া টাকা', value: sumDue, color: '#d97706' },
+                ]}
+                centerLabel="মোট হিসাব"
+                valueType="currency"
+                lang={lang}
+                numFmt={numFmt}
+              />
+            </div>
+          );
+        })()}
+      </SectorChartPanel>
+
       {/* Invoices Table */}
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
@@ -1147,7 +1195,6 @@ export const BillingManager: React.FC = () => {
                         <label className="block text-[11px] font-bold text-indigo-900 mb-1">মোট বই কতটি (পিস) *</label>
                         <SmartNumberInput
                           min={0}
-                          integer
                           value={bookBillPieces}
                           onValueChange={setBookBillPieces}
                           className="w-full border border-indigo-300 rounded-lg p-2 text-xs font-black text-indigo-950 bg-indigo-50/30 text-center"
@@ -1157,7 +1204,6 @@ export const BillingManager: React.FC = () => {
                         <label className="block text-[11px] font-bold text-slate-700 mb-1">মোট পৃষ্ঠা কতটি</label>
                         <SmartNumberInput
                           min={0}
-                          integer
                           value={bookBillTotalPages}
                           onValueChange={setBookBillTotalPages}
                           className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900 text-center"
@@ -1167,7 +1213,6 @@ export const BillingManager: React.FC = () => {
                         <label className="block text-[11px] font-bold text-slate-700 mb-1">কালো কতটি (পৃষ্ঠা)</label>
                         <SmartNumberInput
                           min={0}
-                          integer
                           value={bookBillBlackPages}
                           onValueChange={setBookBillBlackPages}
                           className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900 text-center"
@@ -1177,7 +1222,6 @@ export const BillingManager: React.FC = () => {
                         <label className="block text-[11px] font-bold text-slate-700 mb-1">রঙিন কতটি (পৃষ্ঠা)</label>
                         <SmartNumberInput
                           min={0}
-                          integer
                           value={bookBillColorPages}
                           onValueChange={setBookBillColorPages}
                           className="w-full border rounded-lg p-2 text-xs font-bold text-rose-700 text-center"
@@ -1290,7 +1334,6 @@ export const BillingManager: React.FC = () => {
                                 <label className="text-[10px] font-bold text-indigo-900 block mb-0.5">মোট পৃষ্ঠা কতটি:</label>
                                 <SmartNumberInput
                                   min={0}
-                                  integer
                                   value={item.totalPages ?? 0}
                                   onValueChange={(v) => handleBookMetaChange(idx, 'totalPages', v)}
                                   className="w-full border rounded p-1 text-center font-bold bg-white text-slate-900 text-xs"
@@ -1300,7 +1343,6 @@ export const BillingManager: React.FC = () => {
                                 <label className="text-[10px] font-bold text-slate-700 block mb-0.5">কালো কতটি:</label>
                                 <SmartNumberInput
                                   min={0}
-                                  integer
                                   value={item.blackPages ?? 0}
                                   onValueChange={(v) => handleBookMetaChange(idx, 'blackPages', v)}
                                   className="w-full border rounded p-1 text-center font-bold bg-white text-slate-900 text-xs"
@@ -1310,7 +1352,6 @@ export const BillingManager: React.FC = () => {
                                 <label className="text-[10px] font-bold text-rose-700 block mb-0.5">রঙিন কতটি:</label>
                                 <SmartNumberInput
                                   min={0}
-                                  integer
                                   value={item.colorPages ?? 0}
                                   onValueChange={(v) => handleBookMetaChange(idx, 'colorPages', v)}
                                   className="w-full border rounded p-1 text-center font-bold bg-white text-rose-700 text-xs"

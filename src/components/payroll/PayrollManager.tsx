@@ -6,6 +6,7 @@ import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { SectorChartPanel, HorizontalBarList, DonutChartCard } from '../common/SectorCharts';
 import {
   Banknote,
   Plus,
@@ -778,6 +779,54 @@ export const PayrollManager: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {/* Visual Analytics */}
+          <SectorChartPanel
+            title="মাসিক বেতন ও ভাতা গ্রাফ বিশ্লেষণ"
+            subtitle={`${monthString} মাসের কর্মী ভিত্তিক নিট প্রদেয় ও মোট বেতন কাঠামো`}
+            className="no-print"
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <HorizontalBarList
+                title="কর্মচারী অনুযায়ী নিট প্রদেয় বেতন (৳)"
+                data={monthPayrolls.map((pr) => ({
+                  label: pr.employeeName,
+                  value: Math.max(0, pr.netPayable),
+                }))}
+                valueType="currency"
+                barColor="#059669"
+                lang={lang}
+              />
+              <DonutChartCard
+                title="মোট বেতন, বোনাস, OT ও অগ্রিম কর্তন"
+                centerLabel="নিট প্রদেয়"
+                valueType="currency"
+                lang={lang}
+                slices={[
+                  {
+                    label: 'হাজিরা বেতন',
+                    value: monthPayrolls.reduce((s, p) => s + (p.attendanceSalary || 0), 0),
+                    color: '#059669',
+                  },
+                  {
+                    label: 'হাজিরা বোনাস',
+                    value: monthPayrolls.reduce((s, p) => s + (p.attendanceBonus || 0), 0),
+                    color: '#0284c7',
+                  },
+                  {
+                    label: 'OT টাকা',
+                    value: monthPayrolls.reduce((s, p) => s + (p.otPay || 0), 0),
+                    color: '#d97706',
+                  },
+                  {
+                    label: 'অগ্রিম কর্তন',
+                    value: monthPayrolls.reduce((s, p) => s + (p.advanceDeduction || 0), 0),
+                    color: '#7c3aed',
+                  },
+                ]}
+              />
+            </div>
+          </SectorChartPanel>
 
           {/* Payroll Table */}
           <div className="print-area space-y-4">

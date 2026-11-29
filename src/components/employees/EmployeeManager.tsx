@@ -7,6 +7,7 @@ import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { SectorChartPanel, HorizontalBarList, DonutChartCard } from '../common/SectorCharts';
 import {
   UserCheck,
   Plus,
@@ -724,6 +725,56 @@ export const EmployeeManager: React.FC = () => {
           className="w-full text-xs outline-none bg-transparent"
         />
       </div>
+
+      {/* Visual Analytics */}
+      <SectorChartPanel
+        title="কর্মচারীদের বেতন ও অগ্রিমের গ্রাফ চিত্র"
+        subtitle="সক্রিয় কর্মীদের মূল বেতন তুলনা ও অগ্রিম ব্যালেন্স"
+        className="no-print"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <HorizontalBarList
+            title="মূল বেতন তুলনা (শীর্ষ ৬ জন)"
+            data={filteredEmployees.map((emp) => ({
+              label: emp.name,
+              value: emp.monthlyBasicSalary || 0,
+            }))}
+            valueType="currency"
+            barColor="#059669"
+            lang={lang}
+          />
+          <HorizontalBarList
+            title="কর্মচারী অনুযায়ী বকেয়া অগ্রিম (৳)"
+            data={filteredEmployees
+              .map((emp) => ({
+                label: emp.name,
+                value: Math.max(0, getEmployeeAdvanceBalance(emp.id)),
+                color: '#7c3aed',
+              }))
+              .filter((d) => d.value > 0)}
+            valueType="currency"
+            lang={lang}
+          />
+          <DonutChartCard
+            title="কর্মী অবস্থা (সক্রিয় বনাম নিষ্ক্রিয়)"
+            centerLabel="মোট কর্মী"
+            unitSuffix="জন"
+            lang={lang}
+            slices={[
+              {
+                label: 'সক্রিয় কর্মী',
+                value: db.employees.filter((e) => e.isActive).length,
+                color: '#059669',
+              },
+              {
+                label: 'নিষ্ক্রিয় কর্মী',
+                value: db.employees.filter((e) => !e.isActive).length,
+                color: '#94a3b8',
+              },
+            ]}
+          />
+        </div>
+      </SectorChartPanel>
 
       {/* Employees Grid */}
       {filteredEmployees.length === 0 ? (

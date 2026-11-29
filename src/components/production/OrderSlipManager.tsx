@@ -1,10 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import { useDatabase } from '../../context/DatabaseContext';
 import { OrderSlip, OrderSlipItem, ProductionItemType } from '../../types';
-import { calculateProductionMetrics, formatDate, formatNumber } from '../../utils/calculations';
+import { calculateProductionMetrics, formatDate, formatNumber, roundToPrecision } from '../../utils/calculations';
 import { PrintHeader, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import {
+  SectorChartPanel,
+  DonutChartCard,
+  HorizontalBarList,
+} from '../common/SectorCharts';
 import {
   ClipboardList,
   Plus,
@@ -302,8 +307,8 @@ export const OrderSlipManager: React.FC = () => {
       name: trimmed,
       code: newBookForm.code.trim() || `BK-${(db.books.length + 101).toString()}`,
       size: newBookForm.size.trim() || '২৩×৩৬',
-      forma: Math.max(1, Number(newBookForm.forma) || 1),
-      plates: Math.max(1, Number(newBookForm.plates) || 4),
+      forma: Math.max(0, Number(newBookForm.forma) || 0),
+      plates: Math.max(0, Number(newBookForm.plates) || 0),
       defaultRate: db.settings.globalDefaultRatePerForma || 450,
       partyIds: selectedPartyId ? [selectedPartyId] : [],
       isActive: true,
@@ -337,8 +342,8 @@ export const OrderSlipManager: React.FC = () => {
           name: bookSearch.trim(),
           code: `BK-${(db.books.length + 101).toString()}`,
           size: itemPaperSize || '২৩×৩৬',
-          forma: Math.max(1, itemForma || 1),
-          plates: Math.max(1, itemPlates || 4),
+          forma: Math.max(0, Number(itemForma) || 0),
+          plates: Math.max(0, Number(itemPlates) || 0),
           defaultRate: db.settings.globalDefaultRatePerForma || 450,
           partyIds: selectedPartyId ? [selectedPartyId] : [],
           isActive: true,
@@ -351,14 +356,9 @@ export const OrderSlipManager: React.FC = () => {
       return;
     }
 
-    if (!itemCopies || itemCopies <= 0) {
-      setErrorMsg('কত কপি ছাপানোর অর্ডার তা সঠিকভাবে লিখুন।');
-      return;
-    }
-
-    const safeForma = Math.max(1, Number(itemForma) || 1);
-    const safePlates = Math.max(1, Number(itemPlates) || 1);
-    const safeCopies = Math.max(1, Number(itemCopies) || 1);
+    const safeForma = Math.max(0, Number(itemForma) || 0);
+    const safePlates = Math.max(0, Number(itemPlates) || 0);
+    const safeCopies = Math.max(0, Number(itemCopies) || 0);
     const calc = calculateProductionMetrics(
       safeForma,
       safeCopies,
@@ -376,7 +376,7 @@ export const OrderSlipManager: React.FC = () => {
       forma: safeForma,
       plates: safePlates,
       copies: safeCopies,
-      chhapa: safeCopies * safeForma,
+      chhapa: roundToPrecision(safeCopies * safeForma, 6),
       sheets: calc.calculatedSheets,
       reams: calc.calculatedReams,
       paperSize: itemPaperSize.trim() || finalBook.size || '২৩×৩৬',
@@ -392,7 +392,7 @@ export const OrderSlipManager: React.FC = () => {
   };
 
   const handleUpdateSlipItemCopies = (itemId: string, newCopies: number) => {
-    const safeCopies = Math.max(1, Number(newCopies) || 1);
+    const safeCopies = Math.max(0, Number(newCopies) || 0);
     setSlipItems((prev) =>
       prev.map((it) => {
         if (it.id !== itemId) return it;
@@ -406,7 +406,7 @@ export const OrderSlipManager: React.FC = () => {
         return {
           ...it,
           copies: safeCopies,
-          chhapa: safeCopies * it.forma,
+          chhapa: roundToPrecision(safeCopies * it.forma, 6),
           sheets: calc.calculatedSheets,
           reams: calc.calculatedReams,
         };
@@ -1259,7 +1259,6 @@ export const OrderSlipManager: React.FC = () => {
                         ফর্মা *
                       </label>
                       <SmartNumberInput
-                        integer
                         min={0}
                         fallbackOnBlur={0}
                         value={newBookForm.forma}
@@ -1274,10 +1273,9 @@ export const OrderSlipManager: React.FC = () => {
                     </div>
                     <div>
                       <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
-                        প্লেট *
+                        প্লেট
                       </label>
                       <SmartNumberInput
-                        integer
                         min={0}
                         fallbackOnBlur={0}
                         value={newBookForm.plates}
@@ -1422,11 +1420,10 @@ export const OrderSlipManager: React.FC = () => {
                     ফর্মা
                   </label>
                   <SmartNumberInput
-                    integer
-                    min={1}
-                    fallbackOnBlur={1}
+                    min={0}
+                    fallbackOnBlur={0}
                     value={itemForma}
-                    onValueChange={(v) => setItemForma(Math.max(1, v))}
+                    onValueChange={setItemForma}
                     className="w-full border border-slate-300 rounded-xl px-2 py-2 text-xs font-black text-center bg-white"
                   />
                 </div>
@@ -1437,8 +1434,8 @@ export const OrderSlipManager: React.FC = () => {
                     প্লেট
                   </label>
                   <SmartNumberInput
-                    integer
                     min={0}
+                    fallbackOnBlur={0}
                     value={itemPlates}
                     onValueChange={setItemPlates}
                     className="w-full border border-slate-300 rounded-xl px-2 py-2 text-xs font-black text-center bg-white"
@@ -1448,12 +1445,11 @@ export const OrderSlipManager: React.FC = () => {
                 {/* Order Copies Input */}
                 <div className="lg:col-span-3">
                   <label className="block text-xs font-bold text-indigo-950 mb-1">
-                    ছাপানোর অর্ডার কপি *
+                    ছাপানোর অর্ডার কপি
                   </label>
                   <SmartNumberInput
-                    integer
-                    min={1}
-                    fallbackOnBlur={1}
+                    min={0}
+                    fallbackOnBlur={0}
                     value={itemCopies}
                     onValueChange={setItemCopies}
                     className="w-full border-2 border-indigo-400 rounded-xl px-3 py-1.5 text-sm font-black text-indigo-900 text-center bg-white focus:outline-indigo-600"
@@ -1680,7 +1676,6 @@ export const OrderSlipManager: React.FC = () => {
                           </td>
                           <td className="p-2.5 text-center">
                             <SmartNumberInput
-                              integer
                               min={0}
                               fallbackOnBlur={0}
                               value={it.copies}
@@ -1780,6 +1775,48 @@ export const OrderSlipManager: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* ORDER SLIP VISUAL CHARTS */}
+      <SectorChartPanel
+        title="অর্ডার স্লিপ গ্রাফ ও বিশ্লেষণ"
+        subtitle={`মোট অর্ডার স্লিপ: ${formatNumber(orderSlips.length, lang, numFmt)} টি`}
+        className="no-print"
+      >
+        {(() => {
+          const pendingCount = orderSlips.filter((s) => (s.status || 'pending') === 'pending').length;
+          const printingCount = orderSlips.filter((s) => s.status === 'printing').length;
+          const completedCount = orderSlips.filter((s) => s.status === 'completed').length;
+          const partyReams = new Map<string, number>();
+          orderSlips.forEach((s) => {
+            partyReams.set(s.partyName, roundToPrecision((partyReams.get(s.partyName) || 0) + (s.totalReams || 0), 4));
+          });
+          const partyData = Array.from(partyReams.entries()).map(([label, value]) => ({ label, value }));
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <DonutChartCard
+                title="অর্ডার স্লিপ অবস্থা (Status)"
+                slices={[
+                  { label: 'অপেক্ষমাণ (Pending)', value: pendingCount, color: '#d97706' },
+                  { label: 'ছাপা চলছে (Printing)', value: printingCount, color: '#2563eb' },
+                  { label: 'সম্পন্ন (Completed)', value: completedCount, color: '#059669' },
+                ]}
+                centerLabel="মোট স্লিপ"
+                unitSuffix="টি"
+                lang={lang}
+                numFmt={numFmt}
+              />
+              <HorizontalBarList
+                title="পার্টি অনুযায়ী অর্ডার কাগজ (রিম)"
+                data={partyData}
+                unitSuffix="রিম"
+                barColor="#4f46e5"
+                lang={lang}
+                numFmt={numFmt}
+              />
+            </div>
+          );
+        })()}
+      </SectorChartPanel>
 
       {/* SAVED ORDER SLIPS LIST */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden print-container">

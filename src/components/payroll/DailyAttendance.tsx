@@ -11,6 +11,7 @@ import {
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, triggerPrint } from '../common/PrintHeader';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { SectorChartPanel, VerticalBarChart, DonutChartCard } from '../common/SectorCharts';
 import {
   CalendarCheck,
   Calendar,
@@ -459,6 +460,79 @@ export const DailyAttendance: React.FC = () => {
             </span>
           </div>
         </div>
+
+        {/* Visual Analytics */}
+        <SectorChartPanel
+          title="মাসিক হাজিরা ও ওভারটাইম (OT) গ্রাফ"
+          subtitle={`${monthString} মাসের কর্মী ভিত্তিক উপস্থিতি ও OT ঘণ্টা এবং নির্বাচিত দিনের অবস্থা`}
+          className="no-print"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div className="lg:col-span-2">
+              <VerticalBarChart
+                title="কর্মচারী অনুযায়ী উপস্থিতি (দিন) ও ওভারটাইম (ঘণ্টা)"
+                data={activeEmployees.map((emp) => {
+                  const empAtt = db.attendance.filter(
+                    (a) => a.employeeId === emp.id && a.date.startsWith(monthString)
+                  );
+                  return {
+                    label: emp.name.split(' ')[0] || emp.name,
+                    value: empAtt.filter((a) => a.status === 'present').length,
+                    secondaryValue: empAtt.reduce((s, a) => s + (a.otHours || 0), 0),
+                  };
+                })}
+                primaryLabel="উপস্থিতি (দিন)"
+                secondaryLabel="ওভারটাইম (ঘণ্টা)"
+                primaryColor="#059669"
+                secondaryColor="#d97706"
+                unitSuffix=""
+                lang={lang}
+              />
+            </div>
+            <DonutChartCard
+              title={`${selectedDay} তারিখের হাজিরার অবস্থা`}
+              centerLabel="সক্রিয় কর্মী"
+              unitSuffix="জন"
+              lang={lang}
+              slices={[
+                {
+                  label: 'উপস্থিত',
+                  value: activeEmployees.filter((emp) =>
+                    db.attendance.some(
+                      (a) =>
+                        a.employeeId === emp.id &&
+                        a.date === currentDateString &&
+                        a.status === 'present'
+                    )
+                  ).length,
+                  color: '#059669',
+                },
+                {
+                  label: 'অনুপস্থিত',
+                  value: activeEmployees.filter((emp) =>
+                    db.attendance.some(
+                      (a) =>
+                        a.employeeId === emp.id &&
+                        a.date === currentDateString &&
+                        a.status === 'absent'
+                    )
+                  ).length,
+                  color: '#e11d48',
+                },
+                {
+                  label: 'ছুটি / এন্ট্রি নেই',
+                  value: activeEmployees.filter((emp) => {
+                    const rec = db.attendance.find(
+                      (a) => a.employeeId === emp.id && a.date === currentDateString
+                    );
+                    return !rec || (rec.status !== 'present' && rec.status !== 'absent');
+                  }).length,
+                  color: '#94a3b8',
+                },
+              ]}
+            />
+          </div>
+        </SectorChartPanel>
 
         {/* Attendance Master Grid (1 to M) */}
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">

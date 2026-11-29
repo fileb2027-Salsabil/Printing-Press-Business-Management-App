@@ -7,6 +7,12 @@ import { PrintHeader, PrintSignatures, triggerPrint } from '../common/PrintHeade
 import { ConfirmModal } from '../common/ConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
 import {
+  SectorChartPanel,
+  HorizontalBarList,
+  DonutChartCard,
+  VerticalBarChart,
+} from '../common/SectorCharts';
+import {
   Users,
   Plus,
   Search,
@@ -564,6 +570,50 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
             </button>
           ))}
         </div>
+
+        {/* Party Ledger Chart in Summary Tab */}
+        {activeTab === 'summary' && (
+          <SectorChartPanel
+            title={`${selectedParty.name} — বিল বনাম আদায় গ্রাফ`}
+            className="no-print"
+          >
+            {(() => {
+              const totalInv = partyInvoices.reduce((s, inv) => s + inv.grandTotal, 0);
+              const totalCol = partyCollections.reduce((s, col) => s + col.amount, 0);
+              const invBarData = partyInvoices.slice(-8).map((inv) => ({
+                label: inv.invoiceNo,
+                value: inv.grandTotal,
+                secondaryValue: inv.paidAmount,
+              }));
+              return (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <VerticalBarChart
+                    title="ইনভয়েস বিল বনাম নগদ জমা"
+                    data={invBarData}
+                    primaryLabel="বিল"
+                    secondaryLabel="জমা"
+                    primaryColor="#4f46e5"
+                    secondaryColor="#059669"
+                    valueType="currency"
+                    lang={lang}
+                    numFmt={numFmt}
+                  />
+                  <DonutChartCard
+                    title="সামগ্রিক লেনদেন চিত্র"
+                    slices={[
+                      { label: 'মোট আদায়', value: totalCol, color: '#059669' },
+                      { label: 'বর্তমান বকেয়া', value: Math.max(0, balance), color: '#d97706' },
+                    ]}
+                    centerLabel="মোট বিল"
+                    valueType="currency"
+                    lang={lang}
+                    numFmt={numFmt}
+                  />
+                </div>
+              );
+            })()}
+          </SectorChartPanel>
+        )}
 
         {/* Tab 1: Ledger / Khata (Default & Printable) */}
         {(activeTab === 'ledger' || activeTab === 'summary') && (
@@ -1257,6 +1307,45 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
           className="w-full text-xs outline-none bg-transparent"
         />
       </div>
+
+      {/* Parties Visual Analytics */}
+      <SectorChartPanel
+        title="পার্টি বকেয়া ও লেনদেন গ্রাফ"
+        subtitle={`মোট পার্টি: ${db.parties.length} জন`}
+      >
+        {(() => {
+          const dueData = filteredParties
+            .map((p) => ({ label: p.name, value: Math.max(0, getPartyBalance(p.id)) }))
+            .filter((d) => d.value > 0);
+          const totalInv = db.invoices.reduce((s, i) => s + i.grandTotal, 0);
+          const totalCol = db.collections.reduce((s, c) => s + c.amount, 0);
+          const totalDue = filteredParties.reduce((s, p) => s + Math.max(0, getPartyBalance(p.id)), 0);
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <HorizontalBarList
+                title="পার্টি অনুযায়ী বকেয়া তালিকা (৳)"
+                data={dueData}
+                valueType="currency"
+                barColor="#d97706"
+                lang={lang}
+                numFmt={numFmt}
+              />
+              <DonutChartCard
+                title="মোট বিল, আদায় ও বকেয়া"
+                slices={[
+                  { label: 'মোট আদায়', value: totalCol, color: '#059669' },
+                  { label: 'মোট বকেয়া', value: totalDue, color: '#d97706' },
+                  { label: 'ইনভয়েস বিল', value: totalInv, color: '#4f46e5' },
+                ]}
+                centerLabel="সামগ্রিক"
+                valueType="currency"
+                lang={lang}
+                numFmt={numFmt}
+              />
+            </div>
+          );
+        })()}
+      </SectorChartPanel>
 
       {/* Parties Grid / Cards */}
       {filteredParties.length === 0 ? (

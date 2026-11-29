@@ -7,6 +7,11 @@ import { PrintHeader, PrintSignatures, triggerPrint } from '../common/PrintHeade
 import { ConfirmModal } from '../common/ConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
 import {
+  SectorChartPanel,
+  VerticalBarChart,
+  DonutChartCard,
+} from '../common/SectorCharts';
+import {
   Package,
   Plus,
   Search,
@@ -400,6 +405,45 @@ export const PaperStockManager: React.FC = () => {
           })}
         </div>
       </div>
+
+      {/* Paper Stock Visual Analytics */}
+      <SectorChartPanel
+        title="কাগজ স্টক গ্রাফ ও বিশ্লেষণ"
+        subtitle={`আগমন: ${totalInwardReams} রিম • ব্যবহৃত: ${totalOutwardReams} রিম • বর্তমান: ${currentNetStock} রিম`}
+        className="no-print"
+      >
+        {(() => {
+          const numFmt = db.settings.numberFormat;
+          const sizeData = sizesToDisplay.map((sz) => ({
+            label: sz,
+            value: Math.max(0, getPaperStockBalance(sz)),
+          }));
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <VerticalBarChart
+                title="সাইজ অনুযায়ী বর্তমান অবশিষ্ট স্টক (রিম)"
+                data={sizeData}
+                primaryLabel="অবশিষ্ট রিম"
+                primaryColor="#059669"
+                unitSuffix="রিম"
+                lang={lang}
+                numFmt={numFmt}
+              />
+              <DonutChartCard
+                title="কাগজ আগমন বনাম ব্যবহার (রিম)"
+                slices={[
+                  { label: 'মোট আগমন (Inward)', value: totalInwardReams, color: '#059669' },
+                  { label: 'প্রডাকশনে ব্যবহার (Outward)', value: totalOutwardReams, color: '#e11d48' },
+                ]}
+                centerLabel="লেনদেন"
+                unitSuffix="রিম"
+                lang={lang}
+                numFmt={numFmt}
+              />
+            </div>
+          );
+        })()}
+      </SectorChartPanel>
 
       {/* Filter and Search Bar */}
       <div className="no-print bg-white p-3 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row items-center gap-3">

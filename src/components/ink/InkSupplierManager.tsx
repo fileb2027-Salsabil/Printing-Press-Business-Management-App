@@ -6,6 +6,7 @@ import { PrintHeader, PrintSignatures, triggerPrint } from '../common/PrintHeade
 import { ConfirmModal } from '../common/ConfirmModal';
 import { PhoneLink } from '../common/PhoneLink';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { SectorChartPanel, HorizontalBarList, DonutChartCard } from '../common/SectorCharts';
 import {
   Droplet,
   Plus,
@@ -618,6 +619,46 @@ export const InkSupplierManager: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Visual Analytics */}
+      <SectorChartPanel
+        title="কালির দোকান ও ক্রয়ের গ্রাফ বিশ্লেষণ"
+        subtitle="সাপ্লায়ার ভিত্তিক বকেয়া এবং মোট ক্রয়-পরিশোধ অনুপাত"
+        className="no-print"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <HorizontalBarList
+            title="দোকান অনুযায়ী বর্তমান বকেয়া (৳)"
+            data={(db.inkSuppliers || [])
+              .map((s) => ({
+                label: s.name,
+                value: Math.max(0, getInkSupplierBalance(s.id)),
+                color: '#e11d48',
+              }))
+              .filter((d) => d.value > 0)}
+            valueType="currency"
+            lang={db.settings.language}
+          />
+          <DonutChartCard
+            title="ক্রয় বনাম পরিশোধ ও বকেয়া সারসংক্ষেপ"
+            centerLabel="মোট ক্রয়"
+            valueType="currency"
+            lang={db.settings.language}
+            slices={[
+              {
+                label: 'পরিশোধিত',
+                value: Math.max(0, totalPurchasesAmount - totalNetDue),
+                color: '#059669',
+              },
+              {
+                label: 'বকেয়া',
+                value: Math.max(0, totalNetDue),
+                color: '#e11d48',
+              },
+            ]}
+          />
+        </div>
+      </SectorChartPanel>
 
       {/* Tabs */}
       <div className="flex border-b border-slate-200 bg-white rounded-t-2xl px-4 pt-2 space-x-2 sm:space-x-4 overflow-x-auto">

@@ -4,6 +4,12 @@ import { formatCurrency, formatDate } from '../../utils/calculations';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, triggerPrint } from '../common/PrintHeader';
 import {
+  SectorChartPanel,
+  VerticalBarChart,
+  HorizontalBarList,
+  DonutChartCard,
+} from '../common/SectorCharts';
+import {
   BarChart3,
   Calendar,
   Printer,
@@ -332,6 +338,82 @@ export const ReportsDashboard: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Visual Analytics */}
+      <SectorChartPanel
+        title="পূর্ণাঙ্গ রিপোর্ট ও আর্থিক গ্রাফ বিশ্লেষণ"
+        subtitle={`নির্বাচিত সময়কাল (${getPeriodLabel()}) অনুযায়ী আয়-ব্যয়, প্রডাকশন ও বকেয়ার চিত্র`}
+        className="no-print"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <VerticalBarChart
+            title="আর্থিক প্রবাহ সারসংক্ষেপ (৳)"
+            data={[
+              { label: 'মোট বিল', value: totalBilledRevenue, color: '#4f46e5' },
+              { label: 'কালেকশন', value: totalCollectionsCash, color: '#059669' },
+              { label: 'মোট ব্যয়', value: totalExpenses, color: '#e11d48' },
+              { label: 'কাটিং খরচ', value: totalCuttingCost, color: '#7c3aed' },
+              { label: 'পট্টি বিক্রি', value: totalPuttiGross, color: '#0284c7' },
+            ]}
+            primaryLabel="টাকা (৳)"
+            valueType="currency"
+            lang={lang}
+          />
+          <VerticalBarChart
+            title="দৈনিক প্রডাকশন প্রবণতা (রিম)"
+            data={Object.entries(
+              rangeProductions.reduce((acc: Record<string, number>, p) => {
+                acc[p.date] = (acc[p.date] || 0) + (p.reams || 0);
+                return acc;
+              }, {})
+            )
+              .sort(([a], [b]) => a.localeCompare(b))
+              .slice(-10)
+              .map(([date, reams]) => ({
+                label: date.slice(5),
+                value: reams,
+              }))}
+            primaryLabel="মোট রিম"
+            primaryColor="#059669"
+            unitSuffix="রিম"
+            lang={lang}
+          />
+          <HorizontalBarList
+            title="পার্টি অনুযায়ী বর্তমান বকেয়া (শীর্ষ ৬)"
+            data={db.parties
+              .map((p) => ({
+                label: p.name,
+                value: Math.max(0, getPartyBalance(p.id)),
+                color: '#d97706',
+              }))
+              .filter((d) => d.value > 0)}
+            valueType="currency"
+            lang={lang}
+          />
+          <DonutChartCard
+            title="খাত অনুযায়ী ব্যয়ের হিসাব"
+            centerLabel="মোট ব্যয়"
+            valueType="currency"
+            lang={lang}
+            slices={Object.entries(
+              rangeTransactions
+                .filter((tx) => tx.type === 'expense')
+                .reduce((acc: Record<string, number>, tx) => {
+                  const cat = tx.category || 'অন্যান্য';
+                  acc[cat] = (acc[cat] || 0) + (tx.amount || 0);
+                  return acc;
+                }, {})
+            )
+              .sort(([, a], [, b]) => b - a)
+              .slice(0, 6)
+              .map(([label, value], idx) => ({
+                label,
+                value,
+                color: ['#e11d48', '#d97706', '#7c3aed', '#0284c7', '#059669', '#475569'][idx % 6],
+              }))}
+          />
+        </div>
+      </SectorChartPanel>
 
       {/* Printable Header */}
       <div className="print-only">

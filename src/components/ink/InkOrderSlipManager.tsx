@@ -5,6 +5,7 @@ import { formatCurrency, formatDate, formatNumber } from '../../utils/calculatio
 import { PrintHeader, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { SectorChartPanel, HorizontalBarList, DonutChartCard } from '../common/SectorCharts';
 import {
   Droplet,
   Plus,
@@ -1339,6 +1340,60 @@ export const InkOrderSlipManager: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Visual Analytics */}
+      <SectorChartPanel
+        title="কালির অর্ডার স্লিপের গ্রাফ বিশ্লেষণ"
+        subtitle="স্লিপের অবস্থা ও দোকান ভিত্তিক অর্ডারের আনুমানিক মূল্য"
+        className="no-print"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <DonutChartCard
+            title="অর্ডার স্লিপের অবস্থা (সংখ্যা)"
+            centerLabel="মোট স্লিপ"
+            unitSuffix="টি"
+            lang={lang}
+            numFmt={numFmt}
+            slices={[
+              {
+                label: 'অপেক্ষমাণ (Pending)',
+                value: inkOrderSlips.filter((s) => s.status === 'pending').length,
+                color: '#d97706',
+              },
+              {
+                label: 'দোকানে প্রেরিত (Sent)',
+                value: inkOrderSlips.filter((s) => s.status === 'sent').length,
+                color: '#0284c7',
+              },
+              {
+                label: 'মালামাল ও দর প্রাপ্ত',
+                value: inkOrderSlips.filter((s) => s.status === 'received_priced').length,
+                color: '#059669',
+              },
+            ]}
+          />
+          <HorizontalBarList
+            title="সাপ্লায়ার অনুযায়ী অর্ডার মূল্য (৳)"
+            data={Object.entries(
+              inkOrderSlips.reduce((acc: Record<string, number>, slip) => {
+                const key = slip.supplierName || 'অনির্ধারিত';
+                const est = (slip.items || []).reduce(
+                  (sum, it) => sum + Math.round((Number(it.unitPrice) || 0) * (it.quantity || 0)),
+                  0
+                );
+                acc[key] = (acc[key] || 0) + est;
+                return acc;
+              }, {})
+            )
+              .map(([label, value]) => ({ label, value }))
+              .filter((d) => d.value > 0)}
+            valueType="currency"
+            barColor="#059669"
+            lang={lang}
+            numFmt={numFmt}
+          />
+        </div>
+      </SectorChartPanel>
 
       {/* SAVED INK ORDER SLIPS TABLE */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden print-container">
