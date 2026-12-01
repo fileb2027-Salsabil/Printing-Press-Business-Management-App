@@ -806,9 +806,8 @@ export const PayrollManager: React.FC = () => {
               </div>
             </div>
 
-            {/* Advance Status & Carryover Box with Itemized Date & Amount Breakdown */}
+            {/* Advance Status & Carryover Box */}
             {(() => {
-              const advBreakdown = getPayrollAdvanceBreakdown(selectedSlip);
               const slipAdvAvail =
                 selectedSlip.totalAdvanceAvailable !== undefined
                   ? selectedSlip.totalAdvanceAvailable
@@ -820,78 +819,21 @@ export const PayrollManager: React.FC = () => {
                   ? selectedSlip.remainingAdvance
                   : Math.max(0, slipAdvAvail - (selectedSlip.advanceDeduction || 0));
 
-              if (
-                advBreakdown.items.length === 0 &&
-                slipAdvAvail <= 0 &&
-                (selectedSlip.advanceDeduction || 0) <= 0 &&
-                slipRemAdv <= 0
-              ) {
+              if (slipAdvAvail <= 0 && (selectedSlip.advanceDeduction || 0) <= 0 && slipRemAdv <= 0) {
                 return null;
               }
 
               return (
-                <div className="bg-purple-50/80 border border-purple-200 p-3 rounded-xl text-xs space-y-2.5 mt-2">
-                  <div className="flex items-center justify-between border-b border-purple-200/80 pb-1.5">
+                <div className="bg-purple-50/80 border border-purple-200 p-3 rounded-xl text-xs space-y-1.5 mt-2">
+                  <div className="flex items-center justify-between border-b border-purple-200/80 pb-1">
                     <span className="font-bold text-purple-950 flex items-center space-x-1.5">
                       <Banknote className="w-3.5 h-3.5 text-purple-700" />
-                      <span>অগ্রিম হিসাব ও তারিখভিত্তিক সমন্বয় বিবরণী:</span>
+                      <span>অগ্রিম হিসাব ও সমন্বয় বিবরণী:</span>
                     </span>
                     <span className="text-[10px] text-purple-800 font-semibold bg-purple-100 px-2 py-0.5 rounded-full">
                       {selectedSlip.advanceDeduction > 0 ? 'এই মাসে সমন্বয়কৃত' : 'অগ্রিম বহাল'}
                     </span>
                   </div>
-
-                  {advBreakdown.items.length > 0 && (
-                    <div className="bg-white rounded-lg border border-purple-200 overflow-hidden">
-                      <table className="w-full text-[11px] text-left">
-                        <thead className="bg-purple-100/70 text-purple-950 font-bold border-b border-purple-200">
-                          <tr>
-                            <th className="py-1.5 px-2 w-8 text-center">নং</th>
-                            <th className="py-1.5 px-2">অগ্রিম গ্রহীতা</th>
-                            <th className="py-1.5 px-2">তারিখ</th>
-                            <th className="py-1.5 px-2">বিবরণ / মাধ্যম</th>
-                            <th className="py-1.5 px-2 text-right">টাকার পরিমাণ</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-purple-100">
-                          {advBreakdown.items.map((item, idx) => (
-                            <tr key={item.id}>
-                              <td className="py-1.5 px-2 text-center text-slate-500">{idx + 1}</td>
-                              <td className="py-1.5 px-2 font-semibold text-slate-800">{item.employeeName}</td>
-                              <td className="py-1.5 px-2 whitespace-nowrap font-medium text-slate-700">
-                                {formatDate(item.date, lang)}
-                              </td>
-                              <td className="py-1.5 px-2 text-slate-600">
-                                {item.notes ||
-                                  (item.originPayrollMonth
-                                    ? `${getMonthNameBengali(item.originPayrollMonth)} মাসের বাড়তি পরিশোধ জের`
-                                    : item.paymentMethod?.toUpperCase() || 'নগদ')}
-                                {item.openAmount < item.originalAmount && (
-                                  <span className="block text-[9px] text-slate-500">
-                                    (আসল {formatCurrency(item.originalAmount, lang)}, বকেয়া অংশ)
-                                  </span>
-                                )}
-                              </td>
-                              <td className="py-1.5 px-2 text-right font-bold text-purple-900 whitespace-nowrap">
-                                {formatCurrency(item.openAmount, lang)}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                        <tfoot className="bg-purple-50 font-bold border-t border-purple-200 text-purple-950">
-                          <tr>
-                            <td colSpan={4} className="py-1.5 px-2 text-right">
-                              মোট অগ্রিম ({advBreakdown.items.length} বার):
-                            </td>
-                            <td className="py-1.5 px-2 text-right font-black whitespace-nowrap">
-                              {formatCurrency(advBreakdown.totalOpen, lang)}
-                            </td>
-                          </tr>
-                        </tfoot>
-                      </table>
-                    </div>
-                  )}
-
                   <div className="grid grid-cols-3 gap-2 pt-1 text-[11px]">
                     <div>
                       <span className="text-slate-500 block text-[10px]">মোট বকেয়া অগ্রিম:</span>
