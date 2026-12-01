@@ -14,6 +14,8 @@ import {
   CheckCircle,
   Save,
   Lock,
+  PenTool,
+  Trash2,
 } from 'lucide-react';
 
 export const SettingsManager: React.FC = () => {
@@ -67,6 +69,22 @@ export const SettingsManager: React.FC = () => {
       }));
     } catch (err: any) {
       setImageError(err.message || 'ছবি আপলোড ব্যর্থ হয়েছে');
+    }
+  };
+
+  const handleSignatureUpload = async (
+    role: 'preparedBySignatureUrl' | 'managerSignatureUrl' | 'ownerSignatureUrl',
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    if (isReadOnly) return;
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      setImageError(null);
+      const res = await validateAndProcessImage(file, 2 * 1024 * 1024, 420, 160);
+      setForm((prev) => ({ ...prev, [role]: res.dataUrl }));
+    } catch (err: any) {
+      setImageError(err.message || 'স্বাক্ষরের ছবি আপলোড ব্যর্থ হয়েছে');
     }
   };
 
@@ -271,6 +289,158 @@ export const SettingsManager: React.FC = () => {
                 onChange={(e) => setForm({ ...form, manager: { ...form.manager, address: e.target.value } })}
                 className="w-full border rounded p-2 text-xs"
               />
+            </div>
+          </div>
+
+          {/* Optional Digital Signatures for Print & PDF */}
+          <div className="pt-4 border-t border-slate-200 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <PenTool className="w-4 h-4 text-indigo-700" />
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900">
+                    ডিজিটাল স্বাক্ষর সেটআপ (প্রিন্ট ও PDF এর জন্য — ঐচ্ছিক)
+                  </h4>
+                  <p className="text-[10.5px] text-slate-500">
+                    প্রস্তুতকারী, ম্যানেজার ও মালিকের স্বাক্ষরের ছবি যুক্ত করলে প্রিন্ট/PDF করার সময় ইচ্ছামতো বেছে নেওয়া যাবে।
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Preparer Signature */}
+              <div className="p-3.5 border border-slate-200 rounded-xl bg-slate-50/70 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800">প্রস্তুতকারীর স্বাক্ষর</span>
+                  {form.preparedBySignatureUrl && !isReadOnly && (
+                    <button
+                      type="button"
+                      onClick={() => setForm((prev) => ({ ...prev, preparedBySignatureUrl: '' }))}
+                      className="text-[10px] font-bold text-rose-600 hover:underline flex items-center space-x-0.5"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>মুছুন</span>
+                    </button>
+                  )}
+                </div>
+                <input
+                  type="text"
+                  placeholder="প্রস্তুতকারীর নাম (ঐচ্ছিক)"
+                  value={form.preparedByName || ''}
+                  onChange={(e) => setForm({ ...form, preparedByName: e.target.value })}
+                  className="w-full border rounded-lg p-1.5 text-xs bg-white"
+                />
+                <div className="h-16 border border-dashed border-slate-300 rounded-lg bg-white flex items-center justify-center overflow-hidden p-1">
+                  {form.preparedBySignatureUrl ? (
+                    <img
+                      src={form.preparedBySignatureUrl}
+                      alt="প্রস্তুতকারীর স্বাক্ষর"
+                      className="max-h-14 max-w-full object-contain"
+                    />
+                  ) : (
+                    <span className="text-[10px] text-slate-400">স্বাক্ষরের ছবি নেই</span>
+                  )}
+                </div>
+                {!isReadOnly && (
+                  <label className="cursor-pointer w-full py-1.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg text-[11px] font-bold flex items-center justify-center space-x-1 transition">
+                    <Upload className="w-3 h-3" />
+                    <span>{form.preparedBySignatureUrl ? 'স্বাক্ষর পরিবর্তন' : 'স্বাক্ষর আপলোড'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleSignatureUpload('preparedBySignatureUrl', e)}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
+
+              {/* Manager Signature */}
+              <div className="p-3.5 border border-slate-200 rounded-xl bg-slate-50/70 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-teal-800">ম্যানেজারের স্বাক্ষর</span>
+                  {form.managerSignatureUrl && !isReadOnly && (
+                    <button
+                      type="button"
+                      onClick={() => setForm((prev) => ({ ...prev, managerSignatureUrl: '' }))}
+                      className="text-[10px] font-bold text-rose-600 hover:underline flex items-center space-x-0.5"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>মুছুন</span>
+                    </button>
+                  )}
+                </div>
+                <p className="text-[10px] text-slate-500 truncate">
+                  নাম: <span className="font-semibold text-slate-700">{form.manager.name || 'ম্যানেজার'}</span>
+                </p>
+                <div className="h-16 border border-dashed border-slate-300 rounded-lg bg-white flex items-center justify-center overflow-hidden p-1">
+                  {form.managerSignatureUrl ? (
+                    <img
+                      src={form.managerSignatureUrl}
+                      alt="ম্যানেজারের স্বাক্ষর"
+                      className="max-h-14 max-w-full object-contain"
+                    />
+                  ) : (
+                    <span className="text-[10px] text-slate-400">স্বাক্ষরের ছবি নেই</span>
+                  )}
+                </div>
+                {!isReadOnly && (
+                  <label className="cursor-pointer w-full py-1.5 bg-white border border-slate-300 hover:bg-slate-100 text-teal-800 rounded-lg text-[11px] font-bold flex items-center justify-center space-x-1 transition">
+                    <Upload className="w-3 h-3" />
+                    <span>{form.managerSignatureUrl ? 'স্বাক্ষর পরিবর্তন' : 'স্বাক্ষর আপলোড'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleSignatureUpload('managerSignatureUrl', e)}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
+
+              {/* Owner Signature */}
+              <div className="p-3.5 border border-slate-200 rounded-xl bg-slate-50/70 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-emerald-800">মালিক / স্বত্বাধিকারীর স্বাক্ষর</span>
+                  {form.ownerSignatureUrl && !isReadOnly && (
+                    <button
+                      type="button"
+                      onClick={() => setForm((prev) => ({ ...prev, ownerSignatureUrl: '' }))}
+                      className="text-[10px] font-bold text-rose-600 hover:underline flex items-center space-x-0.5"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>মুছুন</span>
+                    </button>
+                  )}
+                </div>
+                <p className="text-[10px] text-slate-500 truncate">
+                  নাম: <span className="font-semibold text-slate-700">{form.owner.name || 'স্বত্বাধিকারী'}</span>
+                </p>
+                <div className="h-16 border border-dashed border-slate-300 rounded-lg bg-white flex items-center justify-center overflow-hidden p-1">
+                  {form.ownerSignatureUrl ? (
+                    <img
+                      src={form.ownerSignatureUrl}
+                      alt="মালিকের স্বাক্ষর"
+                      className="max-h-14 max-w-full object-contain"
+                    />
+                  ) : (
+                    <span className="text-[10px] text-slate-400">স্বাক্ষরের ছবি নেই</span>
+                  )}
+                </div>
+                {!isReadOnly && (
+                  <label className="cursor-pointer w-full py-1.5 bg-white border border-slate-300 hover:bg-slate-100 text-emerald-800 rounded-lg text-[11px] font-bold flex items-center justify-center space-x-1 transition">
+                    <Upload className="w-3 h-3" />
+                    <span>{form.ownerSignatureUrl ? 'স্বাক্ষর পরিবর্তন' : 'স্বাক্ষর আপলোড'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleSignatureUpload('ownerSignatureUrl', e)}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
             </div>
           </div>
         </div>

@@ -97,7 +97,11 @@ export const DailyProduction: React.FC = () => {
     const partyBooks = db.books.filter((b) => b.partyIds?.includes(partyId));
     const firstBook = partyBooks[0] || db.books[0];
     setForm((prev) => {
-      const nextForma = firstBook?.forma ?? prev.forma;
+      const isCoverMode = prev.itemType === 'cover';
+      const nextForma = isCoverMode ? 1 : (firstBook?.forma ?? prev.forma);
+      const nextPlates = isCoverMode
+        ? (firstBook?.coverPlates && firstBook.coverPlates > 0 ? firstBook.coverPlates : 4)
+        : (firstBook?.plates ?? prev.plates);
       const metrics = calculateProductionMetrics(
         nextForma,
         prev.chhapa,
@@ -110,7 +114,7 @@ export const DailyProduction: React.FC = () => {
         partyId,
         bookId: firstBook?.id || '',
         forma: nextForma,
-        plates: firstBook?.plates ?? prev.plates,
+        plates: nextPlates,
         sheets: metrics.calculatedSheets,
         reams: metrics.calculatedReams,
       };
@@ -124,8 +128,13 @@ export const DailyProduction: React.FC = () => {
     const book = db.books.find((b) => b.id === bookId);
     if (book) {
       setForm((prev) => {
+        const isCoverMode = prev.itemType === 'cover';
+        const nextForma = isCoverMode ? 1 : book.forma;
+        const nextPlates = isCoverMode
+          ? (book.coverPlates && book.coverPlates > 0 ? book.coverPlates : 4)
+          : book.plates;
         const metrics = calculateProductionMetrics(
-          book.forma,
+          nextForma,
           prev.chhapa,
           prev.copies,
           db.settings.sheetsPerReam || 500,
@@ -134,8 +143,8 @@ export const DailyProduction: React.FC = () => {
         return {
           ...prev,
           bookId,
-          forma: book.forma,
-          plates: book.plates,
+          forma: nextForma,
+          plates: nextPlates,
           paperSize: book.size || prev.paperSize,
           sheets: metrics.calculatedSheets,
           reams: metrics.calculatedReams,
@@ -180,8 +189,9 @@ export const DailyProduction: React.FC = () => {
     const created = addBook({
       name: name.trim(),
       code: `BK-${Date.now().toString().slice(-4)}`,
-      forma: form.forma ?? 0,
-      plates: form.plates ?? 0,
+      forma: form.itemType === 'cover' ? 1 : (form.forma ?? 0),
+      plates: form.itemType === 'cover' ? 4 : (form.plates ?? 0),
+      coverPlates: form.itemType === 'cover' ? (form.plates ?? 4) : 0,
       defaultRate: db.settings.globalDefaultRatePerForma || 450,
       partyIds: form.partyId ? [form.partyId] : [],
       isActive: true,
@@ -189,8 +199,8 @@ export const DailyProduction: React.FC = () => {
     setForm((prev) => ({
       ...prev,
       bookId: created.id,
-      forma: created.forma,
-      plates: created.plates,
+      forma: prev.itemType === 'cover' ? 1 : created.forma,
+      plates: prev.itemType === 'cover' ? (created.coverPlates || 4) : created.plates,
     }));
     setBookSearch(created.name);
     setIsBookDropdownOpen(false);
@@ -317,8 +327,9 @@ export const DailyProduction: React.FC = () => {
         const createdBook = addBook({
           name: bookSearch.trim(),
           code: `BK-${Date.now().toString().slice(-4)}`,
-          forma: form.forma ?? 0,
-          plates: form.plates ?? 0,
+          forma: form.itemType === 'cover' ? 1 : (form.forma ?? 0),
+          plates: form.itemType === 'cover' ? 4 : (form.plates ?? 0),
+          coverPlates: form.itemType === 'cover' ? (form.plates ?? 4) : 0,
           defaultRate: db.settings.globalDefaultRatePerForma || 450,
           partyIds: [finalPartyId],
           isActive: true,
@@ -882,11 +893,27 @@ export const DailyProduction: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      setForm((prev) => ({
-                        ...prev,
-                        itemType: 'book',
-                        paperType: prev.paperType === 'আর্ট পেপার' ? 'অফসেট পেপার' : prev.paperType,
-                      }));
+                      setForm((prev) => {
+                        const selectedBook = db.books.find((b) => b.id === prev.bookId);
+                        const nextForma = selectedBook ? selectedBook.forma : prev.forma;
+                        const nextPlates = selectedBook ? selectedBook.plates : prev.plates;
+                        const metrics = calculateProductionMetrics(
+                          nextForma,
+                          prev.chhapa,
+                          prev.copies,
+                          db.settings.sheetsPerReam || 500,
+                          prev.calculationMethod as any
+                        );
+                        return {
+                          ...prev,
+                          itemType: 'book',
+                          forma: nextForma,
+                          plates: nextPlates,
+                          paperType: prev.paperType === 'আর্ট পেপার' ? 'অফসেট পেপার' : prev.paperType,
+                          sheets: metrics.calculatedSheets,
+                          reams: metrics.calculatedReams,
+                        };
+                      });
                     }}
                     className={`py-2 px-3 rounded-xl text-xs font-bold border flex items-center justify-center space-x-2 transition ${
                       form.itemType === 'book'
@@ -900,6 +927,11 @@ export const DailyProduction: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setForm((prev) => {
+                        const selectedBook = db.books.find((b) => b.id === prev.bookId);
+                        const coverPlateVal =
+                          selectedBook && (selectedBook.coverPlates || 0) > 0
+                            ? (selectedBook.coverPlates as number)
+                            : 4;
                         const metrics = calculateProductionMetrics(
                           1,
                           prev.chhapa,
@@ -911,7 +943,7 @@ export const DailyProduction: React.FC = () => {
                           ...prev,
                           itemType: 'cover',
                           forma: 1,
-                          plates: 4,
+                          plates: coverPlateVal,
                           colorCount: 4,
                           paperType: prev.paperType === 'অফসেট পেপার' ? 'আর্ট পেপার' : prev.paperType,
                           sheets: metrics.calculatedSheets,
@@ -930,8 +962,8 @@ export const DailyProduction: React.FC = () => {
                 </div>
                 <p className="text-[11px] text-slate-500">
                   {form.itemType === 'cover'
-                    ? '💡 কভার সিলেক্ট করা হয়েছে। ফর্মা ১ ও ৪ কালার প্লেট স্বয়ংক্রিয়ভাবে কার্যকর হয়েছে।'
-                    : '💡 বইয়ের ভেতরের ফর্মা ছাপা হবে।'}
+                    ? '💡 কভার মোড: শুধুমাত্র কভার প্লেট হিসাব ও প্রদর্শিত হবে; ফর্মা প্লেট আলাদা থাকবে।'
+                    : '💡 বই (ফর্মা) মোড: শুধুমাত্র ভেতরের ফর্মার প্লেট হিসাব ও প্রদর্শিত হবে।'}
                 </p>
               </div>
 
@@ -1100,7 +1132,8 @@ export const DailyProduction: React.FC = () => {
                                   )}
                                 </div>
                                 <span className="text-[10px] text-slate-400 font-mono">
-                                  {b.code} | {b.forma} ফর্মা | {b.plates} প্লেট
+                                  {b.code} | {b.forma} ফর্মা | ফর্মা প্লেট: {b.plates}
+                                  {(b.coverPlates || 0) > 0 ? ` | কভার প্লেট: ${b.coverPlates}` : ''}
                                 </span>
                               </div>
                               <span className="text-[10px] font-bold text-slate-500">নির্বাচন</span>
@@ -1121,6 +1154,57 @@ export const DailyProduction: React.FC = () => {
                   )}
                 </div>
               </div>
+
+              {/* Category-Filtered Live Plate Inventory Notice (Cover vs Forma strictly separated) */}
+              {form.partyId && (() => {
+                const targetCategory = form.itemType === 'cover' ? 'cover' : 'book';
+                const matchingCategoryPlates = (db.plates || []).filter(
+                  (p) =>
+                    p.partyId === form.partyId &&
+                    (p.plateCategory || 'book') === targetCategory &&
+                    (!form.bookId || !p.bookId || p.bookId === form.bookId)
+                );
+                const totalMatchedPlates = matchingCategoryPlates.reduce((s, p) => s + (p.plateCount || 0), 0);
+                return (
+                  <div
+                    className={`p-2.5 rounded-xl border text-[11px] flex flex-wrap items-center justify-between gap-2 ${
+                      targetCategory === 'cover'
+                        ? 'bg-purple-50/70 border-purple-200 text-purple-900'
+                        : 'bg-blue-50/70 border-blue-200 text-blue-900'
+                    }`}
+                  >
+                    <span className="font-bold">
+                      {targetCategory === 'cover'
+                        ? '📕 কভার প্লেট খাতা (শুধুমাত্র কভার প্লেট):'
+                        : '📖 বই (ফর্মা) প্লেট খাতা (শুধুমাত্র ফর্মা প্লেট):'}
+                    </span>
+                    {matchingCategoryPlates.length > 0 ? (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-black bg-white px-2 py-0.5 rounded border border-current/20">
+                          মোট: {totalMatchedPlates} টি প্লেট
+                        </span>
+                        {matchingCategoryPlates.slice(0, 3).map((mp) => (
+                          <button
+                            type="button"
+                            key={mp.id}
+                            onClick={() => setForm((prev) => ({ ...prev, plates: mp.plateCount }))}
+                            className="bg-white/90 hover:bg-white px-2 py-0.5 rounded border border-slate-300 font-semibold transition cursor-pointer"
+                            title="ক্লিক করলে প্লেট সংখ্যা বসবে"
+                          >
+                            {mp.bookName}: {mp.plateCount} টি ({mp.location === 'press' ? 'প্রেস' : mp.godownName || 'গোডাউন'})
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="font-semibold opacity-80">
+                        {targetCategory === 'cover'
+                          ? 'এখনো কভার প্লেট রেকর্ড নেই — সেভ করলে কভার প্লেট হিসেবে যুক্ত হবে।'
+                          : 'এখনো ফর্মা প্লেট রেকর্ড নেই — সেভ করলে ফর্মা প্লেট হিসেবে যুক্ত হবে।'}
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
 
               {/* Paper Custom Size, GSM & Type with specific Party Stock Deduction */}
               <div className="bg-amber-50/50 p-3.5 rounded-xl border border-amber-200 space-y-3">
@@ -1210,7 +1294,7 @@ export const DailyProduction: React.FC = () => {
                       className="w-full border rounded-lg p-2 text-xs font-bold bg-white text-slate-900 border-amber-300 focus:ring-1 focus:ring-amber-500"
                     />
                     <div className="flex flex-wrap gap-1 mt-1.5">
-                      {['অফসেট পেপার', 'হোয়াইট পেপার', 'আর্ট পেপার', 'নিউজপ্রিন্ট'].map((pt) => (
+                      {['অফসেট পেপার', 'হোয়াইট পেপার', 'অফহোয়াইট পেপার', 'আর্ট পেপার', 'নিউজপ্রিন্ট'].map((pt) => (
                         <button
                           type="button"
                           key={pt}

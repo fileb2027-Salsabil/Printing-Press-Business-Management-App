@@ -85,21 +85,67 @@ export const PrintAmountInWords: React.FC<{ amount: number; lang?: 'bn' | 'en' }
 };
 
 export const PrintSignatures: React.FC = () => {
+  const { db, signaturePrintPrefs } = useDatabase();
+  const { preparedBySignatureUrl, preparedByName, managerSignatureUrl, ownerSignatureUrl } = db.settings;
+
+  const showPrepared = Boolean(signaturePrintPrefs.preparedBy && preparedBySignatureUrl);
+  const showManager = Boolean(signaturePrintPrefs.manager && managerSignatureUrl);
+  const showOwner = Boolean(signaturePrintPrefs.owner && ownerSignatureUrl);
+
   return (
-    <div className="print-signatures mt-6 sm:mt-8 pt-3 sm:pt-4 flex justify-between items-center text-xs text-slate-700 border-t border-dashed border-slate-300">
-      <div className="text-center">
+    <div className="print-signatures mt-6 sm:mt-8 pt-3 sm:pt-4 flex justify-between items-end text-xs text-slate-700 border-t border-dashed border-slate-300">
+      <div className="text-center flex flex-col items-center">
+        <div data-sig-slot="prepared" className="min-h-[6px] flex items-end justify-center mb-1">
+          {showPrepared && (
+            <img
+              src={preparedBySignatureUrl}
+              alt="প্রস্তুতকারীর স্বাক্ষর"
+              style={{ maxHeight: '40px', maxWidth: '120px', objectFit: 'contain' }}
+              className="block mx-auto"
+            />
+          )}
+        </div>
         <div className="w-28 sm:w-36 border-t border-slate-400 mb-1"></div>
         <p className="text-[11px]">প্রস্তুতকারীর স্বাক্ষর</p>
+        <div data-sig-name="prepared">
+          {showPrepared && preparedByName && (
+            <p className="text-[10px] font-semibold text-slate-600 leading-tight">{preparedByName}</p>
+          )}
+        </div>
       </div>
-      <div className="text-center">
+      <div className="text-center flex flex-col items-center">
+        <div className="min-h-[6px] mb-1"></div>
         <div className="w-28 sm:w-36 border-t border-slate-400 mb-1"></div>
         <p className="text-[11px]">যাচাইকারীর স্বাক্ষর</p>
       </div>
-      <div className="text-center">
+      <div className="text-center flex flex-col items-center">
+        <div className="min-h-[6px] mb-1"></div>
         <div className="w-28 sm:w-36 border-t border-slate-400 mb-1"></div>
         <p className="text-[11px]">গ্রাহক / প্রাপকের স্বাক্ষর</p>
       </div>
-      <div className="text-center">
+      <div className="text-center flex flex-col items-center">
+        <div className="min-h-[6px] flex items-end justify-center gap-2 mb-1">
+          <div data-sig-slot="manager" className="flex items-end justify-center">
+            {showManager && (
+              <img
+                src={managerSignatureUrl}
+                alt="ম্যানেজারের স্বাক্ষর"
+                style={{ maxHeight: '40px', maxWidth: '110px', objectFit: 'contain' }}
+                className="block mx-auto"
+              />
+            )}
+          </div>
+          <div data-sig-slot="owner" className="flex items-end justify-center">
+            {showOwner && (
+              <img
+                src={ownerSignatureUrl}
+                alt="মালিক / স্বত্বাধিকারীর স্বাক্ষর"
+                style={{ maxHeight: '40px', maxWidth: '110px', objectFit: 'contain' }}
+                className="block mx-auto"
+              />
+            )}
+          </div>
+        </div>
         <div className="w-28 sm:w-36 border-t border-slate-400 mb-1"></div>
         <p className="text-[11px]">ম্যানেজার / স্বত্বাধিকারী</p>
       </div>

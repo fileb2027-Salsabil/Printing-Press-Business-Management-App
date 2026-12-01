@@ -4,7 +4,6 @@ import {
   calculateSalary,
   formatCurrency,
   getDaysInMonth,
-  roundToTwo,
   toBanglaDigits,
   sortEmployeesByDesignation,
 } from '../../utils/calculations';
@@ -126,7 +125,7 @@ export const CombinedAttendanceReport: React.FC = () => {
   const totalBasic = filteredData.reduce((s, r) => s + r.emp.monthlyBasicSalary, 0);
   const totalAttendancePay = filteredData.reduce((s, r) => s + r.calc.attendancePay, 0);
   const totalBonus = filteredData.reduce((s, r) => s + r.calc.attendanceBonus, 0);
-  const totalOtHours = filteredData.reduce((s, r) => s + (r.calc.otPay > 0 ? (r.calc.otPay / r.calc.hourlyOtRate) : 0), 0);
+  const totalOtHours = filteredData.reduce((s, r) => s + Math.round(r.otHours || 0), 0);
   const totalOtPay = filteredData.reduce((s, r) => s + r.calc.otPay, 0);
   const totalAdvances = filteredData.reduce((s, r) => s + r.advanceDue, 0);
   const totalNetPayable = filteredData.reduce((s, r) => s + r.calc.netPayable, 0);
@@ -304,7 +303,7 @@ export const CombinedAttendanceReport: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredData.map(({ emp, calc, advanceDue }) => (
+                filteredData.map(({ emp, calc, otHours, advanceDue }) => (
                   <tr key={emp.id} className="hover:bg-slate-50 transition">
                     <td className="p-3 font-bold text-slate-900">
                       <div>{emp.name}</div>
@@ -328,7 +327,7 @@ export const CombinedAttendanceReport: React.FC = () => {
                       )}
                     </td>
                     <td className="p-3 text-center font-mono font-bold text-amber-800">
-                      {calc.otPay > 0 ? `${roundToTwo(calc.otPay / calc.hourlyOtRate)}h` : '0h'}
+                      {`${Math.round(otHours || 0)}h`}
                     </td>
                     <td className="p-3 text-right text-slate-500 font-mono">৳{calc.hourlyOtRate}/h</td>
                     <td className="p-3 text-right font-semibold text-amber-700">{formatCurrency(calc.otPay, lang)}</td>

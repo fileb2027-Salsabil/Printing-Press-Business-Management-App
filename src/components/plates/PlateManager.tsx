@@ -45,6 +45,7 @@ export const PlateManager: React.FC = () => {
 
   const [search, setSearch] = useState('');
   const [locationFilter, setLocationFilter] = useState<'all' | PlateLocation | 'godown-1' | 'godown-2'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | 'book' | 'cover'>('all');
   const [selectedPartyFilter, setSelectedPartyFilter] = useState('');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -74,6 +75,7 @@ export const PlateManager: React.FC = () => {
   const [bookInput, setBookInput] = useState('');
   const [godownName, setGodownName] = useState<string>('গোডাউন-১');
   const [lotNo, setLotNo] = useState('লট-১');
+  const [plateCategory, setPlateCategory] = useState<'book' | 'cover'>('book');
   const [plateCount, setPlateCount] = useState<number | ''>(4);
   const [size, setSize] = useState('২৩×৩৬');
   const [location, setLocation] = useState<PlateLocation>('press');
@@ -113,11 +115,19 @@ export const PlateManager: React.FC = () => {
         ? plt.location === 'godown' && getEffectiveGodownName(plt) === 'গোডাউন-২'
         : plt.location === locationFilter;
     const matchParty = selectedPartyFilter ? plt.partyId === selectedPartyFilter : true;
-    return matchSearch && matchLoc && matchParty;
+    const effectiveCat = plt.plateCategory || 'book';
+    const matchCategory = categoryFilter === 'all' ? true : effectiveCat === categoryFilter;
+    return matchSearch && matchLoc && matchParty && matchCategory;
   });
 
   // Aggregations
   const totalCount = plates.reduce((sum, p) => sum + (p.plateCount || 0), 0);
+  const totalBookPlatesCount = plates
+    .filter((p) => (p.plateCategory || 'book') === 'book')
+    .reduce((sum, p) => sum + (p.plateCount || 0), 0);
+  const totalCoverPlatesCount = plates
+    .filter((p) => p.plateCategory === 'cover')
+    .reduce((sum, p) => sum + (p.plateCount || 0), 0);
   const inPressCount = plates
     .filter((p) => p.location === 'press')
     .reduce((sum, p) => sum + (p.plateCount || 0), 0);
@@ -219,6 +229,7 @@ export const PlateManager: React.FC = () => {
       setBookInput(plate.bookName || '');
       setGodownName(plate.godownName || 'গোডাউন-১');
       setLotNo(plate.lotNo || 'লট-১');
+      setPlateCategory(plate.plateCategory || 'book');
       setPlateCount(plate.plateCount);
       setSize(plate.size || '২৩×৩৬');
       setLocation(plate.location);
@@ -233,6 +244,7 @@ export const PlateManager: React.FC = () => {
       setBookInput('');
       setGodownName('গোডাউন-১');
       setLotNo('লট-১');
+      setPlateCategory('book');
       setPlateCount(4);
       setSize('২৩×৩৬');
       setLocation('press');
@@ -303,6 +315,7 @@ export const PlateManager: React.FC = () => {
       partyId: finalPartyId,
       partyName: finalPartyName,
       bookName: finalBookName,
+      plateCategory,
       godownName: location === 'godown' ? (godownName || 'গোডাউন-১') : undefined,
       lotNo: location === 'godown' ? lotNo.trim() || 'লট-১' : undefined,
       plateCount: countNum,
@@ -417,7 +430,18 @@ export const PlateManager: React.FC = () => {
             </div>
             <div className="flex justify-between border-b pb-2">
               <span className="text-slate-500 font-semibold">বই বা কাজের নাম:</span>
-              <span className="font-bold text-slate-900 text-sm">{selectedPlateSlip.bookName}</span>
+              <div className="text-right">
+                <span className="font-bold text-slate-900 text-sm block">{selectedPlateSlip.bookName}</span>
+                <span
+                  className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded mt-0.5 border ${
+                    selectedPlateSlip.plateCategory === 'cover'
+                      ? 'bg-purple-50 text-purple-800 border-purple-200'
+                      : 'bg-blue-50 text-blue-800 border-blue-200'
+                  }`}
+                >
+                  {selectedPlateSlip.plateCategory === 'cover' ? '📕 কভার প্লেট' : '📖 ফর্মা / বইয়ের প্লেট'}
+                </span>
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-3 bg-white p-3 rounded-lg border">
               <div>
@@ -517,7 +541,7 @@ export const PlateManager: React.FC = () => {
         <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
           <span className="text-[10px] uppercase font-bold text-slate-400">মোট প্লেট</span>
           <p className="text-lg font-black text-slate-900 mt-0.5">{totalCount} টি</p>
-          <span className="text-[10px] text-slate-500">{plates.length} টি রেকর্ড</span>
+          <span className="text-[10px] text-slate-500 font-semibold">ফর্মা: {totalBookPlatesCount} | কভার: {totalCoverPlatesCount}</span>
         </div>
         <div className="bg-white p-3.5 rounded-xl border border-blue-100 bg-blue-50/20 shadow-xs">
           <span className="text-[10px] uppercase font-bold text-blue-600">প্রেসে আছে</span>
@@ -596,7 +620,28 @@ export const PlateManager: React.FC = () => {
           />
         </div>
 
-        <div className="flex items-center space-x-2 w-full md:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+          <div className="flex items-center space-x-1 bg-slate-100 p-1 rounded-lg">
+            {[
+              { id: 'all', label: 'সকল' },
+              { id: 'book', label: '📖 ফর্মা' },
+              { id: 'cover', label: '📕 কভার' },
+            ].map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setCategoryFilter(cat.id as 'all' | 'book' | 'cover')}
+                className={`px-2 py-1 rounded text-[11px] font-bold transition ${
+                  categoryFilter === cat.id
+                    ? 'bg-emerald-700 text-white shadow-2xs'
+                    : 'text-slate-600 hover:bg-white'
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+
           <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           <select
             value={locationFilter}
@@ -827,7 +872,18 @@ export const PlateManager: React.FC = () => {
                           );
                         })()}
                       </td>
-                      <td className="p-3 text-slate-800 font-semibold">{plt.bookName}</td>
+                      <td className="p-3 text-slate-800 font-semibold">
+                        <span>{plt.bookName}</span>
+                        <span
+                          className={`block text-[10px] font-bold px-1.5 py-0.5 rounded mt-0.5 w-fit border ${
+                            plt.plateCategory === 'cover'
+                              ? 'bg-purple-50 text-purple-800 border-purple-200'
+                              : 'bg-blue-50 text-blue-800 border-blue-200'
+                          }`}
+                        >
+                          {plt.plateCategory === 'cover' ? '📕 কভার প্লেট' : '📖 ফর্মা প্লেট'}
+                        </span>
+                      </td>
                       <td className="p-3 text-center font-bold text-slate-700 whitespace-nowrap">
                         {plt.size}
                       </td>
@@ -1009,6 +1065,37 @@ export const PlateManager: React.FC = () => {
                       ))}
                     </div>
                   )}
+                </div>
+              </div>
+
+              {/* Plate Category Selector (Book Forma vs Cover) */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  প্লেটের ধরন (ফর্মা / কভার) *
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPlateCategory('book')}
+                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition ${
+                      plateCategory === 'book'
+                        ? 'bg-blue-700 text-white border-blue-700 shadow-xs'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50'
+                    }`}
+                  >
+                    📖 বই (ভেতরের ফর্মা প্লেট)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPlateCategory('cover')}
+                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition ${
+                      plateCategory === 'cover'
+                        ? 'bg-purple-700 text-white border-purple-700 shadow-xs'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-purple-50'
+                    }`}
+                  >
+                    📕 কভার প্লেট (বইয়ের কভার)
+                  </button>
                 </div>
               </div>
 

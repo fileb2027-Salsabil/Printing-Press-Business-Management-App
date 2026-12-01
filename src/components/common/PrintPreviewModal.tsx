@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Printer,
   ExternalLink,
@@ -12,8 +12,10 @@ import {
   CheckCircle2,
   ArrowLeft,
   SlidersHorizontal,
+  PenTool,
 } from 'lucide-react';
 import { exportToPdf, exportToHtml, exportToText } from '../../utils/pdfExport';
+import { useDatabase } from '../../context/DatabaseContext';
 
 interface PrintEventDetail {
   target?: HTMLElement | string | null;
@@ -23,8 +25,9 @@ interface PrintEventDetail {
 }
 
 export const PrintPreviewModal: React.FC = () => {
+  const { db, signaturePrintPrefs, setSignaturePrintPrefs } = useDatabase();
   const [isOpen, setIsOpen] = useState(false);
-  const [contentHtml, setContentHtml] = useState('');
+  const [rawContentHtml, setRawContentHtml] = useState('');
   const [docTitle, setDocTitle] = useState('Press Management (প্রেস ম্যানেজমেন্ট) - প্রিন্ট ভিউ');
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [isCopied, setIsCopied] = useState(false);
@@ -60,25 +63,143 @@ export const PrintPreviewModal: React.FC = () => {
       const title = detail.title || document.title || 'Press Management (প্রেস ম্যানেজমেন্ট) - প্রিন্ট ও ভাউচার';
 
       if (html) {
-        setContentHtml(html);
+        setRawContentHtml(html);
         setDocTitle(title);
         const defaultCleanName = title.replace(/[/\\?%*:|"<>]/g, '_').slice(0, 60);
         setCustomFilename(defaultCleanName || 'press_document');
         setShowPdfOptions(detail.mode === 'pdf');
+        setIsOpen(true);
+      }
+    };
 
-        // Gather all styles from the current document
-        const styleSheets = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'));
-        let stylesHtml = '';
-        styleSheets.forEach((s) => {
-          stylesHtml += s.outerHTML;
+    window.addEventListener('app-trigger-print', handlePrintEvent);
+    return () => {
+      window.removeEventListener('app-trigger-print', handlePrintEvent);
+    };
+  }, []);
+
+  const { preparedBySignatureUrl, preparedByName, managerSignatureUrl, ownerSignatureUrl } = db.settings;
+
+  const renderedHtml = useMemo(() => {
+    if (!rawContentHtml) return '';
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(rawContentHtml, 'text/html');
+
+      const showPrepared = Boolean(signaturePrintPrefs.preparedBy && preparedBySignatureUrl);
+      const showManager = Boolean(signaturePrintPrefs.manager && managerSignatureUrl);
+      const showOwner = Boolean(signaturePrintPrefs.owner && ownerSignatureUrl);
+
+      const createSigImg = (src: string, alt: string, maxWidth: string) => {
+        const img = doc.createElement('img');
+        img.setAttribute('src', src);
+        img.setAttribute('alt', alt);
+        img.setAttribute('style', `max-height:40px;max-width:${maxWidth};object-fit:contain;display:block;margin:0 auto;`);
+        return img;
+      };
+
+      const sigSlots = doc.querySelectorAll('[data-sig-slot]');
+      if (sigSlots.length > 0) {
+        doc.querySelectorAll('[data-sig-slot="prepared"]').forEach((el) => {
+          el.innerHTML = '';
+          if (showPrepared && preparedBySignatureUrl) {
+            el.appendChild(createSigImg(preparedBySignatureUrl, 'প্রস্তুতকারীর স্বাক্ষর', '120px'));
+          }
         });
+        doc.querySelectorAll('[data-sig-name="prepared"]').forEach((el) => {
+          el.innerHTML = '';
+          if (showPrepared && preparedBySignatureUrl && preparedByName) {
+            const p = doc.createElement('p');
+            p.className = 'text-[10px] font-semibold text-slate-600 leading-tight';
+            p.textContent = preparedByName;
+            el.appendChild(p);
+          }
+        });
+        doc.querySelectorAll('[data-sig-slot="manager"]').forEach((el) => {
+          el.innerHTML = '';
+          if (showManager && managerSignatureUrl) {
+            el.appendChild(createSigImg(managerSignatureUrl, 'ম্যানেজারের স্বাক্ষর', '110px'));
+          }
+        });
+        doc.querySelectorAll('[data-sig-slot="owner"]').forEach((el) => {
+          el.innerHTML = '';
+          if (showOwner && ownerSignatureUrl) {
+            el.appendChild(createSigImg(ownerSignatureUrl, 'মালিক / স্বত্বাধিকারীর স্বাক্ষর', '110px'));
+          }
+        });
+      } else if (showPrepared || showManager || showOwner) {
+        // Fallback for custom inline signature views without <PrintSignatures />
+        const sigBlock = doc.createElement('div');
+        sigBlock.className =
+          'print-signatures mt-4 pt-3 flex justify-end items-end gap-6 text-xs text-slate-700 border-t border-dashed border-slate-300';
 
-        // Create standalone printable HTML document with auto-print
-        const fullHtml = `<!DOCTYPE html>
+        const appendFallbackCol = (url: string, label: string, subName?: string) => {
+          const col = doc.createElement('div');
+          col.className = 'text-center flex flex-col items-center';
+          const img = createSigImg(url, label, '120px');
+          img.style.marginBottom = '4px';
+          col.appendChild(img);
+          const line = doc.createElement('div');
+          line.className = 'w-28 sm:w-32 border-t border-slate-400 mb-1';
+          col.appendChild(line);
+          const lbl = doc.createElement('p');
+          lbl.className = 'text-[11px] font-semibold';
+          lbl.textContent = label;
+          col.appendChild(lbl);
+          if (subName) {
+            const nameEl = doc.createElement('p');
+            nameEl.className = 'text-[10px] text-slate-600 leading-tight';
+            nameEl.textContent = subName;
+            col.appendChild(nameEl);
+          }
+          sigBlock.appendChild(col);
+        };
+
+        if (showPrepared && preparedBySignatureUrl) {
+          appendFallbackCol(preparedBySignatureUrl, 'প্রস্তুতকারীর স্বাক্ষর', preparedByName);
+        }
+        if (showManager && managerSignatureUrl) {
+          appendFallbackCol(managerSignatureUrl, 'ম্যানেজার');
+        }
+        if (showOwner && ownerSignatureUrl) {
+          appendFallbackCol(ownerSignatureUrl, 'মালিক / স্বত্বাধিকারী');
+        }
+        doc.body.appendChild(sigBlock);
+      }
+
+      return doc.body.innerHTML;
+    } catch {
+      return rawContentHtml;
+    }
+  }, [
+    rawContentHtml,
+    signaturePrintPrefs,
+    preparedBySignatureUrl,
+    preparedByName,
+    managerSignatureUrl,
+    ownerSignatureUrl,
+  ]);
+
+  useEffect(() => {
+    if (!isOpen || !renderedHtml) {
+      setBlobUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return null;
+      });
+      return;
+    }
+
+    const styleSheets = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'));
+    let stylesHtml = '';
+    styleSheets.forEach((s) => {
+      stylesHtml += s.outerHTML;
+    });
+
+    const fullHtml = `<!DOCTYPE html>
 <html lang="bn">
 <head>
   <meta charset="UTF-8">
-  <title>${title}</title>
+  <title>${docTitle}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -137,27 +258,22 @@ export const PrintPreviewModal: React.FC = () => {
 </head>
 <body>
   <div class="print-container">
-    ${html}
+    ${renderedHtml}
   </div>
 </body>
 </html>`;
 
-        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        setBlobUrl((prev) => {
-          if (prev) URL.revokeObjectURL(prev);
-          return url;
-        });
+    const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    setBlobUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return url;
+    });
 
-        setIsOpen(true);
-      }
-    };
-
-    window.addEventListener('app-trigger-print', handlePrintEvent);
     return () => {
-      window.removeEventListener('app-trigger-print', handlePrintEvent);
+      URL.revokeObjectURL(url);
     };
-  }, []);
+  }, [isOpen, renderedHtml, docTitle]);
 
   // Allow closing with Escape key at any time
   useEffect(() => {
@@ -197,7 +313,7 @@ export const PrintPreviewModal: React.FC = () => {
       const timestamp = Date.now().toString().slice(-6);
 
       if (format === 'pdf') {
-        const target = printableContentRef.current || contentHtml;
+        const target = printableContentRef.current || renderedHtml;
         await exportToPdf(target, {
           filename: `${baseName}_${timestamp}.pdf`,
           format: pdfPaperSize,
@@ -211,11 +327,11 @@ export const PrintPreviewModal: React.FC = () => {
       } else if (format === 'html') {
         const fullHtml = blobUrl
           ? await (await fetch(blobUrl)).text()
-          : `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${docTitle}</title></head><body>${contentHtml}</body></html>`;
+          : `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${docTitle}</title></head><body>${renderedHtml}</body></html>`;
         exportToHtml(fullHtml, `${baseName}_${timestamp}.html`);
       } else if (format === 'txt') {
         const tempDiv = document.createElement('div');
-        tempDiv.innerHTML = contentHtml;
+        tempDiv.innerHTML = renderedHtml;
         const text = tempDiv.innerText || tempDiv.textContent || '';
         exportToText(text, `${baseName}_${timestamp}.txt`);
       }
@@ -229,7 +345,7 @@ export const PrintPreviewModal: React.FC = () => {
   const handleCopyText = () => {
     try {
       const tempDiv = document.createElement('div');
-      tempDiv.innerHTML = contentHtml;
+      tempDiv.innerHTML = renderedHtml;
       const text = tempDiv.innerText || tempDiv.textContent || '';
       navigator.clipboard.writeText(text);
       setIsCopied(true);
@@ -534,6 +650,81 @@ export const PrintPreviewModal: React.FC = () => {
           </div>
         )}
 
+        {/* Optional Digital Signature Selector Bar */}
+        <div className="bg-slate-50 border-t border-slate-200 px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-bold text-slate-700 flex items-center space-x-1.5">
+              <PenTool className="w-3.5 h-3.5 text-emerald-700" />
+              <span>স্বাক্ষর যুক্ত করুন (ঐচ্ছিক):</span>
+            </span>
+
+            <label
+              className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${
+                preparedBySignatureUrl
+                  ? signaturePrintPrefs.preparedBy
+                    ? 'bg-emerald-50 border-emerald-400 text-emerald-900 cursor-pointer'
+                    : 'bg-white border-slate-300 text-slate-700 hover:border-emerald-400 cursor-pointer'
+                  : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+              }`}
+              title={preparedBySignatureUrl ? 'প্রস্তুতকারীর স্বাক্ষর প্রিন্ট/PDF-এ দেখান' : 'সেটিংস থেকে প্রস্তুতকারীর স্বাক্ষর আপলোড করুন'}
+            >
+              <input
+                type="checkbox"
+                checked={Boolean(signaturePrintPrefs.preparedBy && preparedBySignatureUrl)}
+                disabled={!preparedBySignatureUrl}
+                onChange={(e) => setSignaturePrintPrefs((prev) => ({ ...prev, preparedBy: e.target.checked }))}
+                className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              />
+              <span>প্রস্তুতকারী{!preparedBySignatureUrl ? ' (আপলোড নেই)' : ''}</span>
+            </label>
+
+            <label
+              className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${
+                managerSignatureUrl
+                  ? signaturePrintPrefs.manager
+                    ? 'bg-emerald-50 border-emerald-400 text-emerald-900 cursor-pointer'
+                    : 'bg-white border-slate-300 text-slate-700 hover:border-emerald-400 cursor-pointer'
+                  : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+              }`}
+              title={managerSignatureUrl ? 'ম্যানেজারের স্বাক্ষর প্রিন্ট/PDF-এ দেখান' : 'সেটিংস থেকে ম্যানেজারের স্বাক্ষর আপলোড করুন'}
+            >
+              <input
+                type="checkbox"
+                checked={Boolean(signaturePrintPrefs.manager && managerSignatureUrl)}
+                disabled={!managerSignatureUrl}
+                onChange={(e) => setSignaturePrintPrefs((prev) => ({ ...prev, manager: e.target.checked }))}
+                className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              />
+              <span>ম্যানেজার{!managerSignatureUrl ? ' (আপলোড নেই)' : ''}</span>
+            </label>
+
+            <label
+              className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${
+                ownerSignatureUrl
+                  ? signaturePrintPrefs.owner
+                    ? 'bg-emerald-50 border-emerald-400 text-emerald-900 cursor-pointer'
+                    : 'bg-white border-slate-300 text-slate-700 hover:border-emerald-400 cursor-pointer'
+                  : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+              }`}
+              title={ownerSignatureUrl ? 'মালিক / স্বত্বাধিকারীর স্বাক্ষর প্রিন্ট/PDF-এ দেখান' : 'সেটিংস থেকে মালিক / স্বত্বাধিকারীর স্বাক্ষর আপলোড করুন'}
+            >
+              <input
+                type="checkbox"
+                checked={Boolean(signaturePrintPrefs.owner && ownerSignatureUrl)}
+                disabled={!ownerSignatureUrl}
+                onChange={(e) => setSignaturePrintPrefs((prev) => ({ ...prev, owner: e.target.checked }))}
+                className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              />
+              <span>মালিক / স্বত্বাধিকারী{!ownerSignatureUrl ? ' (আপলোড নেই)' : ''}</span>
+            </label>
+          </div>
+          {!preparedBySignatureUrl && !managerSignatureUrl && !ownerSignatureUrl && (
+            <span className="text-[11px] text-slate-500">
+              সেটিংস থেকে স্বাক্ষরের ছবি আপলোড করলে এখানে টিক দিয়ে যোগ করা যাবে
+            </span>
+          )}
+        </div>
+
         {/* Helpful Banner / Export Status */}
         <div className="bg-emerald-50 border-t border-emerald-100 px-4 py-2 rounded-b-2xl text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center space-x-2">
@@ -564,7 +755,7 @@ export const PrintPreviewModal: React.FC = () => {
         <div
           ref={printableContentRef}
           className="print-rendered-content text-slate-900"
-          dangerouslySetInnerHTML={{ __html: contentHtml }}
+          dangerouslySetInnerHTML={{ __html: renderedHtml }}
         />
       </div>
 

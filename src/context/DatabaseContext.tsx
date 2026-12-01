@@ -76,7 +76,7 @@ import {
   SubscriptionPaymentRequest,
   PartyPortalAccount,
 } from '../types';
-import { calculateSalary, getDaysInMonth, roundToTwo, setActiveNumberFormat, sortEmployeesByDesignation } from '../utils/calculations';
+import { calculateSalary, getDaysInMonth, getMonthNameBengali, roundToTwo, setActiveNumberFormat, sortEmployeesByDesignation } from '../utils/calculations';
 import {
   saveToIndexedDB,
   loadFromIndexedDB,
@@ -229,6 +229,13 @@ interface DatabaseContextType {
     paymentMethod: string;
     notes?: string;
   }) => IncomeExpenseTransaction;
+  addCuttingWorkerDue: (data: {
+    workerId: string;
+    workerName: string;
+    date: string;
+    amount: number;
+    notes?: string;
+  }) => PaperCuttingRecord;
   deleteCuttingWorkerPayment: (transactionId: string) => boolean;
   getCuttingWorkerLedger: (workerId: string) => {
     worker?: CuttingWorker;
@@ -425,6 +432,11 @@ interface DatabaseContextType {
   // Helpers
   getPartyBalance: (partyId: string) => number;
   getEmployeeAdvanceBalance: (employeeId: string, excludePayrollId?: string, upToMonth?: string) => number;
+  getEmployeeDueBalance: (employeeId: string, excludePayrollId?: string, upToMonth?: string) => number;
+  signaturePrintPrefs: { preparedBy: boolean; manager: boolean; owner: boolean };
+  setSignaturePrintPrefs: React.Dispatch<
+    React.SetStateAction<{ preparedBy: boolean; manager: boolean; owner: boolean }>
+  >;
 }
 
 const DatabaseContext = createContext<DatabaseContextType | null>(null);
@@ -517,6 +529,11 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return createDefaultSaaSRegistry();
   });
   const [unlockedBusinessIds, setUnlockedBusinessIds] = useState<string[]>([]);
+  const [signaturePrintPrefs, setSignaturePrintPrefs] = useState<{
+    preparedBy: boolean;
+    manager: boolean;
+    owner: boolean;
+  }>({ preparedBy: false, manager: false, owner: false });
 
   const isRemoteCloudUpdate = useRef(false);
   const hasLoadedCloudOnce = useRef(false);
@@ -571,7 +588,9 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           for (const b of loadedBooks) {
             if (b.partyIds && b.partyIds.length > 0) {
               for (const pid of b.partyIds) {
-                const exists = loadedPlates.some((p) => p.bookId === b.id && p.partyId === pid);
+                const exists = loadedPlates.some(
+                  (p) => p.bookId === b.id && p.partyId === pid && (!p.plateCategory || p.plateCategory === 'book')
+                );
                 if (!exists) {
                   const party = loadedParties.find((pty) => pty.id === pid);
                   loadedPlates.push({
@@ -580,6 +599,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                     partyName: party?.name || 'অজ্ঞাত পার্টি',
                     bookId: b.id,
                     bookName: b.name,
+                    plateCategory: 'book',
                     plateCount: b.plates || 4,
                     size: b.size || '২৩×৩৬',
                     location: 'press',
@@ -588,9 +608,33 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                     updatedAt: b.updatedAt || new Date().toISOString(),
                   });
                 }
+                if ((b.coverPlates || 0) > 0) {
+                  const coverExists = loadedPlates.some(
+                    (p) => p.bookId === b.id && p.partyId === pid && p.plateCategory === 'cover'
+                  );
+                  if (!coverExists) {
+                    const party = loadedParties.find((pty) => pty.id === pid);
+                    loadedPlates.push({
+                      id: `plt_${b.id}_cover_${pid}`,
+                      partyId: pid,
+                      partyName: party?.name || 'অজ্ঞাত পার্টি',
+                      bookId: b.id,
+                      bookName: b.name,
+                      plateCategory: 'cover',
+                      plateCount: b.coverPlates || 4,
+                      size: b.size || '২৩×৩৬',
+                      location: 'press',
+                      notes: `${b.name} (কভার) — স্বয়ংক্রিয় কভার প্লেট রেজিস্টার`,
+                      createdAt: b.createdAt || new Date().toISOString(),
+                      updatedAt: b.updatedAt || new Date().toISOString(),
+                    });
+                  }
+                }
               }
             } else {
-              const exists = loadedPlates.some((p) => p.bookId === b.id);
+              const exists = loadedPlates.some(
+                (p) => p.bookId === b.id && (!p.plateCategory || p.plateCategory === 'book')
+              );
               if (!exists) {
                 const defaultPty = loadedParties[0];
                 loadedPlates.push({
@@ -599,6 +643,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                   partyName: defaultPty?.name || 'সাধারণ পার্টি',
                   bookId: b.id,
                   bookName: b.name,
+                  plateCategory: 'book',
                   plateCount: b.plates || 4,
                   size: b.size || '২৩×৩৬',
                   location: 'press',
@@ -606,6 +651,28 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                   createdAt: b.createdAt || new Date().toISOString(),
                   updatedAt: b.updatedAt || new Date().toISOString(),
                 });
+              }
+              if ((b.coverPlates || 0) > 0) {
+                const coverExists = loadedPlates.some(
+                  (p) => p.bookId === b.id && p.plateCategory === 'cover'
+                );
+                if (!coverExists) {
+                  const defaultPty = loadedParties[0];
+                  loadedPlates.push({
+                    id: `plt_${b.id}_cover_gen`,
+                    partyId: defaultPty?.id || 'gen_party',
+                    partyName: defaultPty?.name || 'সাধারণ পার্টি',
+                    bookId: b.id,
+                    bookName: b.name,
+                    plateCategory: 'cover',
+                    plateCount: b.coverPlates || 4,
+                    size: b.size || '২৩×৩৬',
+                    location: 'press',
+                    notes: `${b.name} (কভার) — স্বয়ংক্রিয় কভার প্লেট রেজিস্টার`,
+                    createdAt: b.createdAt || new Date().toISOString(),
+                    updatedAt: b.updatedAt || new Date().toISOString(),
+                  });
+                }
               }
             }
           }
@@ -1286,9 +1353,10 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
 
     setDb((prev) => {
-      // Auto-create plate records in plates list for each associated party
+      // Auto-create separate book & cover plate records for each associated party
       const newPlates: PlateRecord[] = [];
       const plateCount = newBook.plates || (newBook.forma ? newBook.forma * 4 : 4);
+      const coverPlateCount = Number(newBook.coverPlates || 0);
       const plateSize = newBook.size || '২৩×৩৬';
 
       if (newBook.partyIds && newBook.partyIds.length > 0) {
@@ -1300,6 +1368,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             partyName: party?.name || 'অজ্ঞাত পার্টি',
             bookId: newBook.id,
             bookName: newBook.name,
+            plateCategory: 'book',
             plateCount,
             size: plateSize,
             location: 'press', // ডিফল্ট অবস্থান: প্রেস
@@ -1307,6 +1376,22 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             createdAt: now,
             updatedAt: now,
           });
+          if (coverPlateCount > 0) {
+            newPlates.push({
+              id: `plt_${newBook.id}_cover_${partyId}`,
+              partyId,
+              partyName: party?.name || 'অজ্ঞাত পার্টি',
+              bookId: newBook.id,
+              bookName: newBook.name,
+              plateCategory: 'cover',
+              plateCount: coverPlateCount,
+              size: plateSize,
+              location: 'press',
+              notes: `${newBook.name} (কভার) — স্বয়ংক্রিয়ভাবে কভার প্লেট রেজিস্টার`,
+              createdAt: now,
+              updatedAt: now,
+            });
+          }
         }
       } else {
         const defaultParty = prev.parties[0];
@@ -1316,6 +1401,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           partyName: defaultParty?.name || 'সাধারণ পার্টি',
           bookId: newBook.id,
           bookName: newBook.name,
+          plateCategory: 'book',
           plateCount,
           size: plateSize,
           location: 'press',
@@ -1323,6 +1409,22 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           createdAt: now,
           updatedAt: now,
         });
+        if (coverPlateCount > 0) {
+          newPlates.push({
+            id: `plt_${newBook.id}_cover_gen`,
+            partyId: defaultParty?.id || 'gen_party',
+            partyName: defaultParty?.name || 'সাধারণ পার্টি',
+            bookId: newBook.id,
+            bookName: newBook.name,
+            plateCategory: 'cover',
+            plateCount: coverPlateCount,
+            size: plateSize,
+            location: 'press',
+            notes: `${newBook.name} (কভার) — স্বয়ংক্রিয়ভাবে কভার প্লেট রেজিস্টার`,
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
       }
 
       return {
@@ -1344,13 +1446,20 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
       let updatedPlates = prev.plates || [];
       if (mergedBook) {
-        // Sync bookName, plateCount, and size in existing plates for this book
+        // Sync bookName, plateCount (for book vs cover separately), and size in existing plates
         updatedPlates = updatedPlates.map((plt) => {
           if (plt.bookId === id) {
+            const isCover = plt.plateCategory === 'cover';
             return {
               ...plt,
               bookName: mergedBook.name || plt.bookName,
-              plateCount: updates.plates !== undefined ? updates.plates : plt.plateCount,
+              plateCount: isCover
+                ? updates.coverPlates !== undefined
+                  ? updates.coverPlates
+                  : plt.plateCount
+                : updates.plates !== undefined
+                ? updates.plates
+                : plt.plateCount,
               size: updates.size || plt.size,
               updatedAt: now,
             };
@@ -1358,12 +1467,14 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           return plt;
         });
 
-        // If new partyIds were added that don't have plate records yet, add them
+        // Ensure forma & cover plate records exist for associated parties
         if (mergedBook.partyIds && mergedBook.partyIds.length > 0) {
           for (const pid of mergedBook.partyIds) {
-            const hasPlate = updatedPlates.some((p) => p.bookId === id && p.partyId === pid);
-            if (!hasPlate) {
-              const party = prev.parties.find((pty) => pty.id === pid);
+            const party = prev.parties.find((pty) => pty.id === pid);
+            const hasBookPlate = updatedPlates.some(
+              (p) => p.bookId === id && p.partyId === pid && (!p.plateCategory || p.plateCategory === 'book')
+            );
+            if (!hasBookPlate) {
               updatedPlates = [
                 {
                   id: `plt_${id}_${pid}`,
@@ -1371,6 +1482,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                   partyName: party?.name || 'অজ্ঞাত পার্টি',
                   bookId: id,
                   bookName: mergedBook.name,
+                  plateCategory: 'book',
                   plateCount: mergedBook.plates || 4,
                   size: mergedBook.size || '২৩×৩৬',
                   location: 'press',
@@ -1381,6 +1493,52 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                 ...updatedPlates,
               ];
             }
+            if ((mergedBook.coverPlates || 0) > 0) {
+              const hasCoverPlate = updatedPlates.some(
+                (p) => p.bookId === id && p.partyId === pid && p.plateCategory === 'cover'
+              );
+              if (!hasCoverPlate) {
+                updatedPlates = [
+                  {
+                    id: `plt_${id}_cover_${pid}`,
+                    partyId: pid,
+                    partyName: party?.name || 'অজ্ঞাত পার্টি',
+                    bookId: id,
+                    bookName: mergedBook.name,
+                    plateCategory: 'cover',
+                    plateCount: mergedBook.coverPlates || 4,
+                    size: mergedBook.size || '২৩×৩৬',
+                    location: 'press',
+                    notes: `${mergedBook.name} (কভার) — বই আপডেটে কভার প্লেট যুক্ত`,
+                    createdAt: now,
+                    updatedAt: now,
+                  },
+                  ...updatedPlates,
+                ];
+              }
+            }
+          }
+        } else if ((mergedBook.coverPlates || 0) > 0) {
+          const hasCoverPlate = updatedPlates.some((p) => p.bookId === id && p.plateCategory === 'cover');
+          if (!hasCoverPlate) {
+            const defaultParty = prev.parties[0];
+            updatedPlates = [
+              {
+                id: `plt_${id}_cover_gen`,
+                partyId: defaultParty?.id || 'gen_party',
+                partyName: defaultParty?.name || 'সাধারণ পার্টি',
+                bookId: id,
+                bookName: mergedBook.name,
+                plateCategory: 'cover',
+                plateCount: mergedBook.coverPlates || 4,
+                size: mergedBook.size || '২৩×৩৬',
+                location: 'press',
+                notes: `${mergedBook.name} (কভার) — বই আপডেটে কভার প্লেট যুক্ত`,
+                createdAt: now,
+                updatedAt: now,
+              },
+              ...updatedPlates,
+            ];
           }
         }
       }
@@ -1443,14 +1601,18 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         updatedPaperStock = [outwardRecord, ...updatedPaperStock];
       }
 
-      // Auto-sync or create plate record with the exact custom paper size
+      // Auto-sync or create plate record keeping cover vs book plates completely separate
       let updatedPlates = prev.plates || [];
+      const targetPlateCategory: 'book' | 'cover' = data.itemType === 'cover' ? 'cover' : 'book';
       if (data.partyId && data.bookId) {
+        const matchedBookName = prev.books.find((b) => b.id === data.bookId)?.name;
         const hasPlateIndex = updatedPlates.findIndex(
-          (p) => p.partyId === data.partyId && (p.bookId === data.bookId || p.bookName === prev.books.find(b => b.id === data.bookId)?.name)
+          (p) =>
+            p.partyId === data.partyId &&
+            (p.bookId === data.bookId || p.bookName === matchedBookName) &&
+            ((p.plateCategory || 'book') === targetPlateCategory)
         );
         if (hasPlateIndex >= 0) {
-          // Update the existing plate's size with the exact custom paper size used in production
           updatedPlates = updatedPlates.map((p, idx) =>
             idx === hasPlateIndex
               ? {
@@ -1466,15 +1628,18 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           const book = prev.books.find((b) => b.id === data.bookId);
           if (party && book) {
             const newPlateRecord: PlateRecord = {
-              id: `plt_${data.bookId}_${data.partyId}_${Date.now()}`,
+              id: `plt_${data.bookId}_${targetPlateCategory}_${data.partyId}_${Date.now()}`,
               partyId: data.partyId,
               partyName: party.name,
               bookId: data.bookId,
               bookName: book.name,
-              plateCount: data.plates || book.plates || 4,
+              plateCategory: targetPlateCategory,
+              plateCount: data.plates || (targetPlateCategory === 'cover' ? book.coverPlates || 4 : book.plates || 4),
               size: data.paperSize?.trim() || book.size || '২৩×৩৬',
               location: 'press',
-              notes: `${party.name} - ${book.name} প্রডাকশনে ব্যবহারের ফলে প্লেট তালিকায় যুক্ত`,
+              notes: `${party.name} - ${book.name} ${
+                targetPlateCategory === 'cover' ? '(কভার)' : '(বই)'
+              } প্রডাকশন থেকে প্লেট তালিকায় যুক্ত`,
               createdAt: now,
               updatedAt: now,
             };
@@ -1540,11 +1705,17 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         updatedPaperStock = updatedPaperStock.filter((s) => s.productionId !== id);
       }
 
-      // Sync plate size if paperSize was updated
+      // Sync matching category plate size if paperSize was updated (cover vs book kept separate)
       let updatedPlates = prev.plates || [];
       if (mergedProd && mergedProd.partyId && mergedProd.paperSize) {
+        const targetPlateCategory: 'book' | 'cover' = mergedProd.itemType === 'cover' ? 'cover' : 'book';
+        const matchedBookName = prev.books.find((b) => b.id === mergedProd.bookId)?.name;
         updatedPlates = updatedPlates.map((p) => {
-          if (p.partyId === mergedProd.partyId && (p.bookId === mergedProd.bookId || p.bookName === prev.books.find(b => b.id === mergedProd.bookId)?.name)) {
+          if (
+            p.partyId === mergedProd.partyId &&
+            (p.bookId === mergedProd.bookId || p.bookName === matchedBookName) &&
+            ((p.plateCategory || 'book') === targetPlateCategory)
+          ) {
             return {
               ...p,
               size: mergedProd.paperSize?.trim() || p.size,
@@ -1842,16 +2013,23 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return true;
   };
 
-  // Helper to synchronize advances with paid payroll deductions
+  // Helper to synchronize advances & employee-receivable entries with paid payroll records
   const syncEmployeeAdvances = (advances: EmployeeAdvance[], payrolls: PayrollRecord[]): EmployeeAdvance[] => {
     const deductionsByEmp: Record<string, number> = {};
+    const dueSettledByEmp: Record<string, number> = {};
     payrolls.forEach((p) => {
-      if (p.status === 'paid' && (p.advanceDeduction || 0) > 0) {
-        deductionsByEmp[p.employeeId] = (deductionsByEmp[p.employeeId] || 0) + (p.advanceDeduction || 0);
+      if (p.status === 'paid') {
+        if ((p.advanceDeduction || 0) > 0) {
+          deductionsByEmp[p.employeeId] = (deductionsByEmp[p.employeeId] || 0) + (p.advanceDeduction || 0);
+        }
+        if ((p.employeeDueAdded || 0) > 0) {
+          dueSettledByEmp[p.employeeId] = (dueSettledByEmp[p.employeeId] || 0) + (p.employeeDueAdded || 0);
+        }
       }
     });
 
     const empRemainingDeduction = { ...deductionsByEmp };
+    const empRemainingDue = { ...dueSettledByEmp };
     const sorted = [...advances].sort(
       (a, b) =>
         (a.date || '').localeCompare(b.date || '') ||
@@ -1859,6 +2037,31 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     );
 
     return sorted.map((adv) => {
+      const isEmployeeDue = adv.entryType === 'employee_due';
+      if (isEmployeeDue) {
+        const pool = empRemainingDue[adv.employeeId] || 0;
+        if (pool >= adv.amount) {
+          empRemainingDue[adv.employeeId] = pool - adv.amount;
+          return {
+            ...adv,
+            isDeducted: true,
+            deductedAmount: adv.amount,
+          };
+        } else if (pool > 0) {
+          empRemainingDue[adv.employeeId] = 0;
+          return {
+            ...adv,
+            isDeducted: false,
+            deductedAmount: pool,
+          };
+        }
+        return {
+          ...adv,
+          isDeducted: false,
+          deductedAmount: 0,
+        };
+      }
+
       const pool = empRemainingDeduction[adv.employeeId] || 0;
       if (pool >= adv.amount) {
         empRemainingDeduction[adv.employeeId] = pool - adv.amount;
@@ -1884,14 +2087,16 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
   };
 
-  // ADVANCES
+  // ADVANCES & EMPLOYEE RECEIVABLES
   const addAdvance = (
     data: Omit<EmployeeAdvance, 'id' | 'createdAt' | 'updatedAt' | 'isDeducted'>
   ): EmployeeAdvance => {
     if (guardReadOnly()) return { ...data, id: '', isDeducted: false, createdAt: '', updatedAt: '' } as EmployeeAdvance;
     const now = new Date().toISOString();
+    const entryType = data.entryType || 'advance';
     const newAdv: EmployeeAdvance = {
       ...data,
+      entryType,
       id: `adv_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
       isDeducted: false,
       deductedAmount: 0,
@@ -1899,29 +2104,32 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       updatedAt: now,
     };
 
-    // Auto record cash expense transaction for advance paid
-    const advTx: IncomeExpenseTransaction = {
-      id: `tx_adv_${newAdv.id}`,
-      date: data.date,
-      type: 'expense',
-      category: 'কর্মচারী অগ্রিম',
-      amount: data.amount,
-      paymentMethod: data.paymentMethod || 'cash',
-      employeeId: data.employeeId,
-      employeeName: data.employeeName,
-      sourceType: 'manual',
-      sourceId: newAdv.id,
-      description: `${data.employeeName} কে বেতন বাবদ অগ্রিম প্রদান`,
-      createdAt: now,
-      updatedAt: now,
-    };
+    // Only create immediate cash expense transaction for real cash advances given out (not company-owes-employee accruals or payroll carry-forwards)
+    const shouldCreateCashTx = entryType === 'advance' && !data.originPayrollMonth;
+    const advTx: IncomeExpenseTransaction | null = shouldCreateCashTx
+      ? {
+          id: `tx_adv_${newAdv.id}`,
+          date: data.date,
+          type: 'expense',
+          category: 'কর্মচারী অগ্রিম',
+          amount: data.amount,
+          paymentMethod: data.paymentMethod || 'cash',
+          employeeId: data.employeeId,
+          employeeName: data.employeeName,
+          sourceType: 'manual',
+          sourceId: newAdv.id,
+          description: `${data.employeeName} কে বেতন বাবদ অগ্রিম প্রদান`,
+          createdAt: now,
+          updatedAt: now,
+        }
+      : null;
 
     setDb((prev) => {
       const updatedAdvances = syncEmployeeAdvances([newAdv, ...prev.advances], prev.payrolls);
       return {
         ...prev,
         advances: updatedAdvances,
-        transactions: [advTx, ...prev.transactions],
+        transactions: advTx ? [advTx, ...prev.transactions] : prev.transactions,
       };
     });
     return newAdv;
@@ -1934,23 +2142,28 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const updatedList = prev.advances.map((a) =>
         a.id === id ? { ...a, ...updates, updatedAt: now } : a
       );
+      const target = updatedList.find((a) => a.id === id);
       const synced = syncEmployeeAdvances(updatedList, prev.payrolls);
+      const isDueEntry = target?.entryType === 'employee_due';
+
       return {
         ...prev,
         advances: synced,
-        transactions: prev.transactions.map((tx) =>
-          tx.sourceId === id
-            ? {
-                ...tx,
-                amount: updates.amount !== undefined ? updates.amount : tx.amount,
-                date: updates.date || tx.date,
-                description: updates.employeeName
-                  ? `${updates.employeeName} কে বেতন বাবদ অগ্রিম প্রদান`
-                  : tx.description,
-                updatedAt: now,
-              }
-            : tx
-        ),
+        transactions: isDueEntry
+          ? prev.transactions.filter((tx) => tx.sourceId !== id)
+          : prev.transactions.map((tx) =>
+              tx.sourceId === id
+                ? {
+                    ...tx,
+                    amount: updates.amount !== undefined ? updates.amount : tx.amount,
+                    date: updates.date || tx.date,
+                    description: updates.employeeName
+                      ? `${updates.employeeName} কে বেতন বাবদ অগ্রিম প্রদান`
+                      : tx.description,
+                    updatedAt: now,
+                  }
+                : tx
+            ),
       };
     });
   };
@@ -1997,7 +2210,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       );
 
       const presentCount = empAttendance.filter((a) => a.status === 'present').length;
-      const otHours = empAttendance.reduce((sum, a) => sum + (a.otHours || 0), 0);
+      const otHours = Math.round(empAttendance.reduce((sum, a) => sum + (a.otHours || 0), 0));
 
       // Existing record if already generated (preserves any manual customization)
       const existingRecord = db.payrolls.find(
@@ -2006,6 +2219,27 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
       // Total unsettled advances available before this payroll is paid (considering previous months)
       const totalAdvanceAvailable = getEmployeeAdvanceBalance(emp.id, existingRecord?.id, monthYear);
+
+      // Total unsettled employee_due ("কর্মচারী কোম্পানী থেকে পাবে" + short-paid previous month carry-forwards)
+      const totalEmployeeDueAvailable = getEmployeeDueBalance(emp.id, existingRecord?.id, monthYear);
+      const employeeDueAdded =
+        existingRecord?.status === 'paid'
+          ? Math.round(existingRecord.employeeDueAdded || 0)
+          : totalEmployeeDueAvailable;
+
+      // Portion coming specifically from earlier month carry-forwards for clear marking
+      const cfDuePool = (db.advances || [])
+        .filter(
+          (a) =>
+            a.employeeId === emp.id &&
+            a.entryType === 'employee_due' &&
+            Boolean(a.originPayrollMonth && a.originPayrollMonth < monthYear)
+        )
+        .reduce((sum, a) => sum + Math.max(0, (a.amount || 0) - (a.isDeducted ? a.amount : a.deductedAmount || 0)), 0);
+      const carryForwardDueApplied =
+        existingRecord?.status === 'paid'
+          ? Math.round(existingRecord.carryForwardDueApplied || 0)
+          : Math.min(employeeDueAdded, Math.round(cfDuePool));
 
       // If user hasn't marked day-by-day attendance in DailyAttendance, default to full month (M)
       const effectivePresentCount = empAttendance.length > 0 ? presentCount : M;
@@ -2022,7 +2256,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
       const totalEarnedSalary = Math.round(calc.attendancePay + calc.otPay + (existingRecord?.otherEarnings || 0));
 
-      // Calculate any unpaid salary from previous months
+      // Calculate any unpaid salary from previous draft/approved months
       const previousUnpaidPayrolls = db.payrolls.filter(
         (p) => p.employeeId === emp.id && p.monthYear < monthYear && p.status !== 'paid'
       );
@@ -2031,7 +2265,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         0
       );
 
-      // OPTIONAL: Only include previous unpaid salary if the user explicitly chose to add it
+      // OPTIONAL: Only include previous draft unpaid salary if the user explicitly chose to add it
       const includePreviousUnpaidSalary = existingRecord?.includePreviousUnpaidSalary || false;
       const previousUnpaidSalaryAdded = includePreviousUnpaidSalary
         ? (existingRecord?.previousUnpaidSalaryAdded !== undefined
@@ -2045,6 +2279,8 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ? existingRecord.shouldDeductAdvance
           : defaultDeductAdvance;
 
+      const grossBeforeDeductions = totalEarnedSalary + employeeDueAdded + previousUnpaidSalaryAdded;
+
       let advanceDeduction = 0;
       if (shouldDeductAdvance && totalAdvanceAvailable > 0) {
         if (
@@ -2053,10 +2289,22 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         ) {
           advanceDeduction = Math.min(totalAdvanceAvailable, Math.round(existingRecord.advanceDeduction));
         } else {
-          // Default deduction is min(totalEarnedSalary, totalAdvanceAvailable)
-          advanceDeduction = Math.min(totalEarnedSalary, totalAdvanceAvailable);
+          advanceDeduction = Math.min(grossBeforeDeductions, totalAdvanceAvailable);
         }
       }
+
+      const cfAdvPool = (db.advances || [])
+        .filter(
+          (a) =>
+            a.employeeId === emp.id &&
+            (a.entryType || 'advance') === 'advance' &&
+            Boolean(a.originPayrollMonth && a.originPayrollMonth < monthYear)
+        )
+        .reduce((sum, a) => sum + Math.max(0, (a.amount || 0) - (a.isDeducted ? a.amount : a.deductedAmount || 0)), 0);
+      const carryForwardAdvanceApplied =
+        existingRecord?.status === 'paid'
+          ? Math.round(existingRecord.carryForwardAdvanceApplied || 0)
+          : Math.min(advanceDeduction, Math.round(cfAdvPool));
 
       // If advance was greater than earnings or not deducted, the excess stays as advance
       const remainingAdvance = Math.max(0, Math.round(totalAdvanceAvailable - advanceDeduction));
@@ -2065,8 +2313,16 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       // Net payable strictly rounded to integer (no paise)
       const netPayable = Math.max(
         0,
-        Math.round(totalEarnedSalary - advanceDeduction - otherDeductions + previousUnpaidSalaryAdded)
+        Math.round(grossBeforeDeductions - advanceDeduction - otherDeductions)
       );
+
+      const carryNotes: string[] = [];
+      if (employeeDueAdded > 0) {
+        carryNotes.push(`কোম্পানী থেকে পাওনা/পূর্বের বকেয়া +৳${employeeDueAdded}`);
+      }
+      if (carryForwardAdvanceApplied > 0) {
+        carryNotes.push(`আগের মাসের বাড়তি পরিশোধ সমন্বয় -৳${carryForwardAdvanceApplied}`);
+      }
 
       const record: PayrollRecord = {
         id: existingRecord ? existingRecord.id : `pr_${emp.id}_${monthYear}`,
@@ -2094,9 +2350,16 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         previousUnpaidSalaryDue,
         includePreviousUnpaidSalary,
         previousUnpaidSalaryAdded,
+        employeeDueAdded,
+        carryForwardDueApplied,
+        carryForwardAdvanceApplied,
+        carryForwardDueCreated: existingRecord?.carryForwardDueCreated,
+        carryForwardAdvanceCreated: existingRecord?.carryForwardAdvanceCreated,
+        carryForwardNote: existingRecord?.carryForwardNote || (carryNotes.length > 0 ? carryNotes.join(' | ') : undefined),
         otherDeductions,
         previousSalaryPaid: 0,
         netPayable,
+        paidAmount: existingRecord?.paidAmount,
         status: existingRecord?.status || 'draft',
         paidDate: existingRecord?.paidDate,
         paymentMethod: existingRecord?.paymentMethod,
@@ -2129,9 +2392,75 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const targetPayroll = prev.payrolls.find((p) => p.id === id);
       const isMarkingPaid = updates.status === 'paid' && targetPayroll?.status !== 'paid';
 
+      const targetPayable =
+        updates.netPayable !== undefined
+          ? Math.round(updates.netPayable)
+          : Math.round(targetPayroll?.netPayable || 0);
+      const actualPaid =
+        isMarkingPaid && targetPayroll
+          ? updates.paidAmount !== undefined
+            ? Math.max(0, Math.round(updates.paidAmount))
+            : targetPayable
+          : updates.paidAmount;
+
+      let carryForwardDueCreated = updates.carryForwardDueCreated;
+      let carryForwardAdvanceCreated = updates.carryForwardAdvanceCreated;
+      const newCarryForwardEntries: EmployeeAdvance[] = [];
+
+      if (isMarkingPaid && targetPayroll && actualPaid !== undefined) {
+        const payDate = updates.paidDate || new Date().toISOString().split('T')[0];
+        const monthLabel = getMonthNameBengali(targetPayroll.monthYear);
+        if (actualPaid < targetPayable) {
+          const shortDiff = Math.round(targetPayable - actualPaid);
+          carryForwardDueCreated = shortDiff;
+          newCarryForwardEntries.push({
+            id: `adv_cf_due_${targetPayroll.id}_${Date.now()}`,
+            employeeId: targetPayroll.employeeId,
+            employeeName: targetPayroll.employeeName,
+            date: payDate,
+            amount: shortDiff,
+            paymentMethod: 'carry_forward',
+            entryType: 'employee_due',
+            originPayrollMonth: targetPayroll.monthYear,
+            isDeducted: false,
+            deductedAmount: 0,
+            notes: `${monthLabel} মাসের বেতনের কম পরিশোধিত বকেয়া পাওনা (বিল: ৳${targetPayable}, পরিশোধ: ৳${actualPaid})`,
+            createdAt: now,
+            updatedAt: now,
+          });
+        } else if (actualPaid > targetPayable) {
+          const excessDiff = Math.round(actualPaid - targetPayable);
+          carryForwardAdvanceCreated = excessDiff;
+          newCarryForwardEntries.push({
+            id: `adv_cf_adv_${targetPayroll.id}_${Date.now()}`,
+            employeeId: targetPayroll.employeeId,
+            employeeName: targetPayroll.employeeName,
+            date: payDate,
+            amount: excessDiff,
+            paymentMethod: updates.paymentMethod || 'cash',
+            entryType: 'advance',
+            originPayrollMonth: targetPayroll.monthYear,
+            isDeducted: false,
+            deductedAmount: 0,
+            notes: `${monthLabel} মাসের বেতনে বাড়তি পরিশোধ — পরবর্তী মাসে অগ্রিম হিসেবে কাটা হবে (বিল: ৳${targetPayable}, পরিশোধ: ৳${actualPaid})`,
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
+      }
+
       let updatedPayrolls = prev.payrolls.map((p) => {
         if (p.id === id) {
-          const merged = { ...p, ...updates, updatedAt: now };
+          const merged: PayrollRecord = {
+            ...p,
+            ...updates,
+            paidAmount: actualPaid !== undefined ? actualPaid : p.paidAmount,
+            carryForwardDueCreated:
+              carryForwardDueCreated !== undefined ? carryForwardDueCreated : p.carryForwardDueCreated,
+            carryForwardAdvanceCreated:
+              carryForwardAdvanceCreated !== undefined ? carryForwardAdvanceCreated : p.carryForwardAdvanceCreated,
+            updatedAt: now,
+          };
           const avail =
             merged.totalAdvanceAvailable ??
             getEmployeeAdvanceBalance(p.employeeId, p.status === 'paid' ? undefined : p.id, p.monthYear);
@@ -2140,9 +2469,9 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           merged.remainingAdvance = Math.max(0, Math.round(avail - merged.advanceDeduction));
           merged.totalEarnedSalary = Math.round(
             (merged.attendanceSalary || 0) +
-            (merged.attendanceBonus || 0) +
-            (merged.otPay || 0) +
-            (merged.otherEarnings || 0)
+              (merged.attendanceBonus || 0) +
+              (merged.otPay || 0) +
+              (merged.otherEarnings || 0)
           );
           return merged;
         }
@@ -2151,12 +2480,14 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
       // If marking paid and previous unpaid salary was included, mark earlier unpaid months as settled
       if (isMarkingPaid && targetPayroll) {
-        const wasPrevSalaryIncluded = updates.includePreviousUnpaidSalary !== undefined
-          ? updates.includePreviousUnpaidSalary
-          : targetPayroll.includePreviousUnpaidSalary;
-        const prevSalaryAmt = updates.previousUnpaidSalaryAdded !== undefined
-          ? updates.previousUnpaidSalaryAdded
-          : targetPayroll.previousUnpaidSalaryAdded;
+        const wasPrevSalaryIncluded =
+          updates.includePreviousUnpaidSalary !== undefined
+            ? updates.includePreviousUnpaidSalary
+            : targetPayroll.includePreviousUnpaidSalary;
+        const prevSalaryAmt =
+          updates.previousUnpaidSalaryAdded !== undefined
+            ? updates.previousUnpaidSalaryAdded
+            : targetPayroll.previousUnpaidSalaryAdded;
 
         if (wasPrevSalaryIncluded && (prevSalaryAmt || 0) > 0) {
           updatedPayrolls = updatedPayrolls.map((p) => {
@@ -2169,7 +2500,9 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                 ...p,
                 status: 'paid' as const,
                 paidDate: updates.paidDate || new Date().toISOString().split('T')[0],
-                notes: (p.notes ? p.notes + ' | ' : '') + `${targetPayroll.monthYear} মাসের বেতনের সাথে বকেয়া পরিশোধ সম্পন্ন`,
+                notes:
+                  (p.notes ? p.notes + ' | ' : '') +
+                  `${targetPayroll.monthYear} মাসের বেতনের সাথে বকেয়া পরিশোধ সম্পন্ন`,
                 updatedAt: now,
               };
             }
@@ -2178,27 +2511,35 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
       }
 
-      // Synchronize advances with all paid payroll records
-      const updatedAdvances = syncEmployeeAdvances(prev.advances, updatedPayrolls);
+      // Synchronize advances & employee dues with all paid payroll records
+      const updatedAdvances = syncEmployeeAdvances(
+        [...newCarryForwardEntries, ...prev.advances],
+        updatedPayrolls
+      );
 
       let newTransactions = prev.transactions;
 
       if (isMarkingPaid && targetPayroll) {
-        // Add expense transaction for paid salary
-        const payAmount = updates.netPayable !== undefined ? updates.netPayable : targetPayroll.netPayable;
-        if (payAmount > 0) {
+        const cashPaid = actualPaid !== undefined ? actualPaid : targetPayable;
+        if (cashPaid > 0) {
+          const extraDesc =
+            carryForwardDueCreated && carryForwardDueCreated > 0
+              ? ` (কম পরিশোধ — ৳${carryForwardDueCreated} পরবর্তী মাসে পাওনা)`
+              : carryForwardAdvanceCreated && carryForwardAdvanceCreated > 0
+              ? ` (বাড়তি পরিশোধ — ৳${carryForwardAdvanceCreated} পরবর্তী মাসে অগ্রিম)`
+              : '';
           const payrollTx: IncomeExpenseTransaction = {
             id: `tx_pay_${id}_${Date.now()}`,
             date: updates.paidDate || new Date().toISOString().split('T')[0],
             type: 'expense',
             category: 'কর্মচারীর বেতন',
-            amount: Math.round(payAmount),
+            amount: Math.round(cashPaid),
             paymentMethod: updates.paymentMethod || 'cash',
             employeeId: targetPayroll.employeeId,
             employeeName: targetPayroll.employeeName,
             sourceType: 'payroll',
             sourceId: id,
-            description: `${targetPayroll.employeeName} এর ${targetPayroll.monthYear} মাসের বেতন পরিশোধ`,
+            description: `${targetPayroll.employeeName} এর ${targetPayroll.monthYear} মাসের বেতন পরিশোধ${extraDesc}`,
             createdAt: now,
             updatedAt: now,
           };
@@ -2218,8 +2559,19 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const deletePayroll = (id: string): boolean => {
     if (guardReadOnly()) return false;
     setDb((prev) => {
+      const target = prev.payrolls.find((p) => p.id === id);
       const remainingPayrolls = prev.payrolls.filter((p) => p.id !== id);
-      const updatedAdvances = syncEmployeeAdvances(prev.advances, remainingPayrolls);
+      const cleanedAdvances = target
+        ? prev.advances.filter(
+            (a) =>
+              !(
+                a.id.startsWith('adv_cf_') &&
+                a.employeeId === target.employeeId &&
+                a.originPayrollMonth === target.monthYear
+              )
+          )
+        : prev.advances;
+      const updatedAdvances = syncEmployeeAdvances(cleanedAdvances, remainingPayrolls);
       return {
         ...prev,
         payrolls: remainingPayrolls,
@@ -2545,6 +2897,57 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return newTx;
   };
 
+  // Add non-cash receivable / opening due owed BY company TO cutting worker
+  const addCuttingWorkerDue = (data: {
+    workerId: string;
+    workerName: string;
+    date: string;
+    amount: number;
+    notes?: string;
+  }): PaperCuttingRecord => {
+    if (guardReadOnly()) {
+      return {
+        id: '',
+        date: data.date,
+        recordType: 'worker_due',
+        reams: 0,
+        ratePerReam: 0,
+        totalCost: data.amount,
+        cuttingWorkerId: data.workerId,
+        cuttingWorkerName: data.workerName,
+        paidAmount: 0,
+        paymentStatus: 'due',
+        notes: data.notes,
+        createdAt: '',
+        updatedAt: '',
+      };
+    }
+    const now = new Date().toISOString();
+    const recordId = `cutdue_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+    const newRecord: PaperCuttingRecord = {
+      id: recordId,
+      date: data.date,
+      recordType: 'worker_due',
+      reams: 0,
+      ratePerReam: 0,
+      totalCost: data.amount,
+      cuttingWorkerId: data.workerId,
+      cuttingWorkerName: data.workerName,
+      paidAmount: 0,
+      paymentStatus: 'due',
+      notes: data.notes || 'কাটিংম্যান কোম্পানী থেকে পাবে (পূর্বের/অতিরিক্ত পাওনা যোগ)',
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    setDb((prev) => ({
+      ...prev,
+      cuttingRecords: [newRecord, ...prev.cuttingRecords],
+    }));
+
+    return newRecord;
+  };
+
   const deleteCuttingWorkerPayment = (transactionId: string): boolean => {
     if (guardReadOnly()) return false;
     setDb((prev) => ({
@@ -2706,7 +3109,12 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     upToMonth?: string
   ): number => {
     const totalGiven = (db.advances || [])
-      .filter((adv) => adv.employeeId === employeeId)
+      .filter(
+        (adv) =>
+          adv.employeeId === employeeId &&
+          (adv.entryType || 'advance') === 'advance' &&
+          (!upToMonth || !adv.originPayrollMonth || adv.originPayrollMonth < upToMonth)
+      )
       .reduce((sum, adv) => sum + (Number(adv.amount) || 0), 0);
 
     const totalDeductedInPayrolls = (db.payrolls || [])
@@ -2719,6 +3127,32 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       .reduce((sum, p) => sum + (Number(p.advanceDeduction) || 0), 0);
 
     return Math.max(0, Math.round(totalGiven - totalDeductedInPayrolls));
+  };
+
+  const getEmployeeDueBalance = (
+    employeeId: string,
+    excludePayrollId?: string,
+    upToMonth?: string
+  ): number => {
+    const totalOwedByCompany = (db.advances || [])
+      .filter(
+        (adv) =>
+          adv.employeeId === employeeId &&
+          adv.entryType === 'employee_due' &&
+          (!upToMonth || !adv.originPayrollMonth || adv.originPayrollMonth < upToMonth)
+      )
+      .reduce((sum, adv) => sum + (Number(adv.amount) || 0), 0);
+
+    const totalSettledInPayrolls = (db.payrolls || [])
+      .filter(
+        (p) =>
+          p.employeeId === employeeId &&
+          (!excludePayrollId || p.id !== excludePayrollId) &&
+          (p.status === 'paid' || (upToMonth && p.monthYear < upToMonth))
+      )
+      .reduce((sum, p) => sum + (Number(p.employeeDueAdded) || 0), 0);
+
+    return Math.max(0, Math.round(totalOwedByCompany - totalSettledInPayrolls));
   };
 
   const getCuttingWorkerLedger = (workerId: string) => {
@@ -6050,6 +6484,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       updateCuttingRecord,
       deleteCuttingRecord,
       addCuttingWorkerPayment,
+      addCuttingWorkerDue,
       deleteCuttingWorkerPayment,
       getCuttingWorkerLedger,
       addPuttiSale,
@@ -6151,6 +6586,9 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       deletePartyAccount,
       getPartyBalance,
       getEmployeeAdvanceBalance,
+      getEmployeeDueBalance,
+      signaturePrintPrefs,
+      setSignaturePrintPrefs,
     }),
     [
       db,
@@ -6185,6 +6623,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       isPartyPortalUser,
       currentPartyAccount,
       canManagePartyPortal,
+      signaturePrintPrefs,
     ]
   );
 

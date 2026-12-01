@@ -276,20 +276,33 @@ export const PaperCuttingManager: React.FC = () => {
               </div>
             )}
             <div className="flex justify-between border-b pb-2">
-              <span className="text-slate-500 font-semibold">কাটিংয়ের তারিখ:</span>
+              <span className="text-slate-500 font-semibold">তারিখ:</span>
               <span className="font-bold">{formatDate(selectedCuttingSlip.date, lang)}</span>
             </div>
+            {selectedCuttingSlip.recordType === 'worker_due' ? (
+              <div className="flex justify-between border-b pb-2">
+                <span className="text-slate-500 font-semibold">হিসাবের ধরন:</span>
+                <span className="font-bold text-blue-800">কাটিংম্যান কোম্পানী থেকে পাবে (বকেয়া পাওনা যোগ)</span>
+              </div>
+            ) : (
+              <>
+                <div className="flex justify-between border-b pb-2">
+                  <span className="text-slate-500 font-semibold">কাটা কাগজের পরিমাণ (রিম):</span>
+                  <span className="font-bold text-sm text-slate-900">{selectedCuttingSlip.reams} রিম</span>
+                </div>
+                <div className="flex justify-between border-b pb-2">
+                  <span className="text-slate-500 font-semibold">প্রতি রিমের কাটিং দর:</span>
+                  <span className="font-bold">৳ {selectedCuttingSlip.ratePerReam} / রিম</span>
+                </div>
+              </>
+            )}
             <div className="flex justify-between border-b pb-2">
-              <span className="text-slate-500 font-semibold">কাটা কাগজের পরিমাণ (রিম):</span>
-              <span className="font-bold text-sm text-slate-900">{selectedCuttingSlip.reams} রিম</span>
-            </div>
-            <div className="flex justify-between border-b pb-2">
-              <span className="text-slate-500 font-semibold">প্রতি রিমের কাটিং দর:</span>
-              <span className="font-bold">৳ {selectedCuttingSlip.ratePerReam} / রিম</span>
-            </div>
-            <div className="flex justify-between border-b pb-2">
-              <span className="text-slate-500 font-semibold">মোট কাটিং পারিশ্রমিক / ব্যয়:</span>
-              <span className="text-base font-black text-rose-700">
+              <span className="text-slate-500 font-semibold">
+                {selectedCuttingSlip.recordType === 'worker_due'
+                  ? 'কোম্পানী থেকে পাওনা টাকার পরিমাণ:'
+                  : 'মোট কাটিং পারিশ্রমিক / ব্যয়:'}
+              </span>
+              <span className={`text-base font-black ${selectedCuttingSlip.recordType === 'worker_due' ? 'text-blue-800' : 'text-rose-700'}`}>
                 {formatCurrency(selectedCuttingSlip.totalCost, lang)}
               </span>
             </div>
@@ -475,15 +488,26 @@ export const PaperCuttingManager: React.FC = () => {
                     filteredRecords.map((r) => {
                       const paid = r.paidAmount !== undefined ? r.paidAmount : r.totalCost;
                       const isDue = r.paymentStatus === 'due' || paid < r.totalCost;
+                      const isWorkerDue = r.recordType === 'worker_due';
                       return (
                         <tr key={r.id} className="hover:bg-slate-50 transition">
                           <td className="p-3 whitespace-nowrap">{formatDate(r.date, lang)}</td>
                           <td className="p-3 font-bold text-slate-900">{r.cuttingWorkerName}</td>
-                          <td className="p-3 text-slate-600">{r.partyName || '-'}</td>
-                          <td className="p-3 text-center font-bold text-slate-800">{r.reams} রিম</td>
-                          <td className="p-3 text-right font-mono">৳{r.ratePerReam}</td>
-                          <td className="p-3 text-right font-black text-slate-900 text-sm">
-                            {formatCurrency(r.totalCost, lang)}
+                          <td className="p-3 text-slate-600">
+                            {isWorkerDue ? (
+                              <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold">
+                                কোম্পানী থেকে পাবে (+)
+                              </span>
+                            ) : (
+                              r.partyName || '-'
+                            )}
+                          </td>
+                          <td className="p-3 text-center font-bold text-slate-800">
+                            {isWorkerDue ? <span className="text-blue-700 text-[11px]">বকেয়া পাওনা</span> : `${r.reams} রিম`}
+                          </td>
+                          <td className="p-3 text-right font-mono">{isWorkerDue ? '-' : `৳${r.ratePerReam}`}</td>
+                          <td className={`p-3 text-right font-black text-sm ${isWorkerDue ? 'text-blue-800' : 'text-slate-900'}`}>
+                            {isWorkerDue ? '+' : ''}{formatCurrency(r.totalCost, lang)}
                           </td>
                           <td className="p-3 text-center">
                             <span
@@ -664,7 +688,7 @@ export const PaperCuttingManager: React.FC = () => {
                         className="py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5 shadow-xs transition"
                       >
                         <Wallet className="w-3.5 h-3.5" />
-                        <span>+ টাকা প্রদান</span>
+                        <span>টাকা প্রদান / পাওনা</span>
                       </button>
                     )}
                   </div>

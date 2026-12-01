@@ -860,7 +860,7 @@ export const PaperStockManager: React.FC = () => {
                     className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900 bg-white"
                   />
                   <div className="flex flex-wrap gap-1 mt-1.5">
-                    {['অফসেট পেপার', 'হোয়াইট পেপার', 'আর্ট পেপার', 'নিউজপ্রিন্ট', 'কার্ট্রিজ পেপার'].map((pt) => (
+                    {['অফসেট পেপার', 'হোয়াইট পেপার', 'অফহোয়াইট পেপার', 'আর্ট পেপার', 'নিউজপ্রিন্ট', 'কার্ট্রিজ পেপার'].map((pt) => (
                       <button
                         type="button"
                         key={pt}

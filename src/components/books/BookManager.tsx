@@ -56,6 +56,7 @@ export const BookManager: React.FC<BookManagerProps> = ({ onSelectParty }) => {
     code: '',
     forma: 1,
     plates: 4,
+    coverPlates: 0,
     size: '23*36 DD',
     defaultRate: db.settings.globalDefaultRatePerForma || 450,
     pagesInfo: '',
@@ -115,6 +116,7 @@ export const BookManager: React.FC<BookManagerProps> = ({ onSelectParty }) => {
         code: book.code,
         forma: book.forma,
         plates: book.plates,
+        coverPlates: book.coverPlates || 0,
         size: book.size || '23*36 DD',
         defaultRate: book.defaultRate,
         pagesInfo: book.pagesInfo || '',
@@ -130,6 +132,7 @@ export const BookManager: React.FC<BookManagerProps> = ({ onSelectParty }) => {
         code: `BK-${(db.books.length + 101).toString()}`,
         forma: 1,
         plates: 4,
+        coverPlates: 0,
         size: '23*36 DD',
         defaultRate: db.settings.globalDefaultRatePerForma || 450,
         pagesInfo: '',
@@ -164,6 +167,7 @@ export const BookManager: React.FC<BookManagerProps> = ({ onSelectParty }) => {
         ...prev,
         name: '',
         code: `BK-${(db.books.length + 102).toString()}`,
+        coverPlates: 0,
         pagesInfo: '',
         notes: '',
         photoUrl: '',
@@ -356,7 +360,14 @@ export const BookManager: React.FC<BookManagerProps> = ({ onSelectParty }) => {
                         </div>
                       </td>
                       <td className="p-3 text-center font-bold">{book.forma}</td>
-                      <td className="p-3 text-center font-bold">{book.plates}</td>
+                      <td className="p-3 text-center font-bold">
+                        <span>{book.plates}</span>
+                        {(book.coverPlates || 0) > 0 && (
+                          <span className="block text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-1.5 py-0.5 rounded mt-0.5">
+                            কভার: {book.coverPlates}
+                          </span>
+                        )}
+                      </td>
                       <td className="p-3 text-right font-bold text-emerald-700">
                         {formatCurrency(book.defaultRate, lang)}
                       </td>
@@ -584,74 +595,88 @@ export const BookManager: React.FC<BookManagerProps> = ({ onSelectParty }) => {
               </div>
 
               {/* Technical Specifications with 20*30 DC and 23*36 DD sizes */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">ফর্মা সংখ্যা</label>
-                  <SmartNumberInput
-                    min={0}
-                    fallbackOnBlur={0}
-                    value={form.forma}
-                    onValueChange={(val) => setForm({ ...form, forma: val })}
-                    className="w-full border rounded-lg p-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">প্লেট সংখ্যা</label>
-                  <SmartNumberInput
-                    min={0}
-                    fallbackOnBlur={0}
-                    value={form.plates}
-                    onValueChange={(val) => setForm({ ...form, plates: val })}
-                    className="w-full border rounded-lg p-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">বই/প্লেট সাইজ *</label>
-                  <select
-                    value={form.size}
-                    onChange={(e) => setForm({ ...form, size: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs font-bold text-slate-800 bg-white"
-                  >
-                    <option value="20*30 DC">20*30 DC (ডাবল ক্রাউন)</option>
-                    <option value="23*36 DD">23*36 DD (ডাবল ডিমাই)</option>
-                    <option value="২০×৩০">২০×৩০ (DC)</option>
-                    <option value="২৩×৩৬">২৩×৩৬ (DD)</option>
-                    <option value="২৫×৩৭">২৫×৩৭</option>
-                    <option value="১৮×২৮">১৮×২৮</option>
-                  </select>
-                  {/* Quick-select size pill buttons */}
-                  <div className="flex flex-wrap gap-1 mt-1.5">
-                    {[
-                      { id: '20*30 DC', label: '20*30 DC' },
-                      { id: '23*36 DD', label: '23*36 DD' },
-                      { id: '২৫×৩৭', label: '২৫×৩৭' },
-                    ].map((sz) => (
-                      <button
-                        type="button"
-                        key={sz.id}
-                        onClick={() => setForm({ ...form, size: sz.id })}
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition ${
-                          form.size === sz.id ||
-                          (sz.id === '20*30 DC' && (form.size === '২০×৩০' || form.size === '20*30')) ||
-                          (sz.id === '23*36 DD' && (form.size === '২৩×৩৬' || form.size === '23*36'))
-                            ? 'bg-emerald-700 text-white border-emerald-700 shadow-2xs'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
-                        }`}
-                      >
-                        {sz.label}
-                      </button>
-                    ))}
+              <div className="space-y-3">
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">ফর্মা সংখ্যা</label>
+                    <SmartNumberInput
+                      min={0}
+                      fallbackOnBlur={0}
+                      value={form.forma}
+                      onValueChange={(val) => setForm({ ...form, forma: val })}
+                      className="w-full border rounded-lg p-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">ফর্মা প্লেট সংখ্যা</label>
+                    <SmartNumberInput
+                      min={0}
+                      fallbackOnBlur={0}
+                      value={form.plates}
+                      onValueChange={(val) => setForm({ ...form, plates: val })}
+                      className="w-full border rounded-lg p-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-purple-800 mb-1">কভার প্লেট (আলাদা)</label>
+                    <SmartNumberInput
+                      min={0}
+                      fallbackOnBlur={0}
+                      value={form.coverPlates}
+                      onValueChange={(val) => setForm({ ...form, coverPlates: val })}
+                      className="w-full border border-purple-300 rounded-lg p-2 text-sm font-bold text-purple-900 bg-purple-50/40"
+                    />
                   </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">ডিফল্ট রেট (৳)</label>
-                  <SmartNumberInput
-                    min={0}
-                    fallbackOnBlur={0}
-                    value={form.defaultRate}
-                    onValueChange={(val) => setForm({ ...form, defaultRate: val })}
-                    className="w-full border rounded-lg p-2 text-sm"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">বই/প্লেট সাইজ *</label>
+                    <select
+                      value={form.size}
+                      onChange={(e) => setForm({ ...form, size: e.target.value })}
+                      className="w-full border rounded-lg p-2 text-xs font-bold text-slate-800 bg-white"
+                    >
+                      <option value="20*30 DC">20*30 DC (ডাবল ক্রাউন)</option>
+                      <option value="23*36 DD">23*36 DD (ডাবল ডিমাই)</option>
+                      <option value="২০×৩০">২০×৩০ (DC)</option>
+                      <option value="২৩×৩৬">২৩×৩৬ (DD)</option>
+                      <option value="২৫×৩৭">২৫×৩৭</option>
+                      <option value="১৮×২৮">১৮×২৮</option>
+                    </select>
+                    {/* Quick-select size pill buttons */}
+                    <div className="flex flex-wrap gap-1 mt-1.5">
+                      {[
+                        { id: '20*30 DC', label: '20*30 DC' },
+                        { id: '23*36 DD', label: '23*36 DD' },
+                        { id: '২৫×৩৭', label: '২৫×৩৭' },
+                      ].map((sz) => (
+                        <button
+                          type="button"
+                          key={sz.id}
+                          onClick={() => setForm({ ...form, size: sz.id })}
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition ${
+                            form.size === sz.id ||
+                            (sz.id === '20*30 DC' && (form.size === '২০×৩০' || form.size === '20*30')) ||
+                            (sz.id === '23*36 DD' && (form.size === '২৩×৩৬' || form.size === '23*36'))
+                              ? 'bg-emerald-700 text-white border-emerald-700 shadow-2xs'
+                              : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                          }`}
+                        >
+                          {sz.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">ডিফল্ট রেট (৳)</label>
+                    <SmartNumberInput
+                      min={0}
+                      fallbackOnBlur={0}
+                      value={form.defaultRate}
+                      onValueChange={(val) => setForm({ ...form, defaultRate: val })}
+                      className="w-full border rounded-lg p-2 text-sm"
+                    />
+                  </div>
                 </div>
               </div>
 

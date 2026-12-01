@@ -121,9 +121,13 @@ export const CuttingWorkerLedgerModal: React.FC<CuttingWorkerLedgerModalProps> =
                   {ledger.records.map((r) => (
                     <tr key={r.id}>
                       <td className="p-2 border">{formatDate(r.date, lang)}</td>
-                      <td className="p-2 border">{r.partyName || '-'}</td>
-                      <td className="p-2 border text-center font-bold">{r.reams} রিম</td>
-                      <td className="p-2 border text-right">৳{r.ratePerReam}</td>
+                      <td className="p-2 border">{r.partyName || (r.recordType === 'worker_due' ? 'পাওনা যোগ' : '-')}</td>
+                      <td className="p-2 border text-center font-bold">
+                        {r.recordType === 'worker_due' ? 'বকেয়া পাওনা' : `${r.reams} রিম`}
+                      </td>
+                      <td className="p-2 border text-right">
+                        {r.recordType === 'worker_due' ? '-' : `৳${r.ratePerReam}`}
+                      </td>
                       <td className="p-2 border text-right font-bold text-slate-900">
                         {formatCurrency(r.totalCost, lang)}
                       </td>
@@ -223,7 +227,7 @@ export const CuttingWorkerLedgerModal: React.FC<CuttingWorkerLedgerModalProps> =
                 className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-xs transition"
               >
                 <Wallet className="w-3.5 h-3.5" />
-                <span>+ টাকা প্রদান</span>
+                <span>টাকা প্রদান / পাওনা</span>
               </button>
             )}
             <button
@@ -370,18 +374,25 @@ export const CuttingWorkerLedgerModal: React.FC<CuttingWorkerLedgerModalProps> =
                     ledger.records.map((r) => {
                       const paid = r.paidAmount !== undefined ? r.paidAmount : r.totalCost;
                       const isDue = r.paymentStatus === 'due' || paid < r.totalCost;
+                      const isWorkerDue = r.recordType === 'worker_due';
                       return (
                         <tr key={r.id} className="hover:bg-slate-50 transition">
                           <td className="p-3 whitespace-nowrap">{formatDate(r.date, lang)}</td>
                           <td className="p-3 font-semibold text-slate-800">
-                            {r.partyName || '-'}
+                            {isWorkerDue ? (
+                              <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold">
+                                কোম্পানী থেকে পাবে (+)
+                              </span>
+                            ) : (
+                              r.partyName || '-'
+                            )}
                           </td>
                           <td className="p-3 text-center font-bold text-slate-900">
-                            {r.reams} রিম
+                            {isWorkerDue ? <span className="text-blue-700 text-[11px]">বকেয়া পাওনা</span> : `${r.reams} রিম`}
                           </td>
-                          <td className="p-3 text-right font-mono">৳{r.ratePerReam}</td>
-                          <td className="p-3 text-right font-black text-slate-900">
-                            {formatCurrency(r.totalCost, lang)}
+                          <td className="p-3 text-right font-mono">{isWorkerDue ? '-' : `৳${r.ratePerReam}`}</td>
+                          <td className={`p-3 text-right font-black ${isWorkerDue ? 'text-blue-800' : 'text-slate-900'}`}>
+                            {isWorkerDue ? '+' : ''}{formatCurrency(r.totalCost, lang)}
                           </td>
                           <td className="p-3 text-right font-bold text-emerald-700">
                             {formatCurrency(paid, lang)}

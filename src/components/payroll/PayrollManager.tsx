@@ -35,6 +35,7 @@ export const PayrollManager: React.FC = () => {
     updateAdvance,
     deleteAdvance,
     getEmployeeAdvanceBalance,
+    getEmployeeDueBalance,
     isReadOnly,
   } = useDatabase();
   const lang = db.settings.language;
@@ -60,6 +61,7 @@ export const PayrollManager: React.FC = () => {
   const [advanceSuccessMessage, setAdvanceSuccessMessage] = useState<string | null>(null);
   const [advanceForm, setAdvanceForm] = useState({
     employeeId: '',
+    entryType: 'advance' as 'advance' | 'employee_due',
     amount: '' as number | '',
     date: today,
     paymentMethod: 'cash',
@@ -81,6 +83,9 @@ export const PayrollManager: React.FC = () => {
     shouldDeductAdvance: true,
     totalAdvanceAvailable: 0,
     remainingAdvance: 0,
+    employeeDueAdded: 0,
+    carryForwardDueApplied: 0,
+    carryForwardAdvanceApplied: 0,
     previousUnpaidSalaryDue: 0,
     includePreviousUnpaidSalary: false,
     previousUnpaidSalaryAdded: 0,
@@ -94,6 +99,7 @@ export const PayrollManager: React.FC = () => {
   const [paymentForm, setPaymentForm] = useState({
     paidDate: today,
     paymentMethod: 'cash',
+    paidAmount: 0,
     notes: '',
   });
 
@@ -112,11 +118,21 @@ export const PayrollManager: React.FC = () => {
     return matchEmp && matchSearch;
   });
 
-  const totalAdvancesGiven = allAdvances.reduce((sum, a) => sum + (a.amount || 0), 0);
+  const advanceOnlyEntries = allAdvances.filter((a) => (a.entryType || 'advance') === 'advance');
+  const employeeDueEntries = allAdvances.filter((a) => a.entryType === 'employee_due');
+
+  const totalAdvancesGiven = advanceOnlyEntries.reduce((sum, a) => sum + (a.amount || 0), 0);
   const totalAdvancesDeducted = db.payrolls
     .filter((p) => p.status === 'paid')
     .reduce((sum, p) => sum + (p.advanceDeduction || 0), 0);
-  const totalAdvancesOutstanding = Math.max(0, totalAdvancesGiven - totalAdvancesDeducted);
+  const totalAdvancesOutstanding = Math.max(
+    0,
+    advanceOnlyEntries.reduce((sum, a) => sum + Math.max(0, (a.amount || 0) - (a.deductedAmount || 0)), 0)
+  );
+  const totalEmployeeDueOutstanding = Math.max(
+    0,
+    employeeDueEntries.reduce((sum, a) => sum + Math.max(0, (a.amount || 0) - (a.deductedAmount || 0)), 0)
+  );
 
   // GENERATE PAYROLL
   const handleGeneratePayroll = () => {
@@ -148,6 +164,7 @@ export const PayrollManager: React.FC = () => {
       setEditingAdvance(adv);
       setAdvanceForm({
         employeeId: adv.employeeId,
+        entryType: adv.entryType || 'advance',
         amount: adv.amount,
         date: adv.date,
         paymentMethod: adv.paymentMethod || 'cash',
@@ -158,6 +175,7 @@ export const PayrollManager: React.FC = () => {
       const defaultEmp = activeEmployees[0];
       setAdvanceForm({
         employeeId: defaultEmp?.id || '',
+        entryType: 'advance',
         amount: '',
         date: today,
         paymentMethod: 'cash',
@@ -179,13 +197,16 @@ export const PayrollManager: React.FC = () => {
       return;
     }
 
+    const isCompanyOwed = advanceForm.entryType === 'employee_due';
+
     if (editingAdvance) {
       updateAdvance(editingAdvance.id, {
         employeeId: emp.id,
         employeeName: emp.name,
+        entryType: advanceForm.entryType,
         amount: Math.round(amt),
         date: advanceForm.date,
-        paymentMethod: advanceForm.paymentMethod,
+        paymentMethod: isCompanyOwed ? 'receivable' : advanceForm.paymentMethod,
         notes: advanceForm.notes,
       });
       setIsAdvanceModalOpen(false);
@@ -194,14 +215,19 @@ export const PayrollManager: React.FC = () => {
       addAdvance({
         employeeId: emp.id,
         employeeName: emp.name,
+        entryType: advanceForm.entryType,
         amount: Math.round(amt),
         date: advanceForm.date,
-        paymentMethod: advanceForm.paymentMethod,
+        paymentMethod: isCompanyOwed ? 'receivable' : advanceForm.paymentMethod,
         notes: advanceForm.notes,
       });
 
       if (stayOpen) {
-        setAdvanceSuccessMessage(`✓ "${emp.name}" এর জন্য ৳${Math.round(amt)} সফলভাবে অগ্রিম হিসেবে জমা হয়েছে। আপনি চাইলে আরও অগ্রিম এন্ট্রি করতে পারেন।`);
+        setAdvanceSuccessMessage(
+          isCompanyOwed
+            ? `✓ "${emp.name}" কোম্পানী থেকে পাবে ৳${Math.round(amt)} হিসেবে যুক্ত হয়েছে (পরবর্তী বেতনে যোগ হবে)।`
+            : `✓ "${emp.name}" এর জন্য ৳${Math.round(amt)} সফলভাবে অগ্রিম হিসেবে জমা হয়েছে। আপনি চাইলে আরও এন্ট্রি করতে পারেন।`
+        );
         // Reset amount and notes for next entry, keep employee or let user pick another
         setAdvanceForm((prev) => ({
           ...prev,
@@ -250,6 +276,11 @@ export const PayrollManager: React.FC = () => {
     const includePrev = pr.includePreviousUnpaidSalary || false;
     const prevAdded = pr.previousUnpaidSalaryAdded !== undefined ? pr.previousUnpaidSalaryAdded : (includePrev ? prevDue : 0);
 
+    const empDueAdded =
+      pr.employeeDueAdded !== undefined
+        ? pr.employeeDueAdded
+        : getEmployeeDueBalance(pr.employeeId, pr.status === 'paid' ? undefined : pr.id, pr.monthYear);
+
     setEditingPayroll(pr);
     setPayrollForm({
       presentDays: pr.presentDays,
@@ -261,6 +292,9 @@ export const PayrollManager: React.FC = () => {
       shouldDeductAdvance: shouldDeduct,
       totalAdvanceAvailable: avail,
       remainingAdvance: remaining,
+      employeeDueAdded: Math.round(empDueAdded),
+      carryForwardDueApplied: Math.round(pr.carryForwardDueApplied || 0),
+      carryForwardAdvanceApplied: Math.round(pr.carryForwardAdvanceApplied || 0),
       previousUnpaidSalaryDue: prevDue,
       includePreviousUnpaidSalary: includePrev,
       previousUnpaidSalaryAdded: prevAdded,
@@ -282,7 +316,8 @@ export const PayrollManager: React.FC = () => {
     const prevSalaryToAdd = payrollForm.includePreviousUnpaidSalary
       ? (payrollForm.previousUnpaidSalaryAdded || payrollForm.previousUnpaidSalaryDue)
       : 0;
-    const totalEarnings = regularEarnings + prevSalaryToAdd;
+    const dueAdded = Math.max(0, Math.round(payrollForm.employeeDueAdded || 0));
+    const totalEarnings = regularEarnings + prevSalaryToAdd + dueAdded;
 
     const finalDeduction = payrollForm.shouldDeductAdvance
       ? Math.min(payrollForm.totalAdvanceAvailable, payrollForm.advanceDeduction)
@@ -305,6 +340,7 @@ export const PayrollManager: React.FC = () => {
       shouldDeductAdvance: payrollForm.shouldDeductAdvance,
       totalAdvanceAvailable: payrollForm.totalAdvanceAvailable,
       remainingAdvance,
+      employeeDueAdded: dueAdded,
       previousUnpaidSalaryDue: payrollForm.previousUnpaidSalaryDue,
       includePreviousUnpaidSalary: payrollForm.includePreviousUnpaidSalary,
       previousUnpaidSalaryAdded: prevSalaryToAdd,
@@ -335,6 +371,7 @@ export const PayrollManager: React.FC = () => {
     setPaymentForm({
       paidDate: getDefaultPaymentDateForMonth(record.monthYear),
       paymentMethod: 'cash',
+      paidAmount: record.netPayable,
       notes: '',
     });
     setPayrollToPay(record);
@@ -346,9 +383,12 @@ export const PayrollManager: React.FC = () => {
       return;
     }
     if (!payrollToPay) return;
+    const finalPaid = Math.max(0, Math.round(Number(paymentForm.paidAmount) || 0));
     updatePayroll(payrollToPay.id, {
       status: 'paid',
       paidDate: paymentForm.paidDate || today,
+      paymentMethod: paymentForm.paymentMethod,
+      paidAmount: finalPaid,
       notes: paymentForm.notes
         ? `${payrollToPay.notes ? payrollToPay.notes + ' | ' : ''}${paymentForm.notes}`
         : payrollToPay.notes,
@@ -381,7 +421,11 @@ export const PayrollManager: React.FC = () => {
 
         <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-xs max-w-2xl mx-auto print-container">
           <PrintHeader
-            title="কর্মচারী বেতন অগ্রিম ভাউচার (SALARY ADVANCE VOUCHER)"
+            title={
+              selectedAdvanceSlip.entryType === 'employee_due'
+                ? 'কর্মচারীর কোম্পানী থেকে পাওনা ভাউচার (EMPLOYEE RECEIVABLE)'
+                : 'কর্মচারী বেতন অগ্রিম ভাউচার (SALARY ADVANCE VOUCHER)'
+            }
             documentNo={`ADV-${selectedAdvanceSlip.id.slice(-6).toUpperCase()}`}
             date={selectedAdvanceSlip.date}
           />
@@ -389,21 +433,33 @@ export const PayrollManager: React.FC = () => {
           <div className="my-6 border bg-purple-50/20 p-5 rounded-xl text-xs space-y-3">
             <div className="flex justify-between border-b pb-2">
               <div>
-                <span className="text-[10px] uppercase font-bold text-slate-400">প্রাপক কর্মচারী</span>
+                <span className="text-[10px] uppercase font-bold text-slate-400">কর্মচারীর বিবরণ</span>
                 <h3 className="text-base font-bold text-slate-900">{selectedAdvanceSlip.employeeName}</h3>
                 <p className="text-slate-500">{emp?.designation || 'কর্মচারী'}</p>
               </div>
               <div className="text-right">
-                <span className="text-[10px] uppercase font-bold text-slate-400">অগ্রিম প্রদানের তারিখ</span>
+                <span className="text-[10px] uppercase font-bold text-slate-400">তারিখ</span>
                 <p className="font-bold text-slate-800">{formatDate(selectedAdvanceSlip.date, lang)}</p>
-                <span className="text-slate-500 uppercase">{selectedAdvanceSlip.paymentMethod}</span>
+                <span className="text-slate-500 uppercase">
+                  {selectedAdvanceSlip.entryType === 'employee_due'
+                    ? 'কোম্পানী থেকে পাওনা'
+                    : selectedAdvanceSlip.paymentMethod}
+                </span>
               </div>
             </div>
 
             <div className="bg-white p-4 rounded-xl border border-purple-200 flex justify-between items-center">
               <div>
-                <span className="text-xs font-semibold text-slate-600">অগ্রিম প্রদত্ত টাকার পরিমাণ:</span>
-                <p className="font-black text-2xl text-purple-900 mt-1">
+                <span className="text-xs font-semibold text-slate-600">
+                  {selectedAdvanceSlip.entryType === 'employee_due'
+                    ? 'কোম্পানী থেকে কর্মচারীর পাওনা টাকা:'
+                    : 'অগ্রিম প্রদত্ত টাকার পরিমাণ:'}
+                </span>
+                <p
+                  className={`font-black text-2xl mt-1 ${
+                    selectedAdvanceSlip.entryType === 'employee_due' ? 'text-blue-900' : 'text-purple-900'
+                  }`}
+                >
                   {formatCurrency(selectedAdvanceSlip.amount, lang)}
                 </p>
               </div>
@@ -416,7 +472,9 @@ export const PayrollManager: React.FC = () => {
                   }`}
                 >
                   {selectedAdvanceSlip.isDeducted
-                    ? `বেতন থেকে কর্তনকৃত (${selectedAdvanceSlip.deductedPayrollMonth})`
+                    ? selectedAdvanceSlip.entryType === 'employee_due'
+                      ? `বেতনে যোগ হয়েছে (${selectedAdvanceSlip.deductedPayrollMonth})`
+                      : `বেতন থেকে কর্তনকৃত (${selectedAdvanceSlip.deductedPayrollMonth})`
                     : 'অবশিষ্ট বকেয়া'}
                 </span>
               </div>
@@ -540,6 +598,16 @@ export const PayrollManager: React.FC = () => {
                     <span>+{formatCurrency(selectedSlip.previousUnpaidSalaryAdded, lang)}</span>
                   </div>
                 ) : null}
+                {(selectedSlip.employeeDueAdded || 0) > 0 && (
+                  <div className="flex justify-between text-emerald-800 text-[11px] font-bold bg-emerald-50 p-1.5 rounded border border-emerald-200 mt-1">
+                    <span>
+                      {(selectedSlip.carryForwardDueApplied || 0) > 0
+                        ? 'কোম্পানী থেকে পাওনা / আগের কম পরিশোধ যোগ:'
+                        : 'কোম্পানী থেকে পাওনা যোগ:'}
+                    </span>
+                    <span>+{formatCurrency(selectedSlip.employeeDueAdded || 0, lang)}</span>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-1.5 pl-2">
@@ -552,6 +620,11 @@ export const PayrollManager: React.FC = () => {
                       : '০'}
                   </span>
                 </div>
+                {(selectedSlip.carryForwardAdvanceApplied || 0) > 0 && (
+                  <p className="text-[10px] text-purple-700 font-semibold">
+                    (এর মধ্যে আগের মাসের বাড়তি পরিশোধ: {formatCurrency(selectedSlip.carryForwardAdvanceApplied || 0, lang)})
+                  </p>
+                )}
                 {selectedSlip.otherDeductions > 0 && (
                   <div className="flex justify-between text-rose-700">
                     <span>অন্যান্য কর্তন:</span>
@@ -629,7 +702,32 @@ export const PayrollManager: React.FC = () => {
               </span>
             </div>
 
-            <PrintAmountInWords amount={selectedSlip.netPayable} />
+            {selectedSlip.status === 'paid' && selectedSlip.paidAmount !== undefined && (
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1 text-xs">
+                <div className="flex justify-between font-bold">
+                  <span className="text-slate-700">প্রকৃত পরিশোধকৃত টাকা:</span>
+                  <span className="text-emerald-800">{formatCurrency(selectedSlip.paidAmount, lang)}</span>
+                </div>
+                {(selectedSlip.carryForwardDueCreated || 0) > 0 && (
+                  <p className="text-[11px] font-bold text-amber-800">
+                    * কম পরিশোধ করায় অবশিষ্ট {formatCurrency(selectedSlip.carryForwardDueCreated || 0, lang)} কর্মচারী কোম্পানী থেকে পাবে — পরবর্তী মাসের বেতনে যোগ হবে।
+                  </p>
+                )}
+                {(selectedSlip.carryForwardAdvanceCreated || 0) > 0 && (
+                  <p className="text-[11px] font-bold text-purple-800">
+                    * বাড়তি পরিশোধ করায় অতিরিক্ত {formatCurrency(selectedSlip.carryForwardAdvanceCreated || 0, lang)} পরবর্তী মাসের বেতন থেকে অগ্রিম হিসেবে কাটা হবে।
+                  </p>
+                )}
+              </div>
+            )}
+
+            <PrintAmountInWords
+              amount={
+                selectedSlip.status === 'paid' && selectedSlip.paidAmount !== undefined
+                  ? selectedSlip.paidAmount
+                  : selectedSlip.netPayable
+              }
+            />
 
             <div className="pt-2 flex justify-between items-center text-[11px] text-slate-500">
               <span>স্ট্যাটাস: <b className="text-slate-800">{selectedSlip.status === 'paid' ? 'পরিশোধিত' : 'খসড়া'}</b></span>
@@ -874,7 +972,16 @@ export const PayrollManager: React.FC = () => {
                     ) : (
                       monthPayrolls.map((pr) => (
                         <tr key={pr.id} className="hover:bg-slate-50 transition">
-                          <td className="p-3 font-bold text-slate-900">{pr.employeeName}</td>
+                          <td className="p-3 font-bold text-slate-900">
+                            <span>{pr.employeeName}</span>
+                            {(pr.employeeDueAdded || 0) > 0 && (
+                              <span className="block text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded mt-0.5 w-fit">
+                                {(pr.carryForwardDueApplied || 0) > 0
+                                  ? `পাওনা/আগের কম পরিশোধ যোগ +${formatCurrency(pr.employeeDueAdded || 0, lang)}`
+                                  : `কোম্পানী থেকে পাওনা যোগ +${formatCurrency(pr.employeeDueAdded || 0, lang)}`}
+                              </span>
+                            )}
+                          </td>
                           <td className="p-3 text-slate-600">{pr.designation}</td>
                           <td className="p-3 text-right font-semibold">{formatCurrency(pr.basicSalary, lang)}</td>
                           <td className="p-3 text-center font-bold text-emerald-700">
@@ -889,6 +996,11 @@ export const PayrollManager: React.FC = () => {
                             {pr.advanceDeduction > 0 ? (
                               <div>
                                 <span>- {formatCurrency(pr.advanceDeduction, lang)}</span>
+                                {(pr.carryForwardAdvanceApplied || 0) > 0 && (
+                                  <span className="block text-[10px] text-purple-700 bg-purple-50 px-1 rounded font-semibold mt-0.5">
+                                    আগের বাড়তি কাটা: {formatCurrency(pr.carryForwardAdvanceApplied || 0, lang)}
+                                  </span>
+                                )}
                                 {(pr.remainingAdvance || 0) > 0 && (
                                   <span
                                     className="block text-[10px] text-amber-700 bg-amber-50 px-1 rounded font-normal mt-0.5"
@@ -913,7 +1025,17 @@ export const PayrollManager: React.FC = () => {
                             )}
                           </td>
                           <td className="p-3 text-right font-black text-slate-900 text-sm bg-slate-50/50">
-                            {formatCurrency(pr.netPayable, lang)}
+                            <span>{formatCurrency(pr.netPayable, lang)}</span>
+                            {pr.status === 'paid' && (pr.carryForwardDueCreated || 0) > 0 && (
+                              <span className="block text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded mt-0.5">
+                                পরিশোধ: {formatCurrency(pr.paidAmount ?? pr.netPayable, lang)} (বাকি {formatCurrency(pr.carryForwardDueCreated || 0, lang)} পরের মাসে)
+                              </span>
+                            )}
+                            {pr.status === 'paid' && (pr.carryForwardAdvanceCreated || 0) > 0 && (
+                              <span className="block text-[10px] font-bold text-purple-800 bg-purple-50 border border-purple-200 px-1.5 py-0.5 rounded mt-0.5">
+                                পরিশোধ: {formatCurrency(pr.paidAmount ?? pr.netPayable, lang)} (+{formatCurrency(pr.carryForwardAdvanceCreated || 0, lang)} অগ্রিম)
+                              </span>
+                            )}
                           </td>
                           <td className="p-3 text-center">
                             <span
@@ -989,13 +1111,13 @@ export const PayrollManager: React.FC = () => {
       {activeTab === 'advances' && (
         <div className="space-y-4">
           {/* Summary Cards */}
-          <div className="no-print grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="no-print grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="bg-white p-3.5 rounded-xl border border-purple-100 bg-purple-50/20 shadow-xs">
               <span className="text-[10px] uppercase font-bold text-purple-700">মোট অগ্রিম প্রদান</span>
               <p className="text-xl font-black text-purple-900 mt-1">
                 {formatCurrency(totalAdvancesGiven, lang)}
               </p>
-              <span className="text-[10px] text-purple-600">{allAdvances.length} টি অগ্রিম ভাউচার</span>
+              <span className="text-[10px] text-purple-600">{advanceOnlyEntries.length} টি অগ্রিম ভাউচার</span>
             </div>
             <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
               <span className="text-[10px] uppercase font-bold text-slate-500">বেতন থেকে কর্তন সম্পন্ন</span>
@@ -1010,6 +1132,13 @@ export const PayrollManager: React.FC = () => {
                 {formatCurrency(totalAdvancesOutstanding, lang)}
               </p>
               <span className="text-[10px] text-amber-700">পরবর্তী বেতনে কর্তনযোগ্য</span>
+            </div>
+            <div className="bg-white p-3.5 rounded-xl border border-blue-200 bg-blue-50/30 shadow-xs">
+              <span className="text-[10px] uppercase font-bold text-blue-700">কোম্পানী থেকে কর্মচারীর পাওনা</span>
+              <p className="text-xl font-black text-blue-900 mt-1">
+                {formatCurrency(totalEmployeeDueOutstanding, lang)}
+              </p>
+              <span className="text-[10px] text-blue-700">পরবর্তী বেতনে (+) যোগ হবে</span>
             </div>
           </div>
 
@@ -1075,17 +1204,34 @@ export const PayrollManager: React.FC = () => {
                         </td>
                       </tr>
                     ) : (
-                      filteredAdvances.map((adv) => (
+                      filteredAdvances.map((adv) => {
+                        const isEmpDue = adv.entryType === 'employee_due';
+                        return (
                         <tr key={adv.id} className="hover:bg-slate-50 transition">
                           <td className="p-3 text-slate-500 whitespace-nowrap">
                             {formatDate(adv.date, lang)}
                           </td>
-                          <td className="p-3 font-bold text-slate-900">{adv.employeeName}</td>
-                          <td className="p-3 text-right font-black text-purple-900 text-sm whitespace-nowrap">
-                            {formatCurrency(adv.amount, lang)}
+                          <td className="p-3 font-bold text-slate-900">
+                            <span>{adv.employeeName}</span>
+                            <span
+                              className={`block text-[10px] font-bold px-1.5 py-0.5 rounded mt-0.5 w-fit border ${
+                                isEmpDue
+                                  ? 'bg-blue-50 text-blue-800 border-blue-200'
+                                  : 'bg-purple-50 text-purple-800 border-purple-200'
+                              }`}
+                            >
+                              {isEmpDue ? 'কোম্পানী থেকে পাবে (+)' : 'অগ্রিম নিয়েছে (-)'}
+                            </span>
+                          </td>
+                          <td
+                            className={`p-3 text-right font-black text-sm whitespace-nowrap ${
+                              isEmpDue ? 'text-blue-800' : 'text-purple-900'
+                            }`}
+                          >
+                            {isEmpDue ? '+' : ''}{formatCurrency(adv.amount, lang)}
                           </td>
                           <td className="p-3 text-center uppercase text-[10px] font-bold text-slate-600">
-                            {adv.paymentMethod}
+                            {isEmpDue ? 'পাওনা এন্ট্রি' : adv.paymentMethod}
                           </td>
                           <td className="p-3 text-center whitespace-nowrap">
                             <span
@@ -1098,9 +1244,11 @@ export const PayrollManager: React.FC = () => {
                               }`}
                             >
                               {adv.isDeducted
-                                ? 'বেতন থেকে সমন্বিত'
+                                ? isEmpDue
+                                  ? 'বেতনে যোগ হয়েছে'
+                                  : 'বেতন থেকে সমন্বিত'
                                 : adv.deductedAmount && adv.deductedAmount > 0
-                                ? `আংশিক কর্তন (বাকি ${formatCurrency(adv.amount - adv.deductedAmount, lang)})`
+                                ? `আংশিক সমন্বয় (বাকি ${formatCurrency(adv.amount - adv.deductedAmount, lang)})`
                                 : 'সম্পূর্ণ বকেয়া'}
                             </span>
                           </td>
@@ -1138,19 +1286,31 @@ export const PayrollManager: React.FC = () => {
                             </div>
                           </td>
                         </tr>
-                      ))
+                      );
+                      })
                     )}
                   </tbody>
                   <tfoot className="bg-slate-100 font-bold border-t text-slate-900">
                     <tr>
-                      <td colSpan={2} className="p-3 text-right">ফিল্টার অনুযায়ী মোট:</td>
+                      <td colSpan={2} className="p-3 text-right">ফিল্টার অনুযায়ী মোট অগ্রিম:</td>
                       <td className="p-3 text-right text-sm font-black text-purple-900">
                         {formatCurrency(
-                          filteredAdvances.reduce((sum, a) => sum + (a.amount || 0), 0),
+                          filteredAdvances
+                            .filter((a) => (a.entryType || 'advance') === 'advance')
+                            .reduce((sum, a) => sum + (a.amount || 0), 0),
                           lang
                         )}
                       </td>
-                      <td colSpan={5} className="p-3"></td>
+                      <td colSpan={5} className="p-3 text-xs text-blue-800 font-bold">
+                        {filteredAdvances.some((a) => a.entryType === 'employee_due')
+                          ? `কোম্পানী থেকে পাওনা মোট: ${formatCurrency(
+                              filteredAdvances
+                                .filter((a) => a.entryType === 'employee_due')
+                                .reduce((sum, a) => sum + (a.amount || 0), 0),
+                              lang
+                            )}`
+                          : ''}
+                      </td>
                     </tr>
                   </tfoot>
                 </table>
@@ -1187,6 +1347,41 @@ export const PayrollManager: React.FC = () => {
             )}
 
             <form onSubmit={(e) => handleSaveAdvance(e, false)} className="space-y-4">
+              {/* Entry Type Toggle: Advance Given vs Employee Receivable */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">হিসাবের ধরন নির্বাচন করুন *</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAdvanceForm({ ...advanceForm, entryType: 'advance' })}
+                    className={`p-2 rounded-xl border text-left text-[11px] font-bold transition ${
+                      advanceForm.entryType === 'advance'
+                        ? 'bg-purple-700 text-white border-purple-700 shadow-xs'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-purple-50'
+                    }`}
+                  >
+                    <span className="block">অগ্রিম প্রদান</span>
+                    <span className={`text-[10px] font-normal ${advanceForm.entryType === 'advance' ? 'text-purple-100' : 'text-slate-500'}`}>
+                      কর্মচারী নিয়েছে (বেতন থেকে কাটা)
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAdvanceForm({ ...advanceForm, entryType: 'employee_due' })}
+                    className={`p-2 rounded-xl border text-left text-[11px] font-bold transition ${
+                      advanceForm.entryType === 'employee_due'
+                        ? 'bg-blue-700 text-white border-blue-700 shadow-xs'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50'
+                    }`}
+                  >
+                    <span className="block">কোম্পানী থেকে পাবে</span>
+                    <span className={`text-[10px] font-normal ${advanceForm.entryType === 'employee_due' ? 'text-blue-100' : 'text-slate-500'}`}>
+                      কর্মচারীর পাওনা (বেতনে + যোগ)
+                    </span>
+                  </button>
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">কর্মচারী নির্বাচন করুন *</label>
                 <select
@@ -1198,7 +1393,7 @@ export const PayrollManager: React.FC = () => {
                   <option value="">কর্মচারী বাছুন</option>
                   {activeEmployees.map((e) => (
                     <option key={e.id} value={e.id}>
-                      {e.name} (বকেয়া অগ্রিম: ৳{getEmployeeAdvanceBalance(e.id)})
+                      {e.name} (অগ্রিম: ৳{getEmployeeAdvanceBalance(e.id)} | পাওনা: ৳{getEmployeeDueBalance(e.id)})
                     </option>
                   ))}
                 </select>
@@ -1217,7 +1412,9 @@ export const PayrollManager: React.FC = () => {
                       amount: s === '' ? '' : Number.isFinite(parseFloat(s)) ? parseFloat(s) : '',
                     })
                   }
-                  className="w-full border rounded-lg p-2.5 text-base font-black text-purple-900 bg-white"
+                  className={`w-full border rounded-lg p-2.5 text-base font-black bg-white ${
+                    advanceForm.entryType === 'employee_due' ? 'text-blue-900' : 'text-purple-900'
+                  }`}
                   placeholder="৳ টাকার অংক"
                 />
               </div>
@@ -1233,19 +1430,27 @@ export const PayrollManager: React.FC = () => {
                     className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900 bg-white"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">পেমেন্ট মাধ্যম</label>
-                  <select
-                    value={advanceForm.paymentMethod}
-                    onChange={(e) => setAdvanceForm({ ...advanceForm, paymentMethod: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900 bg-white"
-                  >
-                    <option value="cash">নগদ (Cash)</option>
-                    <option value="bank">ব্যাংক</option>
-                    <option value="bkash">বিকাশ</option>
-                    <option value="nagad">নগদ</option>
-                  </select>
-                </div>
+                {advanceForm.entryType === 'advance' ? (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">পেমেন্ট মাধ্যম</label>
+                    <select
+                      value={advanceForm.paymentMethod}
+                      onChange={(e) => setAdvanceForm({ ...advanceForm, paymentMethod: e.target.value })}
+                      className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900 bg-white"
+                    >
+                      <option value="cash">নগদ (Cash)</option>
+                      <option value="bank">ব্যাংক</option>
+                      <option value="bkash">বিকাশ</option>
+                      <option value="nagad">নগদ</option>
+                    </select>
+                  </div>
+                ) : (
+                  <div className="flex items-end">
+                    <div className="w-full p-2 rounded-lg bg-blue-50 border border-blue-200 text-[10px] font-bold text-blue-800">
+                      নগদ ক্যাশ কমবে না; বেতনের সাথে যোগ হবে।
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -1254,7 +1459,7 @@ export const PayrollManager: React.FC = () => {
                   type="text"
                   value={advanceForm.notes}
                   onChange={(e) => setAdvanceForm({ ...advanceForm, notes: e.target.value })}
-                  placeholder="অগ্রিমের কারণ বা বিশেষ বিবরণ"
+                  placeholder={advanceForm.entryType === 'employee_due' ? 'যেমন: পূর্বের বকেয়া বা অতিরিক্ত কাজের পাওনা' : 'অগ্রিমের কারণ বা বিশেষ বিবরণ'}
                   className="w-full border rounded-lg p-2 text-xs bg-white"
                 />
               </div>
@@ -1628,6 +1833,25 @@ export const PayrollManager: React.FC = () => {
                 )}
               </div>
 
+              {/* Employee Receivable Added from Company */}
+              <div>
+                <label className="block text-[11px] font-semibold text-emerald-700 mb-1">
+                  কোম্পানী থেকে কর্মচারীর পাওনা যোগ (৳)
+                </label>
+                <SmartNumberInput
+                  min={0}
+                  fallbackOnBlur={0}
+                  value={payrollForm.employeeDueAdded}
+                  onValueChange={(val) =>
+                    setPayrollForm({
+                      ...payrollForm,
+                      employeeDueAdded: Math.round(val),
+                    })
+                  }
+                  className="w-full border rounded p-1.5 text-xs font-bold text-emerald-800 bg-white"
+                />
+              </div>
+
               {/* Other Deductions */}
               <div>
                 <label className="block text-[11px] font-semibold text-rose-700 mb-1">
@@ -1651,7 +1875,7 @@ export const PayrollManager: React.FC = () => {
                 <div>
                   <span className="font-bold text-emerald-950 block">আনুমানিক নিট প্রদেয়:</span>
                   <span className="text-[10px] text-emerald-700">
-                    (মোট অর্জিত {payrollForm.includePreviousUnpaidSalary && payrollForm.previousUnpaidSalaryAdded > 0 ? '+ পূর্ববর্তী বকেয়া ' : ''}- কর্তনসমূহ)
+                    (মোট অর্জিত {payrollForm.employeeDueAdded > 0 ? '+ পাওনা ' : ''}{payrollForm.includePreviousUnpaidSalary && payrollForm.previousUnpaidSalaryAdded > 0 ? '+ পূর্ববর্তী বকেয়া ' : ''}- কর্তনসমূহ)
                   </span>
                 </div>
                 <span className="font-black text-sm text-emerald-900">
@@ -1663,6 +1887,7 @@ export const PayrollManager: React.FC = () => {
                           payrollForm.attendanceBonus +
                           payrollForm.otPay +
                           payrollForm.otherEarnings +
+                          (payrollForm.employeeDueAdded || 0) +
                           (payrollForm.includePreviousUnpaidSalary
                             ? (payrollForm.previousUnpaidSalaryAdded || payrollForm.previousUnpaidSalaryDue)
                             : 0) -
@@ -1768,6 +1993,31 @@ export const PayrollManager: React.FC = () => {
               }}
               className="space-y-3.5"
             >
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  প্রকৃত পরিশোধকৃত টাকার পরিমাণ (৳) *
+                </label>
+                <SmartNumberInput
+                  required
+                  integer
+                  min={0}
+                  fallbackOnBlur={payrollToPay.netPayable}
+                  value={paymentForm.paidAmount}
+                  onValueChange={(val) => setPaymentForm({ ...paymentForm, paidAmount: Math.max(0, Math.round(val)) })}
+                  className="w-full border-2 border-emerald-500/40 rounded-lg p-2.5 text-base font-black text-emerald-900 bg-white"
+                />
+                {paymentForm.paidAmount < payrollToPay.netPayable && (
+                  <p className="mt-1.5 p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900">
+                    ⚠️ কম পরিশোধ: অবশিষ্ট {formatCurrency(payrollToPay.netPayable - paymentForm.paidAmount, lang)} কর্মচারী কোম্পানী থেকে পাবে — পরবর্তী মাসের বেতনে স্বয়ংক্রিয়ভাবে যোগ হবে।
+                  </p>
+                )}
+                {paymentForm.paidAmount > payrollToPay.netPayable && (
+                  <p className="mt-1.5 p-2 rounded-lg bg-purple-50 border border-purple-200 text-[11px] font-bold text-purple-900">
+                    ℹ️ বাড়তি পরিশোধ: অতিরিক্ত {formatCurrency(paymentForm.paidAmount - payrollToPay.netPayable, lang)} অগ্রিম হিসেবে জমা হবে — পরবর্তী মাসের বেতন থেকে কাটা হবে।
+                  </p>
+                )}
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   পরিশোধের তারিখ *

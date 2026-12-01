@@ -1471,7 +1471,7 @@ export const OrderSlipManager: React.FC = () => {
                     className="w-full border border-emerald-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white text-slate-900"
                   />
                   <div className="flex flex-wrap gap-1 mt-1">
-                    {['অফসেট পেপার', 'হোয়াইট পেপার', 'আর্ট পেপার', 'নিউজপ্রিন্ট'].map((pt) => (
+                    {['অফসেট পেপার', 'হোয়াইট পেপার', 'অফহোয়াইট পেপার', 'আর্ট পেপার', 'নিউজপ্রিন্ট'].map((pt) => (
                       <button
                         type="button"
                         key={pt}

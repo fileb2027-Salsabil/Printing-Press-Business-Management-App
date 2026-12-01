@@ -106,11 +106,10 @@ export const DailyAttendance: React.FC = () => {
       });
     });
 
-    setBulkOtSuccess(`সফলভাবে ${selectedOtEmpIds.length} জন কর্মচারীর ${formatDate(bulkOtDate, lang)} তারিখের জন্য ${bulkOtHours} ঘণ্টা ওভারটাইম সংরক্ষণ হয়েছে!`);
+    setBulkOtSuccess(`সফলভাবে ${selectedOtEmpIds.length} জন কর্মচারীর ${formatDate(bulkOtDate, lang)} তারিখের জন্য ${Math.round(bulkOtHours)} ঘণ্টা ওভারটাইম সংরক্ষণ হয়েছে! আরও এন্ট্রি দিন অথবা "সম্পন্ন / বন্ধ করুন" চাপুন।`);
     setTimeout(() => {
       setBulkOtSuccess('');
-      setIsBulkOtModalOpen(false);
-    }, 1500);
+    }, 3500);
   };
 
   // Toggle selection of all employees for OT
@@ -841,7 +840,7 @@ export const DailyAttendance: React.FC = () => {
                     onClick={() =>
                       setModalForm((prev) => ({
                         ...prev,
-                        otHours: Math.max(0, Math.round((prev.otHours - 0.5) * 10) / 10),
+                        otHours: Math.max(0, Math.round(prev.otHours) - 1),
                       }))
                     }
                     className="px-2.5 py-2 border rounded-lg text-xs font-black bg-slate-100 hover:bg-slate-200 text-slate-700"
@@ -849,10 +848,12 @@ export const DailyAttendance: React.FC = () => {
                     −
                   </button>
                   <SmartNumberInput
+                    integer
                     min={0}
+                    max={24}
                     fallbackOnBlur={0}
                     value={modalForm.otHours}
-                    onValueChange={(val) => setModalForm((prev) => ({ ...prev, otHours: val }))}
+                    onValueChange={(val) => setModalForm((prev) => ({ ...prev, otHours: Math.max(0, Math.round(val)) }))}
                     className="flex-1 border rounded-lg p-2 text-xs font-bold text-amber-800 text-center"
                   />
                   <button
@@ -860,7 +861,7 @@ export const DailyAttendance: React.FC = () => {
                     onClick={() =>
                       setModalForm((prev) => ({
                         ...prev,
-                        otHours: Math.round((prev.otHours + 0.5) * 10) / 10,
+                        otHours: Math.min(24, Math.max(0, Math.round(prev.otHours) + 1)),
                       }))
                     }
                     className="px-2.5 py-2 border rounded-lg text-xs font-black bg-amber-100 hover:bg-amber-200 text-amber-900"
@@ -1067,11 +1068,13 @@ export const DailyAttendance: React.FC = () => {
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">ওভারটাইম ঘণ্টা (OT Hours) *</label>
                   <SmartNumberInput
+                    integer
                     min={0}
+                    max={24}
                     fallbackOnBlur={0}
                     required
                     value={bulkOtHours}
-                    onValueChange={setBulkOtHours}
+                    onValueChange={(v) => setBulkOtHours(Math.max(0, Math.round(v)))}
                     className="w-full border rounded-lg p-2 text-xs font-black text-amber-700 bg-white"
                   />
                 </div>

@@ -81,7 +81,7 @@ export function calculateOtHoursFromShift(outTime: string, inTime: string = '09:
   }
 
   const otMinutes = outMinutes - regularEndMinutes;
-  const otHours = Math.round((otMinutes / 60) * 100) / 100;
+  const otHours = Math.max(0, Math.round(otMinutes / 60));
   return otHours;
 }
 

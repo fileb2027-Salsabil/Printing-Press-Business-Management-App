@@ -48,6 +48,10 @@ export interface CompanySettings {
   isConfigured: boolean;
   numberFormat?: 'bn' | 'en'; // সংখ্যা প্রদর্শন: 'bn' (সহজ বাংলা) বা 'en' (ইংরেজি)
   governmentHolidays?: Record<string, string>; // date (YYYY-MM-DD) -> holiday name
+  preparedByName?: string; // প্রস্তুতকারীর নাম (ঐচ্ছিক)
+  preparedBySignatureUrl?: string; // প্রস্তুতকারীর স্বাক্ষর ছবি (ঐচ্ছিক)
+  managerSignatureUrl?: string; // ম্যানেজারের স্বাক্ষর ছবি (ঐচ্ছিক)
+  ownerSignatureUrl?: string; // মালিক / স্বত্বাধিকারীর স্বাক্ষর ছবি (ঐচ্ছিক)
 }
 
 export interface Party {
@@ -75,6 +79,8 @@ export interface Book {
   name: string;
   forma: number;
   plates: number;
+  coverForma?: number; // কভারের ফর্মা (ঐচ্ছিক)
+  coverPlates?: number; // কভারের আলাদা প্লেট সংখ্যা (ঐচ্ছিক)
   size?: string; // যেমন: ২৩×৩৬, ২০×৩০
   defaultRate: number; // rate per forma or thousand
   pagesInfo?: string;
@@ -259,6 +265,8 @@ export interface EmployeeAdvance {
   date: string;
   amount: number;
   paymentMethod: string;
+  entryType?: 'advance' | 'employee_due'; // 'advance' = কর্মচারী অগ্রিম নিয়েছে (বেতন থেকে কাটা), 'employee_due' = কর্মচারী কোম্পানী থেকে পাবে (বেতনের সাথে যোগ)
+  originPayrollMonth?: string; // বেতন কম/বেশি পরিশোধ থেকে তৈরি হলে সেই মাসের রেফারেন্স
   isDeducted: boolean;
   deductedAmount?: number;
   deductedPayrollMonth?: string;
@@ -294,8 +302,15 @@ export interface PayrollRecord {
   previousUnpaidSalaryDue?: number; // পূর্ববর্তী অপরিশোধিত মাসের মোট বকেয়া বেতন
   includePreviousUnpaidSalary?: boolean; // এই মাসের বেতনে পূর্বের বকেয়া বেতন যোগ করবেন কিনা
   previousUnpaidSalaryAdded?: number; // প্রকৃতপক্ষে এই মাসের বিলে যোগ করা পূর্বের বকেয়া বেতন
+  employeeDueAdded?: number; // কোম্পানী থেকে কর্মচারীর পাওনা/পূর্বের কম পরিশোধকৃত বেতন যা এই মাসে যোগ হয়েছে
+  carryForwardDueApplied?: number; // আগের মাস/পাওনা থেকে এই মাসে যোগ হওয়া টাকার মার্ক
+  carryForwardAdvanceApplied?: number; // আগের মাসে বাড়তি পরিশোধ/অগ্রিম থেকে এই মাসে কাটা টাকার মার্ক
+  carryForwardDueCreated?: number; // এই মাসে কম পরিশোধ করায় পরের মাসে কর্মচারী যত টাকা পাবে
+  carryForwardAdvanceCreated?: number; // এই মাসে বেশি পরিশোধ করায় পরের মাসে যত টাকা অগ্রিম কাটা হবে
+  carryForwardNote?: string;
   totalEarnedSalary?: number; // মোট কত টাকা বেতন হয়েছে (গ্রস আয়)
   netPayable: number;
+  paidAmount?: number; // প্রকৃতপক্ষে পরিশোধকৃত টাকার পরিমাণ
   status: 'draft' | 'approved' | 'paid';
   paidDate?: string;
   paymentMethod?: string;
@@ -321,6 +336,7 @@ export interface PaperCuttingRecord {
   date: string;
   partyId?: string;
   partyName?: string;
+  recordType?: 'cutting' | 'worker_due'; // 'cutting' = কাগজ কাটিং কাজ, 'worker_due' = কাটিংম্যান কোম্পানী থেকে পাবে (বকেয়া যোগ)
   reams: number;
   ratePerReam: number;
   totalCost: number;
@@ -403,6 +419,7 @@ export interface PlateRecord {
   partyName: string;
   bookId?: string;
   bookName: string;
+  plateCategory?: 'book' | 'cover'; // 'book' = ফর্মা / বই প্লেট, 'cover' = কভার প্লেট
   godownName?: string; // গোডাউন-১ অথবা গোডাউন-২
   lotNo?: string; // কত নম্বর লটে আছে (গোডাউনে থাকলে)
   plateCount: number;

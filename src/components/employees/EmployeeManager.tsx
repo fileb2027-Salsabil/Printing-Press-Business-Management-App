@@ -39,6 +39,7 @@ export const EmployeeManager: React.FC = () => {
     addAdvance,
     deleteAdvance,
     getEmployeeAdvanceBalance,
+    getEmployeeDueBalance,
     isReadOnly,
   } = useDatabase();
   const lang = db.settings.language;
@@ -75,6 +76,7 @@ export const EmployeeManager: React.FC = () => {
   });
 
   const [advanceForm, setAdvanceForm] = useState({
+    entryType: 'advance' as 'advance' | 'employee_due',
     amount: 0,
     date: today,
     paymentMethod: 'cash',
@@ -162,17 +164,23 @@ export const EmployeeManager: React.FC = () => {
     if (isReadOnly) return;
     if (!selectedEmployee || advanceForm.amount <= 0) return;
     const roundedAmt = Math.round(advanceForm.amount);
+    const isEmpDue = advanceForm.entryType === 'employee_due';
     addAdvance({
       employeeId: selectedEmployee.id,
       employeeName: selectedEmployee.name,
+      entryType: advanceForm.entryType,
       amount: roundedAmt,
       date: advanceForm.date,
-      paymentMethod: advanceForm.paymentMethod,
+      paymentMethod: isEmpDue ? 'receivable' : advanceForm.paymentMethod,
       notes: advanceForm.notes,
     });
 
     if (stayOpen) {
-      setAdvanceSuccessMessage(`✓ "${selectedEmployee.name}" এর জন্য ৳${roundedAmt} অগ্রিম সফলভাবে জমা হয়েছে! আরও অগ্রিম এন্ট্রি করতে পারেন।`);
+      setAdvanceSuccessMessage(
+        isEmpDue
+          ? `✓ "${selectedEmployee.name}" কোম্পানী থেকে পাবে ৳${roundedAmt} হিসেবে যুক্ত হয়েছে (বেতনে যোগ হবে)।`
+          : `✓ "${selectedEmployee.name}" এর জন্য ৳${roundedAmt} অগ্রিম সফলভাবে জমা হয়েছে! আরও এন্ট্রি করতে পারেন।`
+      );
       setAdvanceForm((prev) => ({
         ...prev,
         amount: 0,
@@ -272,6 +280,7 @@ export const EmployeeManager: React.FC = () => {
   // If viewing single employee detailed profile
   if (selectedEmployee) {
     const advanceBalance = getEmployeeAdvanceBalance(selectedEmployee.id);
+    const employeeDueBalance = getEmployeeDueBalance(selectedEmployee.id);
     const empAttendance = db.attendance.filter((a) => a.employeeId === selectedEmployee.id);
     const empAdvances = db.advances.filter((a) => a.employeeId === selectedEmployee.id);
     const empPayrolls = db.payrolls.filter((p) => p.employeeId === selectedEmployee.id);
@@ -372,6 +381,11 @@ export const EmployeeManager: React.FC = () => {
             <div className="text-[11px] text-purple-700 font-bold">
               অবশিষ্ট অগ্রিম: {formatCurrency(advanceBalance, lang)}
             </div>
+            {employeeDueBalance > 0 && (
+              <div className="text-[11px] text-blue-700 font-bold">
+                কোম্পানী থেকে পাওনা: {formatCurrency(employeeDueBalance, lang)}
+              </div>
+            )}
           </div>
         </div>
 
@@ -430,10 +444,20 @@ export const EmployeeManager: React.FC = () => {
                     </td>
                   </tr>
                 ) : (
-                  empAdvances.map((adv) => (
+                  empAdvances.map((adv) => {
+                    const isEmpDue = adv.entryType === 'employee_due';
+                    return (
                     <tr key={adv.id} className="hover:bg-slate-50">
                       <td className="p-3">{formatDate(adv.date, lang)}</td>
-                      <td className="p-3 uppercase text-[10px] font-bold text-slate-600">{adv.paymentMethod}</td>
+                      <td className="p-3 uppercase text-[10px] font-bold text-slate-600">
+                        {isEmpDue ? (
+                          <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">
+                            কোম্পানী থেকে পাবে (+)
+                          </span>
+                        ) : (
+                          adv.paymentMethod
+                        )}
+                      </td>
                       <td className="p-3 text-slate-600">{adv.notes || '-'}</td>
                       <td className="p-3 text-center">
                         <span
@@ -446,14 +470,16 @@ export const EmployeeManager: React.FC = () => {
                           }`}
                         >
                           {adv.isDeducted
-                            ? 'বেতন থেকে সমন্বিত'
+                            ? isEmpDue
+                              ? 'বেতনে যোগ হয়েছে'
+                              : 'বেতন থেকে সমন্বিত'
                             : adv.deductedAmount && adv.deductedAmount > 0
-                            ? `আংশিক কর্তন (বাকি ${formatCurrency(adv.amount - adv.deductedAmount, lang)})`
+                            ? `আংশিক সমন্বয় (বাকি ${formatCurrency(adv.amount - adv.deductedAmount, lang)})`
                             : 'সম্পূর্ণ বকেয়া'}
                         </span>
                       </td>
-                      <td className="p-3 text-right font-bold text-purple-700">
-                        {formatCurrency(adv.amount, lang)}
+                      <td className={`p-3 text-right font-bold ${isEmpDue ? 'text-blue-700' : 'text-purple-700'}`}>
+                        {isEmpDue ? '+' : ''}{formatCurrency(adv.amount, lang)}
                       </td>
                       <td className="p-3 text-center">
                         <div className="flex items-center justify-center space-x-1.5">
@@ -477,7 +503,8 @@ export const EmployeeManager: React.FC = () => {
                         </div>
                       </td>
                     </tr>
-                  ))
+                  );
+                  })
                 )}
               </tbody>
               <tfoot className="bg-slate-100 font-bold border-t">
@@ -488,6 +515,15 @@ export const EmployeeManager: React.FC = () => {
                   </td>
                   <td></td>
                 </tr>
+                {employeeDueBalance > 0 && (
+                  <tr className="bg-blue-50/70">
+                    <td colSpan={4} className="p-2.5 text-right text-blue-900">কোম্পানী থেকে কর্মচারীর পাওনা:</td>
+                    <td className="p-2.5 text-right text-blue-800 font-black">
+                      +{formatCurrency(employeeDueBalance, lang)}
+                    </td>
+                    <td></td>
+                  </tr>
+                )}
               </tfoot>
             </table>
           </div>
@@ -610,6 +646,39 @@ export const EmployeeManager: React.FC = () => {
 
               <form onSubmit={(e) => handleSaveAdvance(e, false)} className="space-y-4">
                 <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">হিসাবের ধরন *</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setAdvanceForm({ ...advanceForm, entryType: 'advance' })}
+                      className={`p-2 rounded-xl border text-left text-[11px] font-bold transition ${
+                        advanceForm.entryType === 'advance'
+                          ? 'bg-purple-700 text-white border-purple-700 shadow-xs'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-purple-50'
+                      }`}
+                    >
+                      <span className="block">অগ্রিম প্রদান</span>
+                      <span className={`text-[10px] font-normal ${advanceForm.entryType === 'advance' ? 'text-purple-100' : 'text-slate-500'}`}>
+                        বেতন থেকে কাটা
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAdvanceForm({ ...advanceForm, entryType: 'employee_due' })}
+                      className={`p-2 rounded-xl border text-left text-[11px] font-bold transition ${
+                        advanceForm.entryType === 'employee_due'
+                          ? 'bg-blue-700 text-white border-blue-700 shadow-xs'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50'
+                      }`}
+                    >
+                      <span className="block">কোম্পানী থেকে পাবে</span>
+                      <span className={`text-[10px] font-normal ${advanceForm.entryType === 'employee_due' ? 'text-blue-100' : 'text-slate-500'}`}>
+                        বেতনে + যোগ হবে
+                      </span>
+                    </button>
+                  </div>
+                </div>
+                <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">টাকার পরিমাণ (৳) *</label>
                   <SmartNumberInput
                     required
@@ -617,7 +686,9 @@ export const EmployeeManager: React.FC = () => {
                     fallbackOnBlur={0}
                     value={advanceForm.amount}
                     onValueChange={(val) => setAdvanceForm({ ...advanceForm, amount: val })}
-                    className="w-full border rounded-lg p-2.5 text-base font-bold text-purple-800"
+                    className={`w-full border rounded-lg p-2.5 text-base font-bold ${
+                      advanceForm.entryType === 'employee_due' ? 'text-blue-800' : 'text-purple-800'
+                    }`}
                     placeholder="৳ টাকার অংক"
                   />
                 </div>
@@ -631,19 +702,27 @@ export const EmployeeManager: React.FC = () => {
                       className="w-full border rounded-lg p-2 text-xs"
                     />
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">পেমেন্ট মাধ্যম</label>
-                    <select
-                      value={advanceForm.paymentMethod}
-                      onChange={(e) => setAdvanceForm({ ...advanceForm, paymentMethod: e.target.value })}
-                      className="w-full border rounded-lg p-2 text-xs"
-                    >
-                      <option value="cash">নগদ (Cash)</option>
-                      <option value="bank">ব্যাংক</option>
-                      <option value="bkash">বিকাশ</option>
-                      <option value="nagad">নগদ</option>
-                    </select>
-                  </div>
+                  {advanceForm.entryType === 'advance' ? (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">পেমেন্ট মাধ্যম</label>
+                      <select
+                        value={advanceForm.paymentMethod}
+                        onChange={(e) => setAdvanceForm({ ...advanceForm, paymentMethod: e.target.value })}
+                        className="w-full border rounded-lg p-2 text-xs"
+                      >
+                        <option value="cash">নগদ (Cash)</option>
+                        <option value="bank">ব্যাংক</option>
+                        <option value="bkash">বিকাশ</option>
+                        <option value="nagad">নগদ</option>
+                      </select>
+                    </div>
+                  ) : (
+                    <div className="flex items-end">
+                      <div className="w-full p-2 rounded-lg bg-blue-50 border border-blue-200 text-[10px] font-bold text-blue-800">
+                        ক্যাশ কমবে না; বেতনে যোগ হবে।
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">মন্তব্য</label>
@@ -651,7 +730,7 @@ export const EmployeeManager: React.FC = () => {
                     type="text"
                     value={advanceForm.notes}
                     onChange={(e) => setAdvanceForm({ ...advanceForm, notes: e.target.value })}
-                    placeholder="অগ্রিমের কারণ বা বিবরণ"
+                    placeholder={advanceForm.entryType === 'employee_due' ? 'যেমন: পূর্বের বকেয়া বা পাওনা' : 'অগ্রিমের কারণ বা বিবরণ'}
                     className="w-full border rounded-lg p-2 text-xs"
                   />
                 </div>
