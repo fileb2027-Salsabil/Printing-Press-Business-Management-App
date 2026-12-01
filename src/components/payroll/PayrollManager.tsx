@@ -64,6 +64,7 @@ export const PayrollManager: React.FC = () => {
     entryType: 'advance' as 'advance' | 'employee_due',
     amount: '' as number | '',
     date: today,
+    targetMonth: monthString,
     paymentMethod: 'cash',
     notes: '',
   });
@@ -167,6 +168,7 @@ export const PayrollManager: React.FC = () => {
         entryType: adv.entryType || 'advance',
         amount: adv.amount,
         date: adv.date,
+        targetMonth: adv.targetMonth || adv.originPayrollMonth || adv.date?.slice(0, 7) || monthString,
         paymentMethod: adv.paymentMethod || 'cash',
         notes: adv.notes || '',
       });
@@ -178,6 +180,7 @@ export const PayrollManager: React.FC = () => {
         entryType: 'advance',
         amount: '',
         date: today,
+        targetMonth: monthString,
         paymentMethod: 'cash',
         notes: '',
       });
@@ -198,12 +201,17 @@ export const PayrollManager: React.FC = () => {
     }
 
     const isCompanyOwed = advanceForm.entryType === 'employee_due';
+    if (isCompanyOwed && !/^\d{4}-\d{2}$/.test(advanceForm.targetMonth || '')) {
+      setAdvanceError('অনুগ্রহ করে কোম্পানী থেকে পাওনা কোন মাসের তা নির্বাচন করুন');
+      return;
+    }
 
     if (editingAdvance) {
       updateAdvance(editingAdvance.id, {
         employeeId: emp.id,
         employeeName: emp.name,
         entryType: advanceForm.entryType,
+        targetMonth: isCompanyOwed ? advanceForm.targetMonth : undefined,
         amount: Math.round(amt),
         date: advanceForm.date,
         paymentMethod: isCompanyOwed ? 'receivable' : advanceForm.paymentMethod,
@@ -216,6 +224,7 @@ export const PayrollManager: React.FC = () => {
         employeeId: emp.id,
         employeeName: emp.name,
         entryType: advanceForm.entryType,
+        targetMonth: isCompanyOwed ? advanceForm.targetMonth : undefined,
         amount: Math.round(amt),
         date: advanceForm.date,
         paymentMethod: isCompanyOwed ? 'receivable' : advanceForm.paymentMethod,
@@ -223,9 +232,10 @@ export const PayrollManager: React.FC = () => {
       });
 
       if (stayOpen) {
+        const monthLbl = advanceForm.targetMonth ? ` (${getMonthNameBengali(advanceForm.targetMonth)})` : '';
         setAdvanceSuccessMessage(
           isCompanyOwed
-            ? `✓ "${emp.name}" কোম্পানী থেকে পাবে ৳${Math.round(amt)} হিসেবে যুক্ত হয়েছে (পরবর্তী বেতনে যোগ হবে)।`
+            ? `✓ "${emp.name}" কোম্পানী থেকে পাবে ৳${Math.round(amt)}${monthLbl} হিসেবে যুক্ত হয়েছে (বেতনে যোগ হবে)।`
             : `✓ "${emp.name}" এর জন্য ৳${Math.round(amt)} সফলভাবে অগ্রিম হিসেবে জমা হয়েছে। আপনি চাইলে আরও এন্ট্রি করতে পারেন।`
         );
         // Reset amount and notes for next entry, keep employee or let user pick another
@@ -396,6 +406,121 @@ export const PayrollManager: React.FC = () => {
     setPayrollToPay(null);
   };
 
+  // Helper: itemized standing advance breakdown (with dates & amounts) for a payroll record / pay slip
+  const getPayrollAdvanceBreakdown = (pr: PayrollRecord) => {
+    const empAdvances = (db.advances || [])
+      .filter(
+        (adv) =>
+          adv.employeeId === pr.employeeId &&
+          (adv.entryType || 'advance') === 'advance' &&
+          (!adv.originPayrollMonth || adv.originPayrollMonth < pr.monthYear) &&
+          (pr.status !== 'paid' || !adv.date || adv.date.slice(0, 7) <= pr.monthYear)
+      )
+      .sort(
+        (a, b) =>
+          (a.date || '').localeCompare(b.date || '') ||
+          (a.createdAt || '').localeCompare(b.createdAt || '')
+      );
+
+    let priorDeducted = (db.payrolls || [])
+      .filter(
+        (p) =>
+          p.employeeId === pr.employeeId &&
+          p.id !== pr.id &&
+          (p.status === 'paid' || p.monthYear < pr.monthYear)
+      )
+      .reduce((sum, p) => sum + (Number(p.advanceDeduction) || 0), 0);
+
+    const items: Array<{
+      id: string;
+      employeeName: string;
+      date: string;
+      originalAmount: number;
+      openAmount: number;
+      notes?: string;
+      paymentMethod: string;
+      originPayrollMonth?: string;
+    }> = [];
+
+    for (const adv of empAdvances) {
+      const amt = Math.round(Number(adv.amount) || 0);
+      if (amt <= 0) continue;
+      if (priorDeducted >= amt) {
+        priorDeducted -= amt;
+        continue;
+      }
+      const openAmount = amt - priorDeducted;
+      priorDeducted = 0;
+      items.push({
+        id: adv.id,
+        employeeName: adv.employeeName || pr.employeeName,
+        date: adv.date,
+        originalAmount: amt,
+        openAmount,
+        notes: adv.notes,
+        paymentMethod: adv.paymentMethod,
+        originPayrollMonth: adv.originPayrollMonth,
+      });
+    }
+
+    const totalOpen = items.reduce((sum, item) => sum + item.openAmount, 0);
+    return { items, totalOpen };
+  };
+
+  const getPayrollEmployeeDueBreakdown = (pr: PayrollRecord) => {
+    const empDues = (db.advances || [])
+      .filter(
+        (adv) =>
+          adv.employeeId === pr.employeeId &&
+          adv.entryType === 'employee_due' &&
+          (!adv.originPayrollMonth || adv.originPayrollMonth < pr.monthYear) &&
+          (!adv.targetMonth || adv.targetMonth <= pr.monthYear)
+      )
+      .sort(
+        (a, b) =>
+          (a.date || '').localeCompare(b.date || '') ||
+          (a.createdAt || '').localeCompare(b.createdAt || '')
+      );
+
+    let priorSettled = (db.payrolls || [])
+      .filter(
+        (p) =>
+          p.employeeId === pr.employeeId &&
+          p.id !== pr.id &&
+          (p.status === 'paid' || p.monthYear < pr.monthYear)
+      )
+      .reduce((sum, p) => sum + (Number(p.employeeDueAdded) || 0), 0);
+
+    const items: Array<{
+      id: string;
+      date: string;
+      openAmount: number;
+      targetMonth?: string;
+      originPayrollMonth?: string;
+      notes?: string;
+    }> = [];
+
+    for (const due of empDues) {
+      const amt = Math.round(Number(due.amount) || 0);
+      if (amt <= 0) continue;
+      if (priorSettled >= amt) {
+        priorSettled -= amt;
+        continue;
+      }
+      const openAmount = amt - priorSettled;
+      priorSettled = 0;
+      items.push({
+        id: due.id,
+        date: due.date,
+        openAmount,
+        targetMonth: due.targetMonth,
+        originPayrollMonth: due.originPayrollMonth,
+        notes: due.notes,
+      });
+    }
+    return items;
+  };
+
   // Single Advance Slip view
   if (selectedAdvanceSlip) {
     const emp = db.employees.find((e) => e.id === selectedAdvanceSlip.employeeId);
@@ -440,11 +565,17 @@ export const PayrollManager: React.FC = () => {
               <div className="text-right">
                 <span className="text-[10px] uppercase font-bold text-slate-400">তারিখ</span>
                 <p className="font-bold text-slate-800">{formatDate(selectedAdvanceSlip.date, lang)}</p>
-                <span className="text-slate-500 uppercase">
+                <span className="text-slate-500 uppercase block">
                   {selectedAdvanceSlip.entryType === 'employee_due'
                     ? 'কোম্পানী থেকে পাওনা'
                     : selectedAdvanceSlip.paymentMethod}
                 </span>
+                {selectedAdvanceSlip.entryType === 'employee_due' &&
+                  (selectedAdvanceSlip.targetMonth || selectedAdvanceSlip.originPayrollMonth) && (
+                    <span className="inline-block mt-1 px-2 py-0.5 rounded bg-blue-100 text-blue-900 font-bold text-[10px]">
+                      কোন মাসের পাওনা: {getMonthNameBengali(selectedAdvanceSlip.targetMonth || selectedAdvanceSlip.originPayrollMonth || '')}
+                    </span>
+                  )}
               </div>
             </div>
 
@@ -598,16 +729,37 @@ export const PayrollManager: React.FC = () => {
                     <span>+{formatCurrency(selectedSlip.previousUnpaidSalaryAdded, lang)}</span>
                   </div>
                 ) : null}
-                {(selectedSlip.employeeDueAdded || 0) > 0 && (
-                  <div className="flex justify-between text-emerald-800 text-[11px] font-bold bg-emerald-50 p-1.5 rounded border border-emerald-200 mt-1">
-                    <span>
-                      {(selectedSlip.carryForwardDueApplied || 0) > 0
-                        ? 'কোম্পানী থেকে পাওনা / আগের কম পরিশোধ যোগ:'
-                        : 'কোম্পানী থেকে পাওনা যোগ:'}
-                    </span>
-                    <span>+{formatCurrency(selectedSlip.employeeDueAdded || 0, lang)}</span>
-                  </div>
-                )}
+                {(selectedSlip.employeeDueAdded || 0) > 0 && (() => {
+                  const dueItems = getPayrollEmployeeDueBreakdown(selectedSlip);
+                  return (
+                    <div className="text-emerald-800 text-[11px] bg-emerald-50 p-1.5 rounded border border-emerald-200 mt-1 space-y-1">
+                      <div className="flex justify-between font-bold">
+                        <span>
+                          {(selectedSlip.carryForwardDueApplied || 0) > 0
+                            ? 'কোম্পানী থেকে পাওনা / আগের কম পরিশোধ যোগ:'
+                            : 'কোম্পানী থেকে পাওনা যোগ:'}
+                        </span>
+                        <span>+{formatCurrency(selectedSlip.employeeDueAdded || 0, lang)}</span>
+                      </div>
+                      {dueItems.length > 0 && (
+                        <div className="pl-1.5 border-l-2 border-emerald-300 space-y-0.5 text-[10px] text-emerald-900">
+                          {dueItems.map((d) => {
+                            const mRef = d.targetMonth || d.originPayrollMonth;
+                            return (
+                              <div key={d.id} className="flex justify-between gap-2">
+                                <span>
+                                  {mRef ? `${getMonthNameBengali(mRef)}` : formatDate(d.date, lang)}
+                                  {d.targetMonth ? ` (${formatDate(d.date, lang)})` : ''}
+                                </span>
+                                <span className="font-bold">+{formatCurrency(d.openAmount, lang)}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="space-y-1.5 pl-2">
@@ -620,6 +772,24 @@ export const PayrollManager: React.FC = () => {
                       : '০'}
                   </span>
                 </div>
+                {(() => {
+                  const advBreak = getPayrollAdvanceBreakdown(selectedSlip);
+                  if (advBreak.items.length === 0) return null;
+                  return (
+                    <div className="pl-2 border-l-2 border-purple-200 space-y-0.5 text-[10px] text-purple-900">
+                      {advBreak.items.map((item) => (
+                        <div key={item.id} className="flex justify-between gap-2">
+                          <span>{formatDate(item.date, lang)}</span>
+                          <span className="font-semibold">{formatCurrency(item.openAmount, lang)}</span>
+                        </div>
+                      ))}
+                      <div className="flex justify-between gap-2 border-t border-purple-200 pt-0.5 font-bold text-purple-950">
+                        <span>মোট অগ্রিম:</span>
+                        <span>{formatCurrency(advBreak.totalOpen, lang)}</span>
+                      </div>
+                    </div>
+                  );
+                })()}
                 {(selectedSlip.carryForwardAdvanceApplied || 0) > 0 && (
                   <p className="text-[10px] text-purple-700 font-semibold">
                     (এর মধ্যে আগের মাসের বাড়তি পরিশোধ: {formatCurrency(selectedSlip.carryForwardAdvanceApplied || 0, lang)})
@@ -636,8 +806,9 @@ export const PayrollManager: React.FC = () => {
               </div>
             </div>
 
-            {/* Advance Status & Carryover Box */}
+            {/* Advance Status & Carryover Box with Itemized Date & Amount Breakdown */}
             {(() => {
+              const advBreakdown = getPayrollAdvanceBreakdown(selectedSlip);
               const slipAdvAvail =
                 selectedSlip.totalAdvanceAvailable !== undefined
                   ? selectedSlip.totalAdvanceAvailable
@@ -649,21 +820,78 @@ export const PayrollManager: React.FC = () => {
                   ? selectedSlip.remainingAdvance
                   : Math.max(0, slipAdvAvail - (selectedSlip.advanceDeduction || 0));
 
-              if (slipAdvAvail <= 0 && (selectedSlip.advanceDeduction || 0) <= 0 && slipRemAdv <= 0) {
+              if (
+                advBreakdown.items.length === 0 &&
+                slipAdvAvail <= 0 &&
+                (selectedSlip.advanceDeduction || 0) <= 0 &&
+                slipRemAdv <= 0
+              ) {
                 return null;
               }
 
               return (
-                <div className="bg-purple-50/80 border border-purple-200 p-3 rounded-xl text-xs space-y-1.5 mt-2">
-                  <div className="flex items-center justify-between border-b border-purple-200/80 pb-1">
+                <div className="bg-purple-50/80 border border-purple-200 p-3 rounded-xl text-xs space-y-2.5 mt-2">
+                  <div className="flex items-center justify-between border-b border-purple-200/80 pb-1.5">
                     <span className="font-bold text-purple-950 flex items-center space-x-1.5">
                       <Banknote className="w-3.5 h-3.5 text-purple-700" />
-                      <span>অগ্রিম হিসাব ও সমন্বয় বিবরণী:</span>
+                      <span>অগ্রিম হিসাব ও তারিখভিত্তিক সমন্বয় বিবরণী:</span>
                     </span>
                     <span className="text-[10px] text-purple-800 font-semibold bg-purple-100 px-2 py-0.5 rounded-full">
                       {selectedSlip.advanceDeduction > 0 ? 'এই মাসে সমন্বয়কৃত' : 'অগ্রিম বহাল'}
                     </span>
                   </div>
+
+                  {advBreakdown.items.length > 0 && (
+                    <div className="bg-white rounded-lg border border-purple-200 overflow-hidden">
+                      <table className="w-full text-[11px] text-left">
+                        <thead className="bg-purple-100/70 text-purple-950 font-bold border-b border-purple-200">
+                          <tr>
+                            <th className="py-1.5 px-2 w-8 text-center">নং</th>
+                            <th className="py-1.5 px-2">অগ্রিম গ্রহীতা</th>
+                            <th className="py-1.5 px-2">তারিখ</th>
+                            <th className="py-1.5 px-2">বিবরণ / মাধ্যম</th>
+                            <th className="py-1.5 px-2 text-right">টাকার পরিমাণ</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-purple-100">
+                          {advBreakdown.items.map((item, idx) => (
+                            <tr key={item.id}>
+                              <td className="py-1.5 px-2 text-center text-slate-500">{idx + 1}</td>
+                              <td className="py-1.5 px-2 font-semibold text-slate-800">{item.employeeName}</td>
+                              <td className="py-1.5 px-2 whitespace-nowrap font-medium text-slate-700">
+                                {formatDate(item.date, lang)}
+                              </td>
+                              <td className="py-1.5 px-2 text-slate-600">
+                                {item.notes ||
+                                  (item.originPayrollMonth
+                                    ? `${getMonthNameBengali(item.originPayrollMonth)} মাসের বাড়তি পরিশোধ জের`
+                                    : item.paymentMethod?.toUpperCase() || 'নগদ')}
+                                {item.openAmount < item.originalAmount && (
+                                  <span className="block text-[9px] text-slate-500">
+                                    (আসল {formatCurrency(item.originalAmount, lang)}, বকেয়া অংশ)
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-1.5 px-2 text-right font-bold text-purple-900 whitespace-nowrap">
+                                {formatCurrency(item.openAmount, lang)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                        <tfoot className="bg-purple-50 font-bold border-t border-purple-200 text-purple-950">
+                          <tr>
+                            <td colSpan={4} className="py-1.5 px-2 text-right">
+                              মোট অগ্রিম ({advBreakdown.items.length} বার):
+                            </td>
+                            <td className="py-1.5 px-2 text-right font-black whitespace-nowrap">
+                              {formatCurrency(advBreakdown.totalOpen, lang)}
+                            </td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  )}
+
                   <div className="grid grid-cols-3 gap-2 pt-1 text-[11px]">
                     <div>
                       <span className="text-slate-500 block text-[10px]">মোট বকেয়া অগ্রিম:</span>
@@ -993,36 +1221,57 @@ export const PayrollManager: React.FC = () => {
                           </td>
                           <td className="p-3 text-right text-amber-700 font-semibold">{formatCurrency(pr.otPay, lang)}</td>
                           <td className="p-3 text-right text-purple-700 font-bold">
-                            {pr.advanceDeduction > 0 ? (
-                              <div>
-                                <span>- {formatCurrency(pr.advanceDeduction, lang)}</span>
-                                {(pr.carryForwardAdvanceApplied || 0) > 0 && (
-                                  <span className="block text-[10px] text-purple-700 bg-purple-50 px-1 rounded font-semibold mt-0.5">
-                                    আগের বাড়তি কাটা: {formatCurrency(pr.carryForwardAdvanceApplied || 0, lang)}
-                                  </span>
-                                )}
-                                {(pr.remainingAdvance || 0) > 0 && (
-                                  <span
-                                    className="block text-[10px] text-amber-700 bg-amber-50 px-1 rounded font-normal mt-0.5"
-                                    title="বেতনের চেয়ে বেশি অগ্রিম বা আংশিক কর্তন"
-                                  >
-                                    অবশিষ্ট: {formatCurrency(pr.remainingAdvance || 0, lang)}
-                                  </span>
-                                )}
-                              </div>
-                            ) : (pr.totalAdvanceAvailable || 0) > 0 ? (
-                              <div>
-                                <span className="text-slate-400 font-normal">০</span>
-                                <span
-                                  className="block text-[10px] text-purple-700 bg-purple-50 px-1 rounded font-normal mt-0.5"
-                                  title="অগ্রিম কর্তন স্থগিত রাখা হয়েছে"
-                                >
-                                  অগ্রিম বহাল: {formatCurrency(pr.totalAdvanceAvailable || 0, lang)}
-                                </span>
-                              </div>
-                            ) : (
-                              '-'
-                            )}
+                            {(() => {
+                              const rowAdv = getPayrollAdvanceBreakdown(pr);
+                              if (pr.advanceDeduction > 0) {
+                                return (
+                                  <div>
+                                    <span>- {formatCurrency(pr.advanceDeduction, lang)}</span>
+                                    {rowAdv.items.length > 0 && (
+                                      <div className="mt-0.5 space-y-0.5">
+                                        {rowAdv.items.map((it) => (
+                                          <span key={it.id} className="block text-[9px] text-purple-600 font-normal">
+                                            {formatDate(it.date, lang)}: {formatCurrency(it.openAmount, lang)}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    )}
+                                    {(pr.carryForwardAdvanceApplied || 0) > 0 && (
+                                      <span className="block text-[10px] text-purple-700 bg-purple-50 px-1 rounded font-semibold mt-0.5">
+                                        আগের বাড়তি কাটা: {formatCurrency(pr.carryForwardAdvanceApplied || 0, lang)}
+                                      </span>
+                                    )}
+                                    {(pr.remainingAdvance || 0) > 0 && (
+                                      <span
+                                        className="block text-[10px] text-amber-700 bg-amber-50 px-1 rounded font-normal mt-0.5"
+                                        title="বেতনের চেয়ে বেশি অগ্রিম বা আংশিক কর্তন"
+                                      >
+                                        অবশিষ্ট: {formatCurrency(pr.remainingAdvance || 0, lang)}
+                                      </span>
+                                    )}
+                                  </div>
+                                );
+                              }
+                              if ((pr.totalAdvanceAvailable || 0) > 0 || rowAdv.items.length > 0) {
+                                return (
+                                  <div>
+                                    <span className="text-slate-400 font-normal">০</span>
+                                    {rowAdv.items.map((it) => (
+                                      <span key={it.id} className="block text-[9px] text-purple-600 font-normal">
+                                        {formatDate(it.date, lang)}: {formatCurrency(it.openAmount, lang)}
+                                      </span>
+                                    ))}
+                                    <span
+                                      className="block text-[10px] text-purple-700 bg-purple-50 px-1 rounded font-normal mt-0.5"
+                                      title="অগ্রিম কর্তন স্থগিত রাখা হয়েছে"
+                                    >
+                                      অগ্রিম বহাল: {formatCurrency(pr.totalAdvanceAvailable || rowAdv.totalOpen || 0, lang)}
+                                    </span>
+                                  </div>
+                                );
+                              }
+                              return '-';
+                            })()}
                           </td>
                           <td className="p-3 text-right font-black text-slate-900 text-sm bg-slate-50/50">
                             <span>{formatCurrency(pr.netPayable, lang)}</span>
@@ -1098,6 +1347,54 @@ export const PayrollManager: React.FC = () => {
                   )}
                 </table>
               </div>
+
+              {(() => {
+                const sheetAdvItems = monthPayrolls.flatMap((pr) => getPayrollAdvanceBreakdown(pr).items);
+                if (sheetAdvItems.length === 0) return null;
+                const sheetAdvTotal = sheetAdvItems.reduce((sum, item) => sum + item.openAmount, 0);
+                return (
+                  <div className="print-only p-4 border-t border-slate-200 bg-purple-50/30">
+                    <h4 className="text-xs font-bold text-purple-950 mb-2">
+                      অগ্রিম গ্রহণকারীদের তারিখভিত্তিক তালিকা ({getMonthNameBengali(monthString)})
+                    </h4>
+                    <table className="w-full text-[11px] text-left border border-purple-200">
+                      <thead className="bg-purple-100/70 text-purple-950 font-bold border-b border-purple-200">
+                        <tr>
+                          <th className="p-2 border-r border-purple-200 w-10 text-center">নং</th>
+                          <th className="p-2 border-r border-purple-200">কর্মচারীর নাম</th>
+                          <th className="p-2 border-r border-purple-200">তারিখ</th>
+                          <th className="p-2 border-r border-purple-200">বিবরণ / মাধ্যম</th>
+                          <th className="p-2 text-right">টাকার পরিমাণ</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-purple-100 bg-white">
+                        {sheetAdvItems.map((item, idx) => (
+                          <tr key={`${item.id}_${idx}`}>
+                            <td className="p-2 border-r border-purple-100 text-center">{idx + 1}</td>
+                            <td className="p-2 border-r border-purple-100 font-bold">{item.employeeName}</td>
+                            <td className="p-2 border-r border-purple-100">{formatDate(item.date, lang)}</td>
+                            <td className="p-2 border-r border-purple-100 text-slate-600">
+                              {item.notes ||
+                                (item.originPayrollMonth
+                                  ? `${getMonthNameBengali(item.originPayrollMonth)} মাসের বাড়তি জের`
+                                  : item.paymentMethod)}
+                            </td>
+                            <td className="p-2 text-right font-bold text-purple-900">
+                              {formatCurrency(item.openAmount, lang)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot className="bg-purple-100/50 font-bold border-t border-purple-200 text-purple-950">
+                        <tr>
+                          <td colSpan={4} className="p-2 text-right">মোট অগ্রিম:</td>
+                          <td className="p-2 text-right font-black">{formatCurrency(sheetAdvTotal, lang)}</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                );
+              })()}
 
               <div className="print-only p-4">
                 <PrintSignatures />
@@ -1222,6 +1519,11 @@ export const PayrollManager: React.FC = () => {
                             >
                               {isEmpDue ? 'কোম্পানী থেকে পাবে (+)' : 'অগ্রিম নিয়েছে (-)'}
                             </span>
+                            {isEmpDue && (adv.targetMonth || adv.originPayrollMonth) && (
+                              <span className="block text-[10px] font-semibold text-blue-700 mt-0.5">
+                                পাওনার মাস: {getMonthNameBengali(adv.targetMonth || adv.originPayrollMonth || '')}
+                              </span>
+                            )}
                           </td>
                           <td
                             className={`p-3 text-right font-black text-sm whitespace-nowrap ${
@@ -1253,7 +1555,7 @@ export const PayrollManager: React.FC = () => {
                             </span>
                           </td>
                           <td className="p-3 font-mono text-slate-600">
-                            {adv.deductedPayrollMonth || '-'}
+                            {adv.deductedPayrollMonth || (isEmpDue && adv.targetMonth ? `পাওনা: ${adv.targetMonth}` : '-')}
                           </td>
                           <td className="p-3 text-slate-500 max-w-xs truncate">{adv.notes || '-'}</td>
                           <td className="p-3 text-right no-print whitespace-nowrap">
@@ -1452,6 +1754,53 @@ export const PayrollManager: React.FC = () => {
                   </div>
                 )}
               </div>
+
+              {advanceForm.entryType === 'employee_due' && (
+                <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-1.5">
+                  <label className="block text-xs font-bold text-blue-950">
+                    কোন মাসের পাওনা (মাস ও বছর নির্বাচন করুন) *
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <select
+                      value={parseInt((advanceForm.targetMonth || monthString).split('-')[1] || '1', 10)}
+                      onChange={(e) => {
+                        const yr = (advanceForm.targetMonth || monthString).split('-')[0] || String(selectedYear);
+                        setAdvanceForm({
+                          ...advanceForm,
+                          targetMonth: `${yr}-${String(parseInt(e.target.value, 10)).padStart(2, '0')}`,
+                        });
+                      }}
+                      className="w-full border border-blue-300 rounded-lg p-2 text-xs font-bold text-slate-900 bg-white"
+                    >
+                      {[
+                        'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+                        'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর',
+                      ].map((mName, idx) => (
+                        <option key={idx + 1} value={idx + 1}>
+                          {mName}
+                        </option>
+                      ))}
+                    </select>
+                    <SmartNumberInput
+                      integer
+                      min={2000}
+                      max={2100}
+                      fallbackOnBlur={selectedYear}
+                      value={parseInt((advanceForm.targetMonth || monthString).split('-')[0] || String(selectedYear), 10)}
+                      onValueChange={(yr) => {
+                        if (yr >= 2000 && yr <= 2100) {
+                          const mn = (advanceForm.targetMonth || monthString).split('-')[1] || '01';
+                          setAdvanceForm({
+                            ...advanceForm,
+                            targetMonth: `${yr}-${mn}`,
+                          });
+                        }
+                      }}
+                      className="w-full border border-blue-300 rounded-lg p-2 text-xs font-bold text-center text-slate-900 bg-white"
+                    />
+                  </div>
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">মন্তব্য / কারণ</label>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useDatabase } from '../../context/DatabaseContext';
 import { Employee, EmployeeAdvance } from '../../types';
-import { formatCurrency, formatDate, sortEmployeesByDesignation } from '../../utils/calculations';
+import { formatCurrency, formatDate, sortEmployeesByDesignation, getMonthNameBengali } from '../../utils/calculations';
 import { validateAndProcessImage } from '../../utils/imageUpload';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '../common/PrintHeader';
@@ -79,6 +79,7 @@ export const EmployeeManager: React.FC = () => {
     entryType: 'advance' as 'advance' | 'employee_due',
     amount: 0,
     date: today,
+    targetMonth: today.slice(0, 7),
     paymentMethod: 'cash',
     notes: '',
   });
@@ -169,6 +170,7 @@ export const EmployeeManager: React.FC = () => {
       employeeId: selectedEmployee.id,
       employeeName: selectedEmployee.name,
       entryType: advanceForm.entryType,
+      targetMonth: isEmpDue ? advanceForm.targetMonth : undefined,
       amount: roundedAmt,
       date: advanceForm.date,
       paymentMethod: isEmpDue ? 'receivable' : advanceForm.paymentMethod,
@@ -176,9 +178,10 @@ export const EmployeeManager: React.FC = () => {
     });
 
     if (stayOpen) {
+      const mLabel = advanceForm.targetMonth ? ` (${getMonthNameBengali(advanceForm.targetMonth)})` : '';
       setAdvanceSuccessMessage(
         isEmpDue
-          ? `✓ "${selectedEmployee.name}" কোম্পানী থেকে পাবে ৳${roundedAmt} হিসেবে যুক্ত হয়েছে (বেতনে যোগ হবে)।`
+          ? `✓ "${selectedEmployee.name}" কোম্পানী থেকে পাবে ৳${roundedAmt}${mLabel} হিসেবে যুক্ত হয়েছে (বেতনে যোগ হবে)।`
           : `✓ "${selectedEmployee.name}" এর জন্য ৳${roundedAmt} অগ্রিম সফলভাবে জমা হয়েছে! আরও এন্ট্রি করতে পারেন।`
       );
       setAdvanceForm((prev) => ({
@@ -242,12 +245,25 @@ export const EmployeeManager: React.FC = () => {
               <span className="font-semibold">{selectedEmployee.employeeId} — {selectedEmployee.designation}</span>
             </div>
             <div className="flex justify-between border-b pb-2">
-              <span className="text-slate-500 font-semibold">অগ্রিম প্রদানের তারিখ:</span>
+              <span className="text-slate-500 font-semibold">তারিখ:</span>
               <span className="font-bold">{formatDate(selectedAdvanceSlip.date, lang)}</span>
             </div>
+            {selectedAdvanceSlip.entryType === 'employee_due' &&
+              (selectedAdvanceSlip.targetMonth || selectedAdvanceSlip.originPayrollMonth) && (
+                <div className="flex justify-between border-b pb-2">
+                  <span className="text-slate-500 font-semibold">কোন মাসের পাওনা:</span>
+                  <span className="font-bold text-blue-800">
+                    {getMonthNameBengali(selectedAdvanceSlip.targetMonth || selectedAdvanceSlip.originPayrollMonth || '')}
+                  </span>
+                </div>
+              )}
             <div className="flex justify-between border-b pb-2">
-              <span className="text-slate-500 font-semibold">পেমেন্ট মাধ্যম:</span>
-              <span className="font-bold uppercase">{selectedAdvanceSlip.paymentMethod}</span>
+              <span className="text-slate-500 font-semibold">পেমেন্ট মাধ্যম / ধরন:</span>
+              <span className="font-bold uppercase">
+                {selectedAdvanceSlip.entryType === 'employee_due'
+                  ? 'কোম্পানী থেকে পাওনা (+)'
+                  : selectedAdvanceSlip.paymentMethod}
+              </span>
             </div>
             <div className="flex justify-between border-b pb-2">
               <span className="text-slate-500 font-semibold">অগ্রিম টাকার পরিমাণ:</span>
@@ -451,9 +467,16 @@ export const EmployeeManager: React.FC = () => {
                       <td className="p-3">{formatDate(adv.date, lang)}</td>
                       <td className="p-3 uppercase text-[10px] font-bold text-slate-600">
                         {isEmpDue ? (
-                          <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">
-                            কোম্পানী থেকে পাবে (+)
-                          </span>
+                          <div className="space-y-0.5">
+                            <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 inline-block">
+                              কোম্পানী থেকে পাবে (+)
+                            </span>
+                            {(adv.targetMonth || adv.originPayrollMonth) && (
+                              <span className="block text-[10px] font-semibold text-blue-700 normal-case">
+                                মাস: {getMonthNameBengali(adv.targetMonth || adv.originPayrollMonth || '')}
+                              </span>
+                            )}
+                          </div>
                         ) : (
                           adv.paymentMethod
                         )}
@@ -724,6 +747,52 @@ export const EmployeeManager: React.FC = () => {
                     </div>
                   )}
                 </div>
+                {advanceForm.entryType === 'employee_due' && (
+                  <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-1.5">
+                    <label className="block text-xs font-bold text-blue-950">
+                      কোন মাসের পাওনা (মাস ও বছর নির্বাচন করুন) *
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <select
+                        value={parseInt((advanceForm.targetMonth || today.slice(0, 7)).split('-')[1] || '1', 10)}
+                        onChange={(e) => {
+                          const yr = (advanceForm.targetMonth || today.slice(0, 7)).split('-')[0] || String(new Date().getFullYear());
+                          setAdvanceForm({
+                            ...advanceForm,
+                            targetMonth: `${yr}-${String(parseInt(e.target.value, 10)).padStart(2, '0')}`,
+                          });
+                        }}
+                        className="w-full border border-blue-300 rounded-lg p-2 text-xs font-bold text-slate-900 bg-white"
+                      >
+                        {[
+                          'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+                          'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর',
+                        ].map((mName, idx) => (
+                          <option key={idx + 1} value={idx + 1}>
+                            {mName}
+                          </option>
+                        ))}
+                      </select>
+                      <SmartNumberInput
+                        integer
+                        min={2000}
+                        max={2100}
+                        fallbackOnBlur={new Date().getFullYear()}
+                        value={parseInt((advanceForm.targetMonth || today.slice(0, 7)).split('-')[0] || String(new Date().getFullYear()), 10)}
+                        onValueChange={(yr) => {
+                          if (yr >= 2000 && yr <= 2100) {
+                            const mn = (advanceForm.targetMonth || today.slice(0, 7)).split('-')[1] || '01';
+                            setAdvanceForm({
+                              ...advanceForm,
+                              targetMonth: `${yr}-${mn}`,
+                            });
+                          }
+                        }}
+                        className="w-full border border-blue-300 rounded-lg p-2 text-xs font-bold text-center text-slate-900 bg-white"
+                      />
+                    </div>
+                  </div>
+                )}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">মন্তব্য</label>
                   <input

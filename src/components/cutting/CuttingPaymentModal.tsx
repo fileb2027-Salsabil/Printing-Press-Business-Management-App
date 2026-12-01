@@ -25,6 +25,7 @@ export const CuttingPaymentModal: React.FC<CuttingPaymentModalProps> = ({
 
   const [mode, setMode] = useState<'payment' | 'worker_due'>('payment');
   const [date, setDate] = useState(today);
+  const [targetMonth, setTargetMonth] = useState(today.slice(0, 7));
   const [amount, setAmount] = useState<number | ''>(suggestedAmount || '');
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [notes, setNotes] = useState('');
@@ -50,6 +51,7 @@ export const CuttingPaymentModal: React.FC<CuttingPaymentModalProps> = ({
         workerName: worker.name,
         date,
         amount: numAmount,
+        targetMonth,
         notes: notes.trim() || undefined,
       });
       setSuccessMessage(`কাটিংম্যানের পাওনা সফলভাবে যোগ হয়েছে (${formatCurrency(numAmount, lang)})!`);
@@ -220,8 +222,48 @@ export const CuttingPaymentModal: React.FC<CuttingPaymentModalProps> = ({
               </select>
             </div>
           ) : (
-            <div className="p-2.5 rounded-lg bg-blue-50 border border-blue-200 text-[11px] font-bold text-blue-900">
-              নগদ ক্যাশ কমবে না; কাটিংম্যানের মোট পাওনা/বকেয়ার সাথে সরাসরি যোগ হবে।
+            <div className="space-y-2.5">
+              <div className="p-2.5 rounded-lg bg-blue-50 border border-blue-200 space-y-1.5">
+                <label className="block text-[11px] font-bold text-blue-950">
+                  কোন মাসের পাওনা (মাস ও বছর) *
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={parseInt((targetMonth || today.slice(0, 7)).split('-')[1] || '1', 10)}
+                    onChange={(e) => {
+                      const yr = (targetMonth || today.slice(0, 7)).split('-')[0] || String(new Date().getFullYear());
+                      setTargetMonth(`${yr}-${String(parseInt(e.target.value, 10)).padStart(2, '0')}`);
+                    }}
+                    className="w-full border border-blue-300 rounded-lg p-1.5 text-xs font-bold text-slate-900 bg-white"
+                  >
+                    {[
+                      'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+                      'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর',
+                    ].map((mName, idx) => (
+                      <option key={idx + 1} value={idx + 1}>
+                        {mName}
+                      </option>
+                    ))}
+                  </select>
+                  <SmartNumberInput
+                    integer
+                    min={2000}
+                    max={2100}
+                    fallbackOnBlur={new Date().getFullYear()}
+                    value={parseInt((targetMonth || today.slice(0, 7)).split('-')[0] || String(new Date().getFullYear()), 10)}
+                    onValueChange={(yr) => {
+                      if (yr >= 2000 && yr <= 2100) {
+                        const mn = (targetMonth || today.slice(0, 7)).split('-')[1] || '01';
+                        setTargetMonth(`${yr}-${mn}`);
+                      }
+                    }}
+                    className="w-full border border-blue-300 rounded-lg p-1.5 text-xs font-bold text-center text-slate-900 bg-white"
+                  />
+                </div>
+              </div>
+              <div className="p-2.5 rounded-lg bg-blue-50 border border-blue-200 text-[11px] font-bold text-blue-900">
+                নগদ ক্যাশ কমবে না; কাটিংম্যানের মোট পাওনা/বকেয়ার সাথে সরাসরি যোগ হবে।
+              </div>
             </div>
           )}
 

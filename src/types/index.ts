@@ -266,6 +266,7 @@ export interface EmployeeAdvance {
   amount: number;
   paymentMethod: string;
   entryType?: 'advance' | 'employee_due'; // 'advance' = কর্মচারী অগ্রিম নিয়েছে (বেতন থেকে কাটা), 'employee_due' = কর্মচারী কোম্পানী থেকে পাবে (বেতনের সাথে যোগ)
+  targetMonth?: string; // YYYY-MM (কোম্পানী থেকে পাওনা কোন মাসের তা উল্লেখ করার জন্য)
   originPayrollMonth?: string; // বেতন কম/বেশি পরিশোধ থেকে তৈরি হলে সেই মাসের রেফারেন্স
   isDeducted: boolean;
   deductedAmount?: number;
@@ -337,6 +338,7 @@ export interface PaperCuttingRecord {
   partyId?: string;
   partyName?: string;
   recordType?: 'cutting' | 'worker_due'; // 'cutting' = কাগজ কাটিং কাজ, 'worker_due' = কাটিংম্যান কোম্পানী থেকে পাবে (বকেয়া যোগ)
+  targetMonth?: string; // YYYY-MM (কাটিংম্যানের পাওনা কোন মাসের তা উল্লেখ)
   reams: number;
   ratePerReam: number;
   totalCost: number;

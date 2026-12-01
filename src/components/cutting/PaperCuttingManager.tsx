@@ -5,6 +5,7 @@ import {
   calculateCuttingCost,
   formatCurrency,
   formatDate,
+  getMonthNameBengali,
 } from '../../utils/calculations';
 import { validateAndProcessImage } from '../../utils/imageUpload';
 import { translations } from '../../utils/i18n';
@@ -280,10 +281,18 @@ export const PaperCuttingManager: React.FC = () => {
               <span className="font-bold">{formatDate(selectedCuttingSlip.date, lang)}</span>
             </div>
             {selectedCuttingSlip.recordType === 'worker_due' ? (
-              <div className="flex justify-between border-b pb-2">
-                <span className="text-slate-500 font-semibold">হিসাবের ধরন:</span>
-                <span className="font-bold text-blue-800">কাটিংম্যান কোম্পানী থেকে পাবে (বকেয়া পাওনা যোগ)</span>
-              </div>
+              <>
+                <div className="flex justify-between border-b pb-2">
+                  <span className="text-slate-500 font-semibold">হিসাবের ধরন:</span>
+                  <span className="font-bold text-blue-800">কাটিংম্যান কোম্পানী থেকে পাবে (বকেয়া পাওনা যোগ)</span>
+                </div>
+                {selectedCuttingSlip.targetMonth && (
+                  <div className="flex justify-between border-b pb-2">
+                    <span className="text-slate-500 font-semibold">কোন মাসের পাওনা:</span>
+                    <span className="font-bold text-blue-800">{getMonthNameBengali(selectedCuttingSlip.targetMonth)}</span>
+                  </div>
+                )}
+              </>
             ) : (
               <>
                 <div className="flex justify-between border-b pb-2">
@@ -495,9 +504,16 @@ export const PaperCuttingManager: React.FC = () => {
                           <td className="p-3 font-bold text-slate-900">{r.cuttingWorkerName}</td>
                           <td className="p-3 text-slate-600">
                             {isWorkerDue ? (
-                              <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold">
-                                কোম্পানী থেকে পাবে (+)
-                              </span>
+                              <div className="space-y-0.5">
+                                <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold inline-block">
+                                  কোম্পানী থেকে পাবে (+)
+                                </span>
+                                {r.targetMonth && (
+                                  <span className="block text-[10px] font-semibold text-blue-700">
+                                    মাস: {getMonthNameBengali(r.targetMonth)}
+                                  </span>
+                                )}
+                              </div>
                             ) : (
                               r.partyName || '-'
                             )}

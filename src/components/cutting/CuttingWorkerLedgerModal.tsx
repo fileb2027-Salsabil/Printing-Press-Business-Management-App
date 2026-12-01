@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useDatabase } from '../../context/DatabaseContext';
 import { CuttingWorker, PaperCuttingRecord, IncomeExpenseTransaction } from '../../types';
-import { formatCurrency, formatDate } from '../../utils/calculations';
+import { formatCurrency, formatDate, getMonthNameBengali } from '../../utils/calculations';
 import {
   Scissors,
   Wallet,
@@ -121,7 +121,12 @@ export const CuttingWorkerLedgerModal: React.FC<CuttingWorkerLedgerModalProps> =
                   {ledger.records.map((r) => (
                     <tr key={r.id}>
                       <td className="p-2 border">{formatDate(r.date, lang)}</td>
-                      <td className="p-2 border">{r.partyName || (r.recordType === 'worker_due' ? 'পাওনা যোগ' : '-')}</td>
+                      <td className="p-2 border">
+                        {r.partyName ||
+                          (r.recordType === 'worker_due'
+                            ? `পাওনা যোগ${r.targetMonth ? ` (${getMonthNameBengali(r.targetMonth)})` : ''}`
+                            : '-')}
+                      </td>
                       <td className="p-2 border text-center font-bold">
                         {r.recordType === 'worker_due' ? 'বকেয়া পাওনা' : `${r.reams} রিম`}
                       </td>
@@ -380,9 +385,16 @@ export const CuttingWorkerLedgerModal: React.FC<CuttingWorkerLedgerModalProps> =
                           <td className="p-3 whitespace-nowrap">{formatDate(r.date, lang)}</td>
                           <td className="p-3 font-semibold text-slate-800">
                             {isWorkerDue ? (
-                              <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold">
-                                কোম্পানী থেকে পাবে (+)
-                              </span>
+                              <div className="space-y-0.5">
+                                <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold inline-block">
+                                  কোম্পানী থেকে পাবে (+)
+                                </span>
+                                {r.targetMonth && (
+                                  <span className="block text-[10px] font-semibold text-blue-700">
+                                    মাস: {getMonthNameBengali(r.targetMonth)}
+                                  </span>
+                                )}
+                              </div>
                             ) : (
                               r.partyName || '-'
                             )}

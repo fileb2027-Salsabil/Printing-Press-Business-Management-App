@@ -234,6 +234,7 @@ interface DatabaseContextType {
     workerName: string;
     date: string;
     amount: number;
+    targetMonth?: string;
     notes?: string;
   }) => PaperCuttingRecord;
   deleteCuttingWorkerPayment: (transactionId: string) => boolean;
@@ -466,6 +467,32 @@ function normalizeIdentifierToEmail(identifier: string): string {
   return `${cleanUsername || 'user'}@makkahprinters.local`;
 }
 
+function dedupeAttendanceRecords(records: AttendanceRecord[]): AttendanceRecord[] {
+  if (!Array.isArray(records) || records.length === 0) return [];
+  const byEmpDate = new Map<string, AttendanceRecord>();
+  for (const rec of records) {
+    if (!rec || !rec.employeeId || !rec.date) continue;
+    const empDateKey = `${rec.employeeId}__${rec.date}`;
+    const existing = byEmpDate.get(empDateKey);
+    if (!existing || (rec.updatedAt || '') > (existing.updatedAt || '')) {
+      byEmpDate.set(empDateKey, rec);
+    }
+  }
+  const seenIds = new Set<string>();
+  const result: AttendanceRecord[] = [];
+  for (const rec of byEmpDate.values()) {
+    if (!rec.id || seenIds.has(rec.id)) {
+      const freshId = `att_${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${result.length}`;
+      seenIds.add(freshId);
+      result.push({ ...rec, id: freshId });
+    } else {
+      seenIds.add(rec.id);
+      result.push(rec);
+    }
+  }
+  return result;
+}
+
 export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [db, setDb] = useState<DatabaseState>(initialEmptyState);
   const [isReady, setIsReady] = useState(false);
@@ -686,6 +713,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             orderSlips: loadedState.orderSlips || [],
             inkOrderSlips: loadedState.inkOrderSlips || [],
             userAccessList: loadedState.userAccessList || [],
+            attendance: dedupeAttendanceRecords(loadedState.attendance || []),
             plates: loadedPlates,
             settings: {
               ...defaultSettings,
@@ -990,6 +1018,9 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                 setDb((prev) => ({
                   ...prev,
                   ...remoteState,
+                  attendance: dedupeAttendanceRecords(
+                    remoteState.attendance || prev.attendance || []
+                  ),
                   settings: {
                     ...prev.settings,
                     ...(remoteState.settings || {}),
@@ -1961,36 +1992,46 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   ): AttendanceRecord => {
     if (guardReadOnly()) return { ...data, id: '', createdAt: '', updatedAt: '' } as AttendanceRecord;
     const now = new Date().toISOString();
-    // Check if record for same employee and date already exists
-    const existingIndex = db.attendance.findIndex(
+    const generatedId = `att_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const existingSnapshot = db.attendance.find(
       (a) => a.employeeId === data.employeeId && a.date === data.date
     );
+    const optimisticRecord: AttendanceRecord = existingSnapshot
+      ? { ...existingSnapshot, ...data, updatedAt: now }
+      : { ...data, id: generatedId, createdAt: now, updatedAt: now };
 
-    if (existingIndex >= 0) {
-      const updatedRecord: AttendanceRecord = {
-        ...db.attendance[existingIndex],
+    setDb((prev) => {
+      const existingIdx = prev.attendance.findIndex(
+        (a) => a.employeeId === data.employeeId && a.date === data.date
+      );
+      if (existingIdx >= 0) {
+        const updatedRecord: AttendanceRecord = {
+          ...prev.attendance[existingIdx],
+          ...data,
+          updatedAt: now,
+        };
+        const updatedList = prev.attendance.map((a, idx) =>
+          idx === existingIdx ? updatedRecord : a
+        );
+        return {
+          ...prev,
+          attendance: dedupeAttendanceRecords(updatedList),
+        };
+      }
+
+      const newRecord: AttendanceRecord = {
         ...data,
+        id: generatedId,
+        createdAt: now,
         updatedAt: now,
       };
-      setDb((prev) => {
-        const newAttendance = [...prev.attendance];
-        newAttendance[existingIndex] = updatedRecord;
-        return { ...prev, attendance: newAttendance };
-      });
-      return updatedRecord;
-    }
+      return {
+        ...prev,
+        attendance: dedupeAttendanceRecords([newRecord, ...prev.attendance]),
+      };
+    });
 
-    const newRecord: AttendanceRecord = {
-      ...data,
-      id: `att_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
-      createdAt: now,
-      updatedAt: now,
-    };
-    setDb((prev) => ({
-      ...prev,
-      attendance: [newRecord, ...prev.attendance],
-    }));
-    return newRecord;
+    return optimisticRecord;
   };
 
   const updateAttendance = (id: string, updates: Partial<AttendanceRecord>) => {
@@ -2903,6 +2944,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     workerName: string;
     date: string;
     amount: number;
+    targetMonth?: string;
     notes?: string;
   }): PaperCuttingRecord => {
     if (guardReadOnly()) {
@@ -2910,6 +2952,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         id: '',
         date: data.date,
         recordType: 'worker_due',
+        targetMonth: data.targetMonth,
         reams: 0,
         ratePerReam: 0,
         totalCost: data.amount,
@@ -2924,10 +2967,12 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
     const now = new Date().toISOString();
     const recordId = `cutdue_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+    const monthLabel = data.targetMonth ? ` (${getMonthNameBengali(data.targetMonth)})` : '';
     const newRecord: PaperCuttingRecord = {
       id: recordId,
       date: data.date,
       recordType: 'worker_due',
+      targetMonth: data.targetMonth,
       reams: 0,
       ratePerReam: 0,
       totalCost: data.amount,
@@ -2935,7 +2980,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       cuttingWorkerName: data.workerName,
       paidAmount: 0,
       paymentStatus: 'due',
-      notes: data.notes || 'কাটিংম্যান কোম্পানী থেকে পাবে (পূর্বের/অতিরিক্ত পাওনা যোগ)',
+      notes: data.notes || `কাটিংম্যান কোম্পানী থেকে পাবে${monthLabel}`,
       createdAt: now,
       updatedAt: now,
     };
@@ -3139,7 +3184,9 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         (adv) =>
           adv.employeeId === employeeId &&
           adv.entryType === 'employee_due' &&
-          (!upToMonth || !adv.originPayrollMonth || adv.originPayrollMonth < upToMonth)
+          (!upToMonth ||
+            ((!adv.originPayrollMonth || adv.originPayrollMonth < upToMonth) &&
+              (!adv.targetMonth || adv.targetMonth <= upToMonth)))
       )
       .reduce((sum, adv) => sum + (Number(adv.amount) || 0), 0);
 
@@ -5046,7 +5093,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     }
     const keptExisting = existing.filter((item) => !item?.id || !incomingMap.has(item.id));
-    return [...incoming.filter((i) => i && i.id), ...keptExisting, ...noIdIncoming];
+    return [...Array.from(incomingMap.values()), ...keptExisting, ...noIdIncoming];
   };
 
   const importDatabaseJSON = (jsonString: string): { success: boolean; error?: string } => {
@@ -5126,7 +5173,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             (allowKey('attendance') || allowKey('combinedAttendance')) &&
             Array.isArray(parsed.attendance)
           ) {
-            next.attendance = mergeById(prev.attendance, parsed.attendance);
+            next.attendance = dedupeAttendanceRecords(mergeById(prev.attendance, parsed.attendance));
           }
           if (allowKey('payroll')) {
             if (Array.isArray(parsed.payrolls)) {
@@ -5155,6 +5202,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setDb({
         ...initialEmptyState,
         ...parsed,
+        attendance: dedupeAttendanceRecords(parsed.attendance || []),
         settings: {
           ...defaultSettings,
           ...(parsed.settings || {}),
