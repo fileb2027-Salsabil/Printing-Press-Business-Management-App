@@ -95,7 +95,7 @@ export const DailyProduction: React.FC = () => {
   const handlePartyChange = (partyId: string) => {
     const party = db.parties.find((p) => p.id === partyId);
     const partyBooks = db.books.filter((b) => b.partyIds?.includes(partyId));
-    const firstBook = partyBooks[0] || db.books[0];
+    const firstBook = partyBooks[0];
     setForm((prev) => {
       const isCoverMode = prev.itemType === 'cover';
       const nextForma = isCoverMode ? 1 : (firstBook?.forma ?? prev.forma);
@@ -258,19 +258,16 @@ export const DailyProduction: React.FC = () => {
       });
     } else {
       setEditingProd(null);
-      const defaultParty = db.parties[0];
-      const partyBooks = defaultParty ? db.books.filter((b) => b.partyIds?.includes(defaultParty.id)) : [];
-      const defaultBook = partyBooks[0] || db.books[0];
-      setPartySearch(defaultParty?.name || '');
-      setBookSearch(defaultBook?.name || '');
+      setPartySearch('');
+      setBookSearch('');
       setForm({
         date: today,
-        partyId: defaultParty?.id || '',
-        bookId: defaultBook?.id || '',
+        partyId: '',
+        bookId: '',
         itemType: 'book',
         operatorName: '',
-        forma: defaultBook?.forma || 1,
-        plates: defaultBook?.plates || 4,
+        forma: 1,
+        plates: 4,
         chhapa: 1000,
         copies: 1000,
         sheets: 500,
@@ -1028,6 +1025,7 @@ export const DailyProduction: React.FC = () => {
                       ref={partyInputRef}
                       type="text"
                       required
+                      autoComplete="off"
                       value={partySearch}
                       onChange={(e) => {
                         setPartySearch(e.target.value);
@@ -1041,7 +1039,7 @@ export const DailyProduction: React.FC = () => {
                   </div>
 
                   {/* Party Dropdown */}
-                  {isPartyDropdownOpen && (
+                  {isPartyDropdownOpen && partySearch.trim().length > 0 && (
                     <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-52 overflow-y-auto">
                       {db.parties
                         .filter(
@@ -1093,6 +1091,7 @@ export const DailyProduction: React.FC = () => {
                     <input
                       type="text"
                       required
+                      autoComplete="off"
                       value={bookSearch}
                       onChange={(e) => {
                         setBookSearch(e.target.value);
@@ -1106,7 +1105,7 @@ export const DailyProduction: React.FC = () => {
                   </div>
 
                   {/* Book Dropdown */}
-                  {isBookDropdownOpen && (
+                  {isBookDropdownOpen && bookSearch.trim().length > 0 && (
                     <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-52 overflow-y-auto">
                       {db.books
                         .filter(
@@ -1559,21 +1558,12 @@ export const DailyProduction: React.FC = () => {
                 </div>
                 <input
                   type="text"
-                  list="machine-operators-list"
+                  autoComplete="off"
                   value={form.operatorName}
                   onChange={(e) => setForm({ ...form, operatorName: e.target.value })}
                   placeholder="অপারেটরের নাম লিখুন বা নিচে থেকে বাছুন..."
                   className="w-full border rounded-lg p-2 text-xs font-semibold bg-white text-slate-900 border-slate-300 focus:ring-1 focus:ring-emerald-500"
                 />
-                <datalist id="machine-operators-list">
-                  {db.employees
-                    .filter((e) => e.isActive)
-                    .map((emp) => (
-                      <option key={emp.id} value={emp.name}>
-                        {emp.designation}
-                      </option>
-                    ))}
-                </datalist>
                 <div className="flex flex-wrap gap-1 mt-1.5">
                   {db.employees
                     .filter((e) => e.isActive)

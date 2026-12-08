@@ -1006,6 +1006,7 @@ export const OrderSlipManager: React.FC = () => {
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
                     <input
                       type="text"
+                      autoComplete="off"
                       value={partySearch}
                       onChange={(e) => {
                         setPartySearch(e.target.value);
@@ -1023,7 +1024,7 @@ export const OrderSlipManager: React.FC = () => {
                     )}
                   </div>
 
-                  {isPartyDropdownOpen && (
+                  {isPartyDropdownOpen && partySearch.trim().length > 0 && (
                     <div className="absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-56 overflow-y-auto">
                       {db.parties
                         .filter(
@@ -1145,21 +1146,12 @@ export const OrderSlipManager: React.FC = () => {
                   </label>
                   <input
                     type="text"
-                    list="order-slip-operators"
+                    autoComplete="off"
                     value={machineManName}
                     onChange={(e) => setMachineManName(e.target.value)}
                     placeholder="মেশিনম্যানের নাম লিখুন বা নিচে থেকে বাছুন..."
                     className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white text-slate-900"
                   />
-                  <datalist id="order-slip-operators">
-                    {db.employees
-                      .filter((e) => e.isActive)
-                      .map((emp) => (
-                        <option key={emp.id} value={emp.name}>
-                          {emp.designation}
-                        </option>
-                      ))}
-                  </datalist>
                   <div className="flex flex-wrap gap-1 mt-1.5">
                     {db.employees
                       .filter((e) => e.isActive)
@@ -1322,6 +1314,7 @@ export const OrderSlipManager: React.FC = () => {
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
                     <input
                       type="text"
+                      autoComplete="off"
                       value={bookSearch}
                       onChange={(e) => {
                         setBookSearch(e.target.value);
@@ -1334,7 +1327,7 @@ export const OrderSlipManager: React.FC = () => {
                     />
                   </div>
 
-                  {isBookDropdownOpen && (
+                  {isBookDropdownOpen && bookSearch.trim().length > 0 && (
                     <div className="absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-60 overflow-y-auto">
                       {orderedBooks.map((b) => {
                         const isPartyBook = selectedPartyId && b.partyIds?.includes(selectedPartyId);

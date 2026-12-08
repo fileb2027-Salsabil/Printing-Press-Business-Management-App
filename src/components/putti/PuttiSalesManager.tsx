@@ -25,12 +25,13 @@ import {
   CheckCircle2,
   X,
   History,
+  Edit2,
 } from 'lucide-react';
 
 const STORAGE_KEY_PUTTI_ADVANCES = 'makkah_putti_buyer_advances';
 
 export const PuttiSalesManager: React.FC = () => {
-  const { db, addPuttiSale, deletePuttiSale, isReadOnly } = useDatabase();
+  const { db, addPuttiSale, updatePuttiSale, deletePuttiSale, isReadOnly } = useDatabase();
   const lang = db.settings.language;
   const t = translations[lang];
 
@@ -38,6 +39,9 @@ export const PuttiSalesManager: React.FC = () => {
   const [search, setSearch] = useState('');
   const [dateFilter, setDateFilter] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingSale, setEditingSale] = useState<PuttiSaleRecord | null>(null);
+  const [isBuyerDropdownOpen, setIsBuyerDropdownOpen] = useState(false);
+  const [isAdvBuyerDropdownOpen, setIsAdvBuyerDropdownOpen] = useState(false);
   const [selectedPuttiSlip, setSelectedPuttiSlip] = useState<PuttiSaleRecord | null>(null);
   const [saleSuccessMessage, setSaleSuccessMessage] = useState('');
   const [advanceSuccessMessage, setAdvanceSuccessMessage] = useState('');
@@ -103,7 +107,7 @@ export const PuttiSalesManager: React.FC = () => {
   const grossSale = Math.round(form.quantityKg * form.ratePerKg);
 
   // Calculate available advance for a specific buyer
-  const getBuyerAdvanceBalance = (buyerName: string): number => {
+  const getBuyerAdvanceBalance = (buyerName: string, excludeSaleId?: string): number => {
     if (!buyerName.trim()) return 0;
     const normalized = buyerName.trim().toLowerCase();
 
@@ -114,13 +118,13 @@ export const PuttiSalesManager: React.FC = () => {
 
     // Total advance deducted in earlier sales to this buyer
     const totalDeductedInSales = db.puttiSales
-      .filter((s) => s.buyerName.trim().toLowerCase() === normalized)
+      .filter((s) => s.id !== excludeSaleId && s.buyerName.trim().toLowerCase() === normalized)
       .reduce((s, r) => s + (r.advanceReceived || 0), 0);
 
     return Math.max(0, totalAdvancesTaken - totalDeductedInSales);
   };
 
-  const buyerAvailableAdvance = getBuyerAdvanceBalance(form.buyerName);
+  const buyerAvailableAdvance = getBuyerAdvanceBalance(form.buyerName, editingSale?.id);
 
   // Auto-calculated advance deduction and cash/due
   const calculatedAdvanceDeduction = form.deductAdvance
@@ -148,23 +152,45 @@ export const PuttiSalesManager: React.FC = () => {
     ])
   ).filter(Boolean);
 
-  const handleOpenModal = () => {
+  const handleOpenModal = (sale?: PuttiSaleRecord) => {
     if (isReadOnly) return;
     setSaleSuccessMessage('');
-    const firstBuyer = existingBuyers[0] || '';
-    setForm({
-      date: today,
-      category: 'সাদা',
-      quantityKg: 100,
-      ratePerKg: 40,
-      buyerName: firstBuyer,
-      sellerName: db.settings.manager?.name || 'ম্যানেজার',
-      deductAdvance: true,
-      customAdvanceToDeduct: 0,
-      paymentMethodChoice: 'cash',
-      cashAmount: 0,
-      notes: '',
-    });
+    setIsBuyerDropdownOpen(false);
+    if (sale) {
+      setEditingSale(sale);
+      const hasCash = (sale.cashReceived || 0) > 0;
+      const hasDue = (sale.outstandingDue || 0) > 0;
+      const paymentChoice: 'cash' | 'due' | 'partial' =
+        hasCash && !hasDue ? 'cash' : !hasCash && hasDue ? 'due' : hasCash && hasDue ? 'partial' : 'cash';
+      setForm({
+        date: sale.date,
+        category: sale.category,
+        quantityKg: sale.quantityKg,
+        ratePerKg: sale.ratePerKg,
+        buyerName: sale.buyerName || '',
+        sellerName: sale.sellerName || db.settings.manager?.name || 'ম্যানেজার',
+        deductAdvance: (sale.advanceReceived || 0) > 0,
+        customAdvanceToDeduct: 0,
+        paymentMethodChoice: paymentChoice,
+        cashAmount: sale.cashReceived || 0,
+        notes: sale.notes || '',
+      });
+    } else {
+      setEditingSale(null);
+      setForm({
+        date: today,
+        category: 'সাদা',
+        quantityKg: 100,
+        ratePerKg: 40,
+        buyerName: '',
+        sellerName: db.settings.manager?.name || 'ম্যানেজার',
+        deductAdvance: true,
+        customAdvanceToDeduct: 0,
+        paymentMethodChoice: 'cash',
+        cashAmount: 0,
+        notes: '',
+      });
+    }
     setIsModalOpen(true);
   };
 
@@ -200,7 +226,7 @@ export const PuttiSalesManager: React.FC = () => {
       settlementMode = 'cash';
     }
 
-    addPuttiSale({
+    const payload = {
       date: form.date,
       category: form.category,
       quantityKg: form.quantityKg,
@@ -214,16 +240,23 @@ export const PuttiSalesManager: React.FC = () => {
       paymentMethod: finalPaymentMethod,
       settlementMode,
       notes: form.notes,
-    });
+    };
 
-    setSaleSuccessMessage(`পট্টি বিক্রি সফলভাবে সংরক্ষিত হয়েছে (${form.quantityKg} কেজি)! নতুন এন্ট্রি করতে পারেন।`);
-    setForm((prev) => ({
-      ...prev,
-      quantityKg: 100,
-      notes: '',
-      customAdvanceToDeduct: 0,
-      cashAmount: 0,
-    }));
+    if (editingSale) {
+      updatePuttiSale(editingSale.id, payload);
+      setIsModalOpen(false);
+      setEditingSale(null);
+    } else {
+      addPuttiSale(payload);
+      setSaleSuccessMessage(`পট্টি বিক্রি সফলভাবে সংরক্ষিত হয়েছে (${form.quantityKg} কেজি)! নতুন এন্ট্রি করতে পারেন।`);
+      setForm((prev) => ({
+        ...prev,
+        quantityKg: 100,
+        notes: '',
+        customAdvanceToDeduct: 0,
+        cashAmount: 0,
+      }));
+    }
   };
 
   const handleSaveAdvance = (e: React.FormEvent) => {
@@ -427,7 +460,7 @@ export const PuttiSalesManager: React.FC = () => {
           </button>
           {!isReadOnly && (
             <button
-              onClick={handleOpenModal}
+              onClick={() => handleOpenModal()}
               className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold flex items-center space-x-2 shadow-xs transition"
             >
               <Plus className="w-4 h-4" />
@@ -638,13 +671,22 @@ export const PuttiSalesManager: React.FC = () => {
                             <Printer className="w-3.5 h-3.5" />
                           </button>
                           {!isReadOnly && (
-                            <button
-                              onClick={() => setSaleToDelete(s)}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
-                              title="মুছুন"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            <>
+                              <button
+                                onClick={() => handleOpenModal(s)}
+                                className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded"
+                                title="এডিট / সংশোধন করুন"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => setSaleToDelete(s)}
+                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
+                                title="মুছুন"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </>
                           )}
                         </div>
                       </td>
@@ -704,24 +746,50 @@ export const PuttiSalesManager: React.FC = () => {
             )}
 
             <form onSubmit={handleSaveAdvance} className="space-y-4">
-              <div>
+              <div className="relative">
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   পট্টি ওয়ালা / ক্রেতার নাম *
                 </label>
                 <input
                   type="text"
                   required
-                  list="putti-buyers-list"
+                  autoComplete="off"
                   placeholder="যেমন: আলমগীর পট্টি ওয়ালা"
                   value={advanceForm.buyerName}
-                  onChange={(e) => setAdvanceForm({ ...advanceForm, buyerName: e.target.value })}
+                  onChange={(e) => {
+                    setAdvanceForm({ ...advanceForm, buyerName: e.target.value });
+                    setIsAdvBuyerDropdownOpen(true);
+                  }}
+                  onFocus={() => setIsAdvBuyerDropdownOpen(true)}
+                  onBlur={() => setTimeout(() => setIsAdvBuyerDropdownOpen(false), 160)}
                   className="w-full border rounded-lg p-2.5 text-xs font-bold text-slate-900"
                 />
-                <datalist id="putti-buyers-list">
-                  {existingBuyers.map((b) => (
-                    <option key={b} value={b} />
-                  ))}
-                </datalist>
+                {isAdvBuyerDropdownOpen &&
+                  advanceForm.buyerName.trim().length > 0 &&
+                  existingBuyers.filter((b) =>
+                    b.toLowerCase().includes(advanceForm.buyerName.trim().toLowerCase())
+                  ).length > 0 && (
+                    <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-40 overflow-y-auto">
+                      {existingBuyers
+                        .filter((b) =>
+                          b.toLowerCase().includes(advanceForm.buyerName.trim().toLowerCase())
+                        )
+                        .map((b) => (
+                          <button
+                            type="button"
+                            key={b}
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              setAdvanceForm({ ...advanceForm, buyerName: b });
+                              setIsAdvBuyerDropdownOpen(false);
+                            }}
+                            className="w-full text-left px-3 py-2 hover:bg-indigo-50 border-b border-slate-100 text-xs font-bold text-slate-800"
+                          >
+                            {b}
+                          </button>
+                        ))}
+                    </div>
+                  )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -885,7 +953,7 @@ export const PuttiSalesManager: React.FC = () => {
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto">
             <h3 className="text-base font-bold text-slate-900 mb-3">
-              নতুন পট্টি বিক্রি এন্ট্রি
+              {editingSale ? 'পট্টি বিক্রির তথ্য সংশোধন (Edit)' : 'নতুন পট্টি বিক্রি এন্ট্রি'}
             </h3>
             {saleSuccessMessage && (
               <div className="mb-4 p-3 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2 animate-in fade-in duration-200">
@@ -944,24 +1012,50 @@ export const PuttiSalesManager: React.FC = () => {
               </div>
 
               {/* Buyer selection */}
-              <div>
+              <div className="relative">
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   ক্রেতার নাম (পট্টি ওয়ালা) *
                 </label>
                 <input
                   type="text"
                   required
-                  list="putti-sale-buyers"
+                  autoComplete="off"
                   value={form.buyerName}
-                  onChange={(e) => setForm({ ...form, buyerName: e.target.value })}
-                  placeholder="ক্রেতার নাম লিখুন বা বাছুন..."
+                  onChange={(e) => {
+                    setForm({ ...form, buyerName: e.target.value });
+                    setIsBuyerDropdownOpen(true);
+                  }}
+                  onFocus={() => setIsBuyerDropdownOpen(true)}
+                  onBlur={() => setTimeout(() => setIsBuyerDropdownOpen(false), 160)}
+                  placeholder="ক্রেতার নাম লিখুন বা সার্চ করুন..."
                   className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900"
                 />
-                <datalist id="putti-sale-buyers">
-                  {existingBuyers.map((b) => (
-                    <option key={b} value={b} />
-                  ))}
-                </datalist>
+                {isBuyerDropdownOpen &&
+                  form.buyerName.trim().length > 0 &&
+                  existingBuyers.filter((b) =>
+                    b.toLowerCase().includes(form.buyerName.trim().toLowerCase())
+                  ).length > 0 && (
+                    <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-40 overflow-y-auto">
+                      {existingBuyers
+                        .filter((b) =>
+                          b.toLowerCase().includes(form.buyerName.trim().toLowerCase())
+                        )
+                        .map((b) => (
+                          <button
+                            type="button"
+                            key={b}
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              setForm({ ...form, buyerName: b });
+                              setIsBuyerDropdownOpen(false);
+                            }}
+                            className="w-full text-left px-3 py-2 hover:bg-emerald-50 border-b border-slate-100 text-xs font-bold text-slate-800"
+                          >
+                            {b}
+                          </button>
+                        ))}
+                    </div>
+                  )}
               </div>
 
               {/* Total Gross Display */}
@@ -1126,17 +1220,18 @@ export const PuttiSalesManager: React.FC = () => {
                   type="button"
                   onClick={() => {
                     setIsModalOpen(false);
+                    setEditingSale(null);
                     setSaleSuccessMessage('');
                   }}
                   className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
                 >
-                  সম্পন্ন / বন্ধ করুন
+                  {editingSale ? 'বাতিল' : 'সম্পন্ন / বন্ধ করুন'}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-xs"
                 >
-                  বিক্রি সংরক্ষণ (নতুন এন্ট্রি চালু থাকবে)
+                  {editingSale ? 'পরিবর্তন সংরক্ষণ করুন' : 'বিক্রি সংরক্ষণ (নতুন এন্ট্রি চালু থাকবে)'}
                 </button>
               </div>
             </form>

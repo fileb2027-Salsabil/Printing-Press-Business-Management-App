@@ -52,6 +52,8 @@ export interface CompanySettings {
   preparedBySignatureUrl?: string; // প্রস্তুতকারীর স্বাক্ষর ছবি (ঐচ্ছিক)
   managerSignatureUrl?: string; // ম্যানেজারের স্বাক্ষর ছবি (ঐচ্ছিক)
   ownerSignatureUrl?: string; // মালিক / স্বত্বাধিকারীর স্বাক্ষর ছবি (ঐচ্ছিক)
+  customExpenseCategories?: string[]; // কাস্টম ব্যয়ের খাতসমূহ
+  customIncomeCategories?: string[]; // কাস্টম আয়ের খাতসমূহ
 }
 
 export interface Party {
@@ -218,6 +220,7 @@ export interface Collection {
   invoiceId?: string;
   invoiceNo?: string;
   notes?: string;
+  syncedToIncome?: boolean;
   createdAt: string;
   updatedAt: string;
 }

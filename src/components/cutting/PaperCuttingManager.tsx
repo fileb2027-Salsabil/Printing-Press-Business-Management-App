@@ -98,7 +98,7 @@ export const PaperCuttingManager: React.FC = () => {
     setRecordSuccessMessage('');
     setRecordForm({
       date: today,
-      partyId: db.parties[0]?.id || '',
+      partyId: '',
       reams: 50,
       ratePerReam: initialRate,
       cuttingWorkerId: firstWorker?.id || '',

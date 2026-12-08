@@ -927,6 +927,7 @@ export const InkOrderSlipManager: React.FC = () => {
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
                     <input
                       type="text"
+                      autoComplete="off"
                       value={supplierSearch}
                       onChange={(e) => {
                         setSupplierSearch(e.target.value);
@@ -944,7 +945,7 @@ export const InkOrderSlipManager: React.FC = () => {
                     )}
                   </div>
 
-                  {isSupplierDropdownOpen && (
+                  {isSupplierDropdownOpen && supplierSearch.trim().length > 0 && (
                     <div className="absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-52 overflow-y-auto">
                       {(db.inkSuppliers || [])
                         .filter(
@@ -1115,6 +1116,7 @@ export const InkOrderSlipManager: React.FC = () => {
                   </label>
                   <input
                     type="text"
+                    autoComplete="off"
                     value={itemName}
                     onChange={(e) => {
                       setItemName(e.target.value);
@@ -1125,7 +1127,7 @@ export const InkOrderSlipManager: React.FC = () => {
                     placeholder="যেমন: টয়ো ব্ল্যাক কালি, রোলার ওয়াশ, গাম..."
                     className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white text-slate-900"
                   />
-                  {isItemDropdownOpen && filteredKnownItems.length > 0 && (
+                  {isItemDropdownOpen && itemName.trim().length > 0 && filteredKnownItems.length > 0 && (
                     <div className="absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-48 overflow-y-auto">
                       {filteredKnownItems.map((nameOpt) => (
                         <button

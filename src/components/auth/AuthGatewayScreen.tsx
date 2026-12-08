@@ -32,16 +32,11 @@ export const AuthGatewayScreen: React.FC = () => {
 
   const [portalType, setPortalType] = useState<'press' | 'party'>('press');
   const [mode, setMode] = useState<'login' | 'signup'>('login');
-  const [signupType, setSignupType] = useState<'business' | 'staff'>('business');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [businessName, setBusinessName] = useState('');
-  const [businessPhone, setBusinessPhone] = useState('');
-  const [businessAddress, setBusinessAddress] = useState('');
-  const [shopPassword, setShopPassword] = useState('');
-  const [showShopPassword, setShowShopPassword] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   // Party Portal form states
@@ -64,25 +59,14 @@ export const AuthGatewayScreen: React.FC = () => {
     if (googleLoading) return;
     setError('');
     setSuccessMsg('');
-
-    if (mode === 'signup' && signupType === 'business' && !businessName.trim()) {
-      setError(
-        'গুগল দিয়ে নতুন প্রেস নিবন্ধন করতে নিচের "প্রেস / ব্যবসা প্রতিষ্ঠানের নাম" ঘরটি পূরণ করুন, তারপর গুগল বাটনে ক্লিক করুন (আগে থেকেই অ্যাকাউন্ট থাকলে "লগইন" ট্যাবে ক্লিক করুন)।'
-      );
-      return;
-    }
-
     setGoogleLoading(true);
     try {
       const res = await loginWithGoogle(
-        mode === 'signup' && signupType === 'business'
+        businessName.trim()
           ? {
               registerNewBusiness: true,
               businessName: businessName.trim(),
-              phone: businessPhone.trim(),
-              address: businessAddress.trim(),
               planType: 'trial',
-              shopPassword: shopPassword.trim(),
             }
           : undefined
       );
@@ -181,14 +165,6 @@ export const AuthGatewayScreen: React.FC = () => {
         setError('অনুগ্রহ করে আপনার পুরো নাম লিখুন');
         return;
       }
-      if (signupType === 'business' && !businessName.trim()) {
-        setError('অনুগ্রহ করে আপনার প্রেস / ব্যবসা প্রতিষ্ঠানের নাম লিখুন');
-        return;
-      }
-      if (signupType === 'business' && shopPassword.trim().length < 4) {
-        setError('দোকানের হিসাব সুরক্ষিত রাখতে কমপক্ষে ৪ অক্ষরের দোকানের পাসওয়ার্ড দিন');
-        return;
-      }
 
       setLoading(true);
       try {
@@ -196,22 +172,15 @@ export const AuthGatewayScreen: React.FC = () => {
           identifier,
           password,
           displayName,
-          signupType === 'business'
-            ? {
-                registerNewBusiness: true,
-                businessName: businessName.trim(),
-                phone: businessPhone.trim(),
-                address: businessAddress.trim(),
-                planType: 'trial',
-                shopPassword: shopPassword.trim(),
-              }
-            : undefined
+          {
+            registerNewBusiness: true,
+            businessName: businessName.trim() || displayName.trim(),
+            planType: 'trial',
+          }
         );
         if (res.success) {
           setSuccessMsg(
-            signupType === 'business'
-              ? `অ্যাকাউন্ট ও "${businessName.trim()}" নিবন্ধন সফল হয়েছে! ${defaultTrialDays} দিনের ফ্রি ট্রায়াল চালু হয়েছে।`
-              : 'অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে! অ্যাডমিন অনুমোদনের পর নির্ধারিত মডিউলসমূহ উন্মুক্ত হবে।'
+            `অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে! আপনার ${defaultTrialDays} দিনের ফ্রি ট্রায়াল চালু হয়েছে।`
           );
         } else {
           setError(res.error || 'রেজিস্ট্রেশন ব্যর্থ হয়েছে');
@@ -296,7 +265,7 @@ export const AuthGatewayScreen: React.FC = () => {
             <div className="space-y-0.5 leading-relaxed">
               <span className="font-bold block">সুরক্ষিত অ্যাকাউন্ট গেট:</span>
               <span>
-                একই প্ল্যাটফর্মে প্রতিটি প্রেস প্রতিষ্ঠানের সম্পূর্ণ আলাদা ডাটাবেজ। লগইন করুন অথবা নতুন ব্যবসা প্রতিষ্ঠান নিবন্ধন করুন।
+                সহজ লগইন বা নতুন অ্যাকাউন্ট খুললেই সাথে সাথে {defaultTrialDays} দিনের ফ্রি ট্রায়াল চালু হবে। অ্যাডমিন প্রদত্ত স্টাফ আইডি থাকলে সরাসরি নির্ধারিত মডিউলে প্রবেশ করবেন।
               </span>
             </div>
           </div>
@@ -549,105 +518,6 @@ export const AuthGatewayScreen: React.FC = () => {
           <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
           {mode === 'signup' && (
             <>
-              {/* Signup Mode: New Press Business vs Staff Account */}
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSignupType('business')}
-                  className={`p-2.5 rounded-xl border text-left transition ${
-                    signupType === 'business'
-                      ? 'bg-emerald-50 border-emerald-400 text-emerald-900'
-                      : 'bg-slate-50 border-slate-200 text-slate-600'
-                  }`}
-                >
-                  <div className="font-bold flex items-center gap-1 text-[11px]">
-                    <Building2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>নতুন প্রেস নিবন্ধন</span>
-                  </div>
-                  <p className="text-[10px] opacity-80 mt-0.5">{defaultTrialDays} দিন ফ্রি ট্রায়াল</p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSignupType('staff')}
-                  className={`p-2.5 rounded-xl border text-left transition ${
-                    signupType === 'staff'
-                      ? 'bg-indigo-50 border-indigo-400 text-indigo-900'
-                      : 'bg-slate-50 border-slate-200 text-slate-600'
-                  }`}
-                >
-                  <div className="font-bold flex items-center gap-1 text-[11px]">
-                    <User className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                    <span>স্টাফ / অপারেটর</span>
-                  </div>
-                  <p className="text-[10px] opacity-80 mt-0.5">বিদ্যমান প্রেসে যোগ দিন</p>
-                </button>
-              </div>
-
-              {signupType === 'business' && (
-                <div className="bg-emerald-50/60 border border-emerald-200 rounded-xl p-3 space-y-2.5">
-                  <div>
-                    <label className="block text-emerald-950 font-bold mb-1">প্রেস / ব্যবসা প্রতিষ্ঠানের নাম *</label>
-                    <div className="relative">
-                      <Building2 className="w-4 h-4 absolute left-3 top-2.5 text-emerald-600" />
-                      <input
-                        type="text"
-                        placeholder="যেমন: আল-বারাকা অফসেট প্রেস"
-                        value={businessName}
-                        onChange={(e) => setBusinessName(e.target.value)}
-                        required={signupType === 'business'}
-                        className="w-full pl-9 pr-3 py-2 bg-white border border-emerald-300 rounded-xl focus:outline-emerald-600 font-medium"
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="relative">
-                      <Phone className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-                      <input
-                        type="text"
-                        placeholder="মোবাইল নম্বর"
-                        value={businessPhone}
-                        onChange={(e) => setBusinessPhone(e.target.value)}
-                        className="w-full pl-8 pr-2 py-2 bg-white border border-slate-300 rounded-xl focus:outline-emerald-600 text-[11px]"
-                      />
-                    </div>
-                    <div className="relative">
-                      <MapPin className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-                      <input
-                        type="text"
-                        placeholder="ঠিকানা"
-                        value={businessAddress}
-                        onChange={(e) => setBusinessAddress(e.target.value)}
-                        className="w-full pl-8 pr-2 py-2 bg-white border border-slate-300 rounded-xl focus:outline-emerald-600 text-[11px]"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-emerald-950 font-bold mb-1">
-                      দোকানের নিরাপত্তা পাসওয়ার্ড * <span className="font-normal text-slate-600">(কমপক্ষে ৪ অক্ষর)</span>
-                    </label>
-                    <div className="relative">
-                      <Lock className="w-3.5 h-3.5 absolute left-3 top-2.5 text-emerald-600" />
-                      <input
-                        type={showShopPassword ? 'text' : 'password'}
-                        placeholder="অন্য দোকান থেকে আপনার হিসাব আলাদা রাখতে পাসওয়ার্ড দিন"
-                        value={shopPassword}
-                        onChange={(e) => setShopPassword(e.target.value)}
-                        required={signupType === 'business'}
-                        minLength={4}
-                        className="w-full pl-8 pr-12 py-2 bg-white border border-emerald-300 rounded-xl focus:outline-emerald-600 text-[11px] font-medium"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowShopPassword(!showShopPassword)}
-                        className="absolute right-3 top-2 text-slate-400 hover:text-slate-600 text-[10px] font-bold"
-                      >
-                        {showShopPassword ? 'লুকান' : 'দেখুন'}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
               <div>
                 <label className="block text-slate-700 font-bold mb-1">আপনার সম্পূর্ণ নাম *</label>
                 <div className="relative">
@@ -658,6 +528,19 @@ export const AuthGatewayScreen: React.FC = () => {
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     required
+                    className="w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-xl focus:outline-emerald-500 font-medium"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">প্রেসের নাম (ঐচ্ছিক)</label>
+                <div className="relative">
+                  <Building2 className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="যেমন: আল-বারাকা অফসেট প্রেস (খালি রাখলে আপনার নামেই চালু হবে)"
+                    value={businessName}
+                    onChange={(e) => setBusinessName(e.target.value)}
                     className="w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-xl focus:outline-emerald-500 font-medium"
                   />
                 </div>
@@ -738,9 +621,7 @@ export const AuthGatewayScreen: React.FC = () => {
                 ? 'প্রসেসিং হচ্ছে...'
                 : mode === 'login'
                 ? 'লগইন করুন'
-                : signupType === 'business'
-                ? 'প্রতিষ্ঠান নিবন্ধন ও অ্যাকাউন্ট খুলুন'
-                : 'অ্যাকাউন্ট খুলুন'}
+                : `ফ্রি ট্রায়াল অ্যাকাউন্ট খুলুন (${defaultTrialDays} দিন)`}
             </span>
           </button>
         </form>
@@ -762,7 +643,7 @@ export const AuthGatewayScreen: React.FC = () => {
       {/* Security & Attribution Note */}
       <div className="mt-5 text-center max-w-md space-y-1">
         <p className="text-xs text-slate-400">
-          🔒 সুরক্ষিত প্রেস ডেটাবেজ। নতুন ব্যবসা নিবন্ধন বা স্টাফ এক্সেস মেইন অ্যাডমিন অনুমোদনের পর সম্পূর্ণ সচল হয়।
+          🔒 সুরক্ষিত প্রেস ডেটাবেজ। নতুন অ্যাকাউন্টে {defaultTrialDays} দিনের ফ্রি ট্রায়াল সাথে সাথে চালু হয়।
         </p>
         <p className="text-[11px] text-emerald-400/90 font-semibold">
           Press Management — প্রেস ম্যানেজমেন্ট • Designed by MD. Salsabil

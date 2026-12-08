@@ -1169,15 +1169,6 @@ export const PayrollManager: React.FC = () => {
                                 return (
                                   <div>
                                     <span>- {formatCurrency(pr.advanceDeduction, lang)}</span>
-                                    {rowAdv.items.length > 0 && (
-                                      <div className="mt-0.5 space-y-0.5">
-                                        {rowAdv.items.map((it) => (
-                                          <span key={it.id} className="block text-[9px] text-purple-600 font-normal">
-                                            {formatDate(it.date, lang)}: {formatCurrency(it.openAmount, lang)}
-                                          </span>
-                                        ))}
-                                      </div>
-                                    )}
                                     {(pr.carryForwardAdvanceApplied || 0) > 0 && (
                                       <span className="block text-[10px] text-purple-700 bg-purple-50 px-1 rounded font-semibold mt-0.5">
                                         আগের বাড়তি কাটা: {formatCurrency(pr.carryForwardAdvanceApplied || 0, lang)}
@@ -1198,11 +1189,6 @@ export const PayrollManager: React.FC = () => {
                                 return (
                                   <div>
                                     <span className="text-slate-400 font-normal">০</span>
-                                    {rowAdv.items.map((it) => (
-                                      <span key={it.id} className="block text-[9px] text-purple-600 font-normal">
-                                        {formatDate(it.date, lang)}: {formatCurrency(it.openAmount, lang)}
-                                      </span>
-                                    ))}
                                     <span
                                       className="block text-[10px] text-purple-700 bg-purple-50 px-1 rounded font-normal mt-0.5"
                                       title="অগ্রিম কর্তন স্থগিত রাখা হয়েছে"
@@ -1289,54 +1275,6 @@ export const PayrollManager: React.FC = () => {
                   )}
                 </table>
               </div>
-
-              {(() => {
-                const sheetAdvItems = monthPayrolls.flatMap((pr) => getPayrollAdvanceBreakdown(pr).items);
-                if (sheetAdvItems.length === 0) return null;
-                const sheetAdvTotal = sheetAdvItems.reduce((sum, item) => sum + item.openAmount, 0);
-                return (
-                  <div className="print-only p-4 border-t border-slate-200 bg-purple-50/30">
-                    <h4 className="text-xs font-bold text-purple-950 mb-2">
-                      অগ্রিম গ্রহণকারীদের তারিখভিত্তিক তালিকা ({getMonthNameBengali(monthString)})
-                    </h4>
-                    <table className="w-full text-[11px] text-left border border-purple-200">
-                      <thead className="bg-purple-100/70 text-purple-950 font-bold border-b border-purple-200">
-                        <tr>
-                          <th className="p-2 border-r border-purple-200 w-10 text-center">নং</th>
-                          <th className="p-2 border-r border-purple-200">কর্মচারীর নাম</th>
-                          <th className="p-2 border-r border-purple-200">তারিখ</th>
-                          <th className="p-2 border-r border-purple-200">বিবরণ / মাধ্যম</th>
-                          <th className="p-2 text-right">টাকার পরিমাণ</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-purple-100 bg-white">
-                        {sheetAdvItems.map((item, idx) => (
-                          <tr key={`${item.id}_${idx}`}>
-                            <td className="p-2 border-r border-purple-100 text-center">{idx + 1}</td>
-                            <td className="p-2 border-r border-purple-100 font-bold">{item.employeeName}</td>
-                            <td className="p-2 border-r border-purple-100">{formatDate(item.date, lang)}</td>
-                            <td className="p-2 border-r border-purple-100 text-slate-600">
-                              {item.notes ||
-                                (item.originPayrollMonth
-                                  ? `${getMonthNameBengali(item.originPayrollMonth)} মাসের বাড়তি জের`
-                                  : item.paymentMethod)}
-                            </td>
-                            <td className="p-2 text-right font-bold text-purple-900">
-                              {formatCurrency(item.openAmount, lang)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                      <tfoot className="bg-purple-100/50 font-bold border-t border-purple-200 text-purple-950">
-                        <tr>
-                          <td colSpan={4} className="p-2 text-right">মোট অগ্রিম:</td>
-                          <td className="p-2 text-right font-black">{formatCurrency(sheetAdvTotal, lang)}</td>
-                        </tr>
-                      </tfoot>
-                    </table>
-                  </div>
-                );
-              })()}
 
               <div className="print-only p-4">
                 <PrintSignatures />

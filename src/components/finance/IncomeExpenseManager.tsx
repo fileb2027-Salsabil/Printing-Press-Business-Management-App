@@ -23,10 +23,11 @@ import {
   ArrowLeft,
   AlertCircle,
   CheckCircle2,
+  X,
 } from 'lucide-react';
 
 export const IncomeExpenseManager: React.FC = () => {
-  const { db, addTransaction, deleteTransaction, isReadOnly } = useDatabase();
+  const { db, addTransaction, deleteTransaction, updateSettings, isReadOnly } = useDatabase();
   const lang = db.settings.language;
   const t = translations[lang];
 
@@ -38,6 +39,8 @@ export const IncomeExpenseManager: React.FC = () => {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalType, setModalType] = useState<'income' | 'expense'>('expense');
+  const [categorySearch, setCategorySearch] = useState('');
+  const [isCatDropdownOpen, setIsCatDropdownOpen] = useState(false);
   const [selectedTxSlip, setSelectedTxSlip] = useState<IncomeExpenseTransaction | null>(null);
   const [txToDelete, setTxToDelete] = useState<IncomeExpenseTransaction | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
@@ -55,14 +58,15 @@ export const IncomeExpenseManager: React.FC = () => {
     description: '',
   });
 
-  const incomeCategories = [
+  const defaultIncomeCategories = [
     'প্রিন্টিং বিল থেকে আয়',
+    'কালেকশন / পার্টি থেকে আয়',
     'পট্টি বিক্রি',
     'ডিজাইন চার্জ',
     'অন্যান্য আয়',
   ];
 
-  const expenseCategories = [
+  const defaultExpenseCategories = [
     'কাগজ কাটিং খরচ',
     'কর্মচারী বেতন',
     'ওভারটাইম',
@@ -77,15 +81,63 @@ export const IncomeExpenseManager: React.FC = () => {
     'অন্যান্য ব্যয়',
   ];
 
+  const incomeCategories = Array.from(
+    new Set([
+      ...defaultIncomeCategories,
+      ...(db.settings.customIncomeCategories || []),
+      ...db.transactions.filter((tx) => tx.type === 'income').map((tx) => tx.category).filter(Boolean),
+    ])
+  );
+
+  const expenseCategories = Array.from(
+    new Set([
+      ...defaultExpenseCategories,
+      ...(db.settings.customExpenseCategories || []),
+      ...db.transactions.filter((tx) => tx.type === 'expense').map((tx) => tx.category).filter(Boolean),
+    ])
+  );
+
+  const activeCategoryList = modalType === 'income' ? incomeCategories : expenseCategories;
+  const trimmedCatSearch = categorySearch.trim();
+  const matchingCategories = trimmedCatSearch
+    ? activeCategoryList.filter((cat) =>
+        cat.toLowerCase().includes(trimmedCatSearch.toLowerCase())
+      )
+    : [];
+  const hasExactCategoryMatch = trimmedCatSearch
+    ? activeCategoryList.some((cat) => cat.toLowerCase() === trimmedCatSearch.toLowerCase())
+    : false;
+
+  const handleAddCustomCategory = (newCatRaw: string) => {
+    const cleanCat = newCatRaw.trim();
+    if (!cleanCat) return;
+    if (modalType === 'income') {
+      const existingCustom = db.settings.customIncomeCategories || [];
+      if (!incomeCategories.some((c) => c.toLowerCase() === cleanCat.toLowerCase())) {
+        updateSettings({ customIncomeCategories: [...existingCustom, cleanCat] });
+      }
+    } else {
+      const existingCustom = db.settings.customExpenseCategories || [];
+      if (!expenseCategories.some((c) => c.toLowerCase() === cleanCat.toLowerCase())) {
+        updateSettings({ customExpenseCategories: [...existingCustom, cleanCat] });
+      }
+    }
+    setForm((prev) => ({ ...prev, category: cleanCat }));
+    setCategorySearch('');
+    setIsCatDropdownOpen(false);
+  };
+
   const handleOpenModal = (type: 'income' | 'expense') => {
     if (isReadOnly) return;
     setErrorMessage('');
     setSuccessMessage('');
     setModalType(type);
+    setCategorySearch('');
+    setIsCatDropdownOpen(false);
     setForm({
       date: today,
       type,
-      category: type === 'income' ? incomeCategories[0] : expenseCategories[0],
+      category: type === 'income' ? incomeCategories[0] : defaultExpenseCategories[0],
       amount: 0,
       paymentMethod: 'cash',
       partyId: '',
@@ -564,18 +616,96 @@ export const IncomeExpenseManager: React.FC = () => {
                     className="w-full border rounded-lg p-2 text-xs"
                   />
                 </div>
-                <div>
+                <div className="relative">
                   <label className="block text-xs font-semibold text-slate-700 mb-1">খাত / ক্যাটাগরি *</label>
                   <select
                     value={form.category}
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs font-semibold text-slate-800"
+                    className="w-full border rounded-lg p-2 text-xs font-semibold text-slate-800 bg-white"
                   >
-                    {(modalType === 'income' ? incomeCategories : expenseCategories).map((cat) => (
+                    {activeCategoryList.map((cat) => (
                       <option key={cat} value={cat}>{cat}</option>
                     ))}
                   </select>
                 </div>
+              </div>
+
+              {/* Search & Add New Custom Category */}
+              <div className="relative bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
+                <label className="block text-[11px] font-bold text-slate-700">
+                  খাত সার্চ করুন বা তালিকায় না থাকলে নতুন খাত যোগ করুন
+                </label>
+                <div className="relative flex items-center gap-1.5">
+                  <div className="relative flex-1">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
+                    <input
+                      type="text"
+                      autoComplete="off"
+                      value={categorySearch}
+                      onChange={(e) => {
+                        setCategorySearch(e.target.value);
+                        setIsCatDropdownOpen(true);
+                      }}
+                      onFocus={() => setIsCatDropdownOpen(true)}
+                      placeholder="খাতের নাম লিখে খুঁজুন বা নতুন লিখুন..."
+                      className="w-full border border-slate-300 rounded-lg pl-8 pr-7 py-1.5 text-xs bg-white font-semibold text-slate-900"
+                    />
+                    {categorySearch && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCategorySearch('');
+                          setIsCatDropdownOpen(false);
+                        }}
+                        className="absolute right-2 top-2 text-slate-400 hover:text-slate-700"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  {trimmedCatSearch && !hasExactCategoryMatch && (
+                    <button
+                      type="button"
+                      onClick={() => handleAddCustomCategory(trimmedCatSearch)}
+                      className="px-2.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[11px] font-bold flex items-center space-x-1 shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>যোগ করুন</span>
+                    </button>
+                  )}
+                </div>
+
+                {isCatDropdownOpen && trimmedCatSearch.length > 0 && (
+                  <div className="border border-slate-200 bg-white rounded-lg shadow-lg max-h-40 overflow-y-auto divide-y divide-slate-100">
+                    {matchingCategories.map((cat) => (
+                      <button
+                        type="button"
+                        key={cat}
+                        onClick={() => {
+                          setForm({ ...form, category: cat });
+                          setCategorySearch('');
+                          setIsCatDropdownOpen(false);
+                        }}
+                        className="w-full text-left px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-emerald-50 flex items-center justify-between"
+                      >
+                        <span>{cat}</span>
+                        {form.category === cat && (
+                          <span className="text-[10px] text-emerald-700 font-bold">✓ নির্বাচিত</span>
+                        )}
+                      </button>
+                    ))}
+                    {!hasExactCategoryMatch && (
+                      <button
+                        type="button"
+                        onClick={() => handleAddCustomCategory(trimmedCatSearch)}
+                        className="w-full text-left px-3 py-2 text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 flex items-center space-x-1.5"
+                      >
+                        <Plus className="w-3.5 h-3.5 shrink-0" />
+                        <span>+ নতুন খাত যোগ ও নির্বাচন করুন: "{trimmedCatSearch}"</span>
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div>

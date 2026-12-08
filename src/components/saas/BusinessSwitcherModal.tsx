@@ -86,10 +86,6 @@ export const BusinessSwitcherModal: React.FC<BusinessSwitcherModalProps> = ({ is
       setError('ব্যবসা প্রতিষ্ঠানের নাম লিখুন');
       return;
     }
-    if (shopPassword.trim().length < 4) {
-      setError('দোকানের নিরাপত্তার জন্য কমপক্ষে ৪ অক্ষরের পাসওয়ার্ড দিন');
-      return;
-    }
     setSubmitting(true);
     try {
       const res = await registerNewBusiness({
@@ -105,11 +101,7 @@ export const BusinessSwitcherModal: React.FC<BusinessSwitcherModalProps> = ({ is
         setAddress('');
         setShopPassword('');
         setShowAddForm(false);
-        if (isMainAdmin) {
-          onClose();
-        } else {
-          setMsg('নতুন প্রতিষ্ঠান যুক্ত হয়েছে! মেইন এডমিনের অনুমোদনের পর এটি সক্রিয় হবে।');
-        }
+        onClose();
       } else {
         setError(res.error || 'যোগ করা সম্ভব হয়নি');
       }
@@ -284,10 +276,10 @@ export const BusinessSwitcherModal: React.FC<BusinessSwitcherModalProps> = ({ is
         ) : (
           <form onSubmit={handleCreate} className="space-y-3 text-xs">
             {!isMainAdmin && (
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 flex items-start space-x-2">
-                <ShieldCheck className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900 flex items-start space-x-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                 <span>
-                  নতুন ব্যবসা প্রতিষ্ঠান তৈরি করার পর মেইন এডমিনের অনুমোদনের মাধ্যমে আপনার {saasRegistry.platformSettings.defaultTrialDays} দিনের ফ্রি ট্রায়াল ও একাউন্ট সক্রিয় হবে।
+                  নতুন ব্যবসা প্রতিষ্ঠান তৈরি করলেই সাথে সাথে আপনার {saasRegistry.platformSettings.defaultTrialDays} দিনের ফ্রি ট্রায়াল চালু হবে।
                 </span>
               </div>
             )}
@@ -306,17 +298,15 @@ export const BusinessSwitcherModal: React.FC<BusinessSwitcherModalProps> = ({ is
 
             <div>
               <label className="block font-bold text-slate-700 mb-1">
-                দোকানের নিরাপত্তা পাসওয়ার্ড * <span className="font-normal text-slate-500">(কমপক্ষে ৪ অক্ষর)</span>
+                দোকানের নিরাপত্তা পাসওয়ার্ড <span className="font-normal text-slate-500">(ঐচ্ছিক)</span>
               </label>
               <div className="relative">
                 <Lock className="w-4 h-4 absolute left-3 top-2.5 text-emerald-600" />
                 <input
                   type={showShopPwd ? 'text' : 'password'}
-                  required
-                  minLength={4}
                   value={shopPassword}
                   onChange={(e) => setShopPassword(e.target.value)}
-                  placeholder="দোকানের হিসাব সুরক্ষিত রাখতে পাসওয়ার্ড দিন"
+                  placeholder="ইচ্ছা করলে নিরাপত্তার জন্য পাসওয়ার্ড দিতে পারেন"
                   className="w-full pl-9 pr-14 py-2 border border-emerald-300 rounded-xl font-medium bg-emerald-50/30"
                 />
                 <button

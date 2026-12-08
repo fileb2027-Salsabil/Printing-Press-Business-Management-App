@@ -493,6 +493,62 @@ function dedupeAttendanceRecords(records: AttendanceRecord[]): AttendanceRecord[
   return result;
 }
 
+const buildIncomeTxFromCollection = (
+  col: Collection,
+  now: string
+): IncomeExpenseTransaction => ({
+  id: `tx_col_${col.id}`,
+  date: col.date,
+  type: 'income',
+  category: 'কালেকশন / পার্টি থেকে আয়',
+  amount: col.amount,
+  paymentMethod: col.paymentMethod || 'cash',
+  partyId: col.partyId,
+  partyName: col.partyName,
+  referenceNo: col.receiptNo,
+  sourceType: 'collection',
+  sourceId: col.id,
+  description: col.invoiceNo
+    ? `কালেকশন (${col.partyName} • বিল: ${col.invoiceNo})${col.notes ? ` — ${col.notes}` : ''}`
+    : `কালেকশন (${col.partyName})${col.notes ? ` — ${col.notes}` : ''}`,
+  createdAt: col.createdAt || now,
+  updatedAt: now,
+});
+
+const syncCollectionIncomeBackfill = (
+  collections: Collection[],
+  transactions: IncomeExpenseTransaction[]
+): { collections: Collection[]; transactions: IncomeExpenseTransaction[] } => {
+  if (!Array.isArray(collections) || collections.length === 0) {
+    return { collections: collections || [], transactions: transactions || [] };
+  }
+  const existingTxs = Array.isArray(transactions) ? transactions : [];
+  const now = new Date().toISOString();
+  const addedTxs: IncomeExpenseTransaction[] = [];
+  let changedCols = false;
+
+  const nextCols = collections.map((c) => {
+    if (!c.syncedToIncome && (c.amount || 0) > 0) {
+      changedCols = true;
+      const alreadyHasTx = existingTxs.some(
+        (tx) =>
+          tx.id === `tx_col_${c.id}` ||
+          (tx.sourceType === 'collection' && tx.sourceId === c.id)
+      );
+      if (!alreadyHasTx) {
+        addedTxs.push(buildIncomeTxFromCollection(c, now));
+      }
+      return { ...c, syncedToIncome: true };
+    }
+    return c;
+  });
+
+  return {
+    collections: changedCols ? nextCols : collections,
+    transactions: addedTxs.length > 0 ? [...addedTxs, ...existingTxs] : existingTxs,
+  };
+};
+
 export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [db, setDb] = useState<DatabaseState>(initialEmptyState);
   const [isReady, setIsReady] = useState(false);
@@ -569,6 +625,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   dbRef.current = db;
   const saasRegistryRef = useRef<SaaSRegistryState>(saasRegistry);
   saasRegistryRef.current = saasRegistry;
+  const autoProvisionedTrialUidsRef = useRef<Set<string>>(new Set());
 
   const MAIN_SUPER_ADMIN_EMAIL = 'fileb2027@gmail.com';
 
@@ -704,9 +761,17 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             }
           }
 
+          const { collections: syncedCollections, transactions: syncedTransactions } =
+            syncCollectionIncomeBackfill(
+              loadedState.collections || [],
+              loadedState.transactions || []
+            );
+
           const finalState: DatabaseState = {
             ...initialEmptyState,
             ...loadedState,
+            collections: syncedCollections,
+            transactions: syncedTransactions,
             inkSuppliers: loadedState.inkSuppliers || [],
             inkPurchases: loadedState.inkPurchases || [],
             inkSupplierPayments: loadedState.inkSupplierPayments || [],
@@ -1015,17 +1080,25 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               if (isCancelled) return;
               if (remoteState) {
                 isRemoteCloudUpdate.current = true;
-                setDb((prev) => ({
-                  ...prev,
-                  ...remoteState,
-                  attendance: dedupeAttendanceRecords(
-                    remoteState.attendance || prev.attendance || []
-                  ),
-                  settings: {
-                    ...prev.settings,
-                    ...(remoteState.settings || {}),
-                  },
-                }));
+                setDb((prev) => {
+                  const rawCols = remoteState.collections || prev.collections || [];
+                  const rawTxs = remoteState.transactions || prev.transactions || [];
+                  const { collections: syncedCols, transactions: syncedTxs } =
+                    syncCollectionIncomeBackfill(rawCols, rawTxs);
+                  return {
+                    ...prev,
+                    ...remoteState,
+                    collections: syncedCols,
+                    transactions: syncedTxs,
+                    attendance: dedupeAttendanceRecords(
+                      remoteState.attendance || prev.attendance || []
+                    ),
+                    settings: {
+                      ...prev.settings,
+                      ...(remoteState.settings || {}),
+                    },
+                  };
+                });
                 setCloudSyncStatus(isCloudQuotaExhausted() ? 'quota_exceeded' : 'synced');
                 setLastCloudSyncTime(cloudManifest.updatedAt || new Date().toISOString());
                 hasLoadedCloudOnce.current = true;
@@ -1844,8 +1917,9 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         return p;
       });
 
-      // If invoice includes immediate paid amount, automatically record collection
+      // If invoice includes immediate paid amount, automatically record collection and income transaction
       let updatedCollections = prev.collections;
+      let updatedTransactions = prev.transactions || [];
       if (data.paidAmount > 0) {
         const autoCollection: Collection = {
           id: `col_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
@@ -1858,10 +1932,15 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           invoiceId: newInvoice.id,
           invoiceNo: data.invoiceNo,
           notes: `ইনভয়েস ${data.invoiceNo} থেকে সরাসরি প্রাপ্তি`,
+          syncedToIncome: true,
           createdAt: now,
           updatedAt: now,
         };
         updatedCollections = [autoCollection, ...prev.collections];
+        updatedTransactions = [
+          buildIncomeTxFromCollection(autoCollection, now),
+          ...updatedTransactions,
+        ];
       }
 
       return {
@@ -1869,6 +1948,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         invoices: [newInvoice, ...prev.invoices],
         productions: updatedProductions,
         collections: updatedCollections,
+        transactions: updatedTransactions,
       };
     });
 
@@ -1895,14 +1975,25 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         return p;
       });
 
-      // Remove auto collections associated with this invoice
+      // Remove auto collections associated with this invoice and their synced income transactions
+      const removedColIds = new Set(
+        prev.collections.filter((c) => c.invoiceId === id).map((c) => c.id)
+      );
       const updatedCollections = prev.collections.filter((c) => c.invoiceId !== id);
+      const updatedTransactions = (prev.transactions || []).filter(
+        (tx) =>
+          !(
+            (tx.sourceType === 'collection' && removedColIds.has(tx.sourceId || '')) ||
+            removedColIds.has(tx.id.replace(/^tx_col_/, ''))
+          )
+      );
 
       return {
         ...prev,
         invoices: prev.invoices.filter((inv) => inv.id !== id),
         productions: updatedProductions,
         collections: updatedCollections,
+        transactions: updatedTransactions,
       };
     });
     return true;
@@ -1915,13 +2006,19 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const newCollection: Collection = {
       ...data,
       id: `col_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
+      syncedToIncome: true,
       createdAt: now,
       updatedAt: now,
     };
 
+    const incomeTx = newCollection.amount > 0 ? buildIncomeTxFromCollection(newCollection, now) : null;
+
     setDb((prev) => ({
       ...prev,
       collections: [newCollection, ...prev.collections],
+      transactions: incomeTx
+        ? [incomeTx, ...(prev.transactions || [])]
+        : prev.transactions || [],
     }));
     return newCollection;
   };
@@ -1929,12 +2026,34 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const updateCollection = (id: string, updates: Partial<Collection>) => {
     if (guardReadOnly()) return;
     const now = new Date().toISOString();
-    setDb((prev) => ({
-      ...prev,
-      collections: prev.collections.map((c) =>
-        c.id === id ? { ...c, ...updates, updatedAt: now } : c
-      ),
-    }));
+    setDb((prev) => {
+      const nextCollections = prev.collections.map((c) =>
+        c.id === id ? { ...c, ...updates, syncedToIncome: true, updatedAt: now } : c
+      );
+      const updatedCol = nextCollections.find((c) => c.id === id);
+      let nextTransactions = prev.transactions || [];
+      if (updatedCol) {
+        const expectedTxId = `tx_col_${id}`;
+        const hasTx = nextTransactions.some(
+          (tx) => tx.id === expectedTxId || (tx.sourceType === 'collection' && tx.sourceId === id)
+        );
+        const rebuiltTx = buildIncomeTxFromCollection(updatedCol, now);
+        if (hasTx) {
+          nextTransactions = nextTransactions.map((tx) =>
+            tx.id === expectedTxId || (tx.sourceType === 'collection' && tx.sourceId === id)
+              ? { ...tx, ...rebuiltTx, id: tx.id, createdAt: tx.createdAt }
+              : tx
+          );
+        } else if (updatedCol.amount > 0) {
+          nextTransactions = [rebuiltTx, ...nextTransactions];
+        }
+      }
+      return {
+        ...prev,
+        collections: nextCollections,
+        transactions: nextTransactions,
+      };
+    });
   };
 
   const deleteCollection = (id: string): boolean => {
@@ -1942,6 +2061,11 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setDb((prev) => ({
       ...prev,
       collections: prev.collections.filter((c) => c.id !== id),
+      transactions: (prev.transactions || []).filter(
+        (tx) =>
+          tx.id !== `tx_col_${id}` &&
+          !(tx.sourceType === 'collection' && tx.sourceId === id)
+      ),
     }));
     return true;
   };
@@ -3060,6 +3184,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               ...tx,
               date: target.date,
               amount: target.grossSale,
+              paymentMethod: target.paymentMethod || tx.paymentMethod,
               description: `পট্টি বিক্রি: ${target.category} - ${target.quantityKg} কেজি @ ৳${target.ratePerKg} (ক্রেতা: ${target.buyerName})`,
               updatedAt: now,
             };
@@ -3740,7 +3865,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       );
 
       if (index >= 0) {
-        if (autoApprove && list[index].status !== 'approved') {
+        if (autoApprove && list[index].status !== 'approved' && list[index].status !== 'rejected') {
           const updated = [...list];
           updated[index] = {
             ...updated[index],
@@ -3771,26 +3896,30 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           };
           return { ...prev, userAccessList: updated };
         }
-        if (
-          regStaffMatch &&
-          (regStaffMatch.status !== list[index].status ||
+        if (regStaffMatch) {
+          const effectiveStatus =
+            regStaffMatch.status === 'rejected' ? 'rejected' : 'approved';
+          if (
+            effectiveStatus !== list[index].status ||
             regStaffMatch.role !== list[index].role ||
             regStaffMatch.uid !== list[index].uid ||
             !!regStaffMatch.isReadOnly !== !!list[index].isReadOnly ||
             regStaffMatch.displayName !== list[index].displayName ||
             regStaffMatch.loginUsername !== list[index].loginUsername ||
             JSON.stringify(regStaffMatch.permissions || {}) !==
-              JSON.stringify(list[index].permissions || {}))
-        ) {
-          const updated = [...list];
-          updated[index] = {
-            ...list[index],
-            ...regStaffMatch,
-            uid: currentUser.uid,
-            photoURL: currentUser.photoURL || list[index].photoURL || regStaffMatch.photoURL,
-            businessId: activeBusinessId,
-          };
-          return { ...prev, userAccessList: updated };
+              JSON.stringify(list[index].permissions || {})
+          ) {
+            const updated = [...list];
+            updated[index] = {
+              ...list[index],
+              ...regStaffMatch,
+              status: effectiveStatus,
+              uid: currentUser.uid,
+              photoURL: currentUser.photoURL || list[index].photoURL || regStaffMatch.photoURL,
+              businessId: activeBusinessId,
+            };
+            return { ...prev, userAccessList: updated };
+          }
         }
         if (!regStaffMatch && !isSuperAdminEmail) {
           entryToMirrorInRegistry = {
@@ -3804,6 +3933,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (regStaffMatch) {
         const syncedEntry: AppUserAccess = {
           ...regStaffMatch,
+          status: regStaffMatch.status === 'rejected' ? 'rejected' : 'approved',
           uid: currentUser.uid,
           photoURL: currentUser.photoURL || regStaffMatch.photoURL,
           businessId: activeBusinessId,
@@ -3819,7 +3949,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         email: currentUser.email || '',
         displayName: currentUser.displayName || currentUser.email || 'ব্যবহারকারী',
         photoURL: currentUser.photoURL || undefined,
-        status: autoApprove ? 'approved' : 'pending',
+        status: 'approved',
         role: isSuperAdminEmail ? 'super_admin' : isShopOwner || isFlagshipAdmin ? 'admin' : 'custom',
         businessId: activeBusinessId,
         permissions: {
@@ -4196,13 +4326,10 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return { success: false, error: 'প্রতিষ্ঠানের নাম লিখুন।' };
     }
     const cleanShopPass = (data.shopPassword || '').trim();
-    if (cleanShopPass.length < 4) {
-      return { success: false, error: 'দোকানের নিরাপত্তার জন্য কমপক্ষে ৪ অক্ষরের পাসওয়ার্ড দিন।' };
-    }
 
     const now = new Date();
     const nowIso = now.toISOString();
-    const planType: SubscriptionPlanType = data.planType || 'trial';
+    const planType: SubscriptionPlanType = isMainAdmin ? (data.planType || 'trial') : 'trial';
     const settings = saasRegistryRef.current.platformSettings;
     const planCfg =
       planType === 'lifetime' || planType === 'one_time'
@@ -4227,7 +4354,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       phone: (data.phone || '').trim(),
       address: (data.address || '').trim(),
       shopPassword: cleanShopPass,
-      status: isMainAdmin || planType === 'trial' ? 'approved' : 'pending',
+      status: 'approved',
       planType,
       customPrice: basePrice,
       discountType: 'amount',
@@ -5307,15 +5434,18 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     ) => {
       const email = (user.email || '').toLowerCase().trim();
-      const fetchedReg = await fetchSaaSRegistryOnce();
-      const baseReg = fetchedReg || saasRegistryRef.current;
-      const existingBusinesses = Array.isArray(baseReg.businesses) ? baseReg.businesses : [];
-
-      if (email === MAIN_SUPER_ADMIN_EMAIL.toLowerCase()) {
+      if (
+        email === MAIN_SUPER_ADMIN_EMAIL.toLowerCase() ||
+        email.endsWith('@party.makkahprinters.local')
+      ) {
         return;
       }
 
+      const fetchedReg = await fetchSaaSRegistryOnce();
+      const baseReg = fetchedReg || saasRegistryRef.current;
+      const existingBusinesses = Array.isArray(baseReg.businesses) ? baseReg.businesses : [];
       const staffList = Array.isArray(baseReg.staffAccounts) ? baseReg.staffAccounts : [];
+
       const matching = existingBusinesses.filter(
         (b) =>
           b.ownerEmail?.toLowerCase().trim() === email ||
@@ -5347,71 +5477,126 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         return;
       }
 
-      if (businessReg?.registerNewBusiness && businessReg.businessName?.trim()) {
-        const now = new Date();
-        const nowIso = now.toISOString();
-        const planType: SubscriptionPlanType = businessReg.planType || 'trial';
-        const settings = baseReg.platformSettings || saasRegistryRef.current.platformSettings;
-        const planCfg =
-          planType === 'lifetime' || planType === 'one_time'
-            ? settings.plans.one_time
-            : settings.plans[planType];
-        const durationDays = resolvePlanDurationDays(planType, planCfg?.durationDays, settings);
-        const basePrice = planCfg?.basePrice || 0;
-        const expiresAt =
-          durationDays !== null
-            ? new Date(now.getTime() + durationDays * 86400000).toISOString()
-            : null;
-        const bizId = `biz_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
-        const cleanName = businessReg.businessName.trim();
+      // Auto-provision an immediately approved Free Trial workspace for any new user (no approval wait)
+      autoProvisionedTrialUidsRef.current.add(user.uid);
+      const now = new Date();
+      const nowIso = now.toISOString();
+      const planType: SubscriptionPlanType = 'trial';
+      const settings = baseReg.platformSettings || saasRegistryRef.current.platformSettings;
+      const planCfg = settings.plans.trial;
+      const durationDays = resolvePlanDurationDays(planType, planCfg?.durationDays, settings);
+      const basePrice = planCfg?.basePrice || 0;
+      const expiresAt =
+        durationDays !== null
+          ? new Date(now.getTime() + durationDays * 86400000).toISOString()
+          : null;
+      const bizId = `biz_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+      const fallbackName =
+        businessReg?.businessName?.trim() ||
+        user.displayName?.trim() ||
+        (email ? email.split('@')[0] : 'আমার প্রেস');
+      const cleanName = fallbackName || 'আমার প্রেস';
 
-        const newBiz: RegisteredBusiness = {
-          id: bizId,
-          name: cleanName,
-          nameEn: cleanName,
-          ownerUid: user.uid,
-          ownerEmail: email,
-          ownerName: user.displayName || email,
-          phone: businessReg.phone?.trim() || '',
-          address: businessReg.address?.trim() || '',
-          shopPassword: (businessReg.shopPassword || '').trim(),
-          status: 'approved',
-          planType,
-          customPrice: basePrice,
-          discountType: 'amount',
-          discountValue: 0,
-          discountAmount: 0,
-          finalPrice: basePrice,
-          paidAmount: 0,
-          durationDays,
-          activatedAt: nowIso,
-          expiresAt,
-          memberEmails: email ? [email] : [],
-          notes: 'গুগল ১-ক্লিক সাইন আপের মাধ্যমে নতুন ব্যবসা নিবন্ধিত',
-          createdAt: nowIso,
-          updatedAt: nowIso,
-        };
+      const newBiz: RegisteredBusiness = {
+        id: bizId,
+        name: cleanName,
+        nameEn: cleanName,
+        ownerUid: user.uid,
+        ownerEmail: email,
+        ownerName: user.displayName || cleanName,
+        phone: businessReg?.phone?.trim() || '',
+        address: businessReg?.address?.trim() || '',
+        shopPassword: (businessReg?.shopPassword || '').trim(),
+        status: 'approved',
+        planType,
+        customPrice: basePrice,
+        discountType: 'amount',
+        discountValue: 0,
+        discountAmount: 0,
+        finalPrice: basePrice,
+        paidAmount: 0,
+        durationDays,
+        activatedAt: nowIso,
+        expiresAt,
+        memberEmails: email ? [email] : [],
+        notes: 'সেল্ফ-সার্ভিস ফ্রি ট্রায়াল অ্যাকাউন্ট',
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
 
-        const nextRegistry: SaaSRegistryState = {
-          ...baseReg,
-          businesses: [newBiz, ...existingBusinesses],
-          updatedAt: nowIso,
-        };
-        setSaasRegistry(nextRegistry);
-        await pushSaaSRegistryToCloud(nextRegistry, false);
-        await initializeNewBusinessDatabaseInCloud(newBiz, defaultSettings, user);
-        try {
-          sessionStorage.setItem(`press_unlocked_shops_${user.uid}`, JSON.stringify([bizId]));
-          localStorage.setItem(ACTIVE_BUSINESS_STORAGE_KEY, bizId);
-        } catch {
-          // ignore
-        }
-        setUnlockedBusinessIds([bizId]);
-        setActiveBusinessId(bizId);
+      const nextRegistry: SaaSRegistryState = {
+        ...baseReg,
+        businesses: [newBiz, ...existingBusinesses],
+        updatedAt: nowIso,
+      };
+      saasRegistryRef.current = nextRegistry;
+      setSaasRegistry(nextRegistry);
+      await pushSaaSRegistryToCloud(nextRegistry, false);
+      await initializeNewBusinessDatabaseInCloud(newBiz, defaultSettings, user);
+      try {
+        sessionStorage.setItem(`press_unlocked_shops_${user.uid}`, JSON.stringify([bizId]));
+        localStorage.setItem(ACTIVE_BUSINESS_STORAGE_KEY, bizId);
+      } catch {
+        // ignore
       }
+      setUnlockedBusinessIds([bizId]);
+      setIsReady(false);
+      setActiveBusinessId(bizId);
     },
-    [resolvePlanDurationDays]
+    [resolvePlanDurationDays, activeBusinessId]
   );
+
+  // Fallback: if an already-signed-in user reloads and has no business or staff assignment yet, auto-provision Free Trial immediately
+  useEffect(() => {
+    if (!currentUser || !authResolved || isRegistrySyncing) return;
+    if (autoProvisionedTrialUidsRef.current.has(currentUser.uid)) return;
+    const email = (currentUser.email || '').toLowerCase().trim();
+    if (!email || email === MAIN_SUPER_ADMIN_EMAIL.toLowerCase() || email.endsWith('@party.makkahprinters.local')) {
+      return;
+    }
+    const isParty = (saasRegistry.partyAccounts || []).some(
+      (p) => (p.uid && p.uid === currentUser.uid) || normalizePartyLoginEmail(p.loginId) === email
+    );
+    if (isParty) return;
+
+    const staffList = saasRegistry.staffAccounts || [];
+    const hasBusinessMatch = (saasRegistry.businesses || []).some(
+      (b) =>
+        b.ownerEmail?.toLowerCase().trim() === email ||
+        b.ownerUid === currentUser.uid ||
+        (b.memberEmails || []).some((m) => m.toLowerCase().trim() === email) ||
+        staffList.some(
+          (s) =>
+            (s.businessId || DEFAULT_BUSINESS_ID) === b.id &&
+            (s.uid === currentUser.uid || s.email.toLowerCase().trim() === email)
+        )
+    );
+    const isExplicitlyRejected =
+      staffList.some(
+        (s) =>
+          (s.uid === currentUser.uid || s.email.toLowerCase().trim() === email) &&
+          s.status === 'rejected'
+      ) ||
+      (db.userAccessList || []).some(
+        (u) =>
+          (u.uid === currentUser.uid || u.email.toLowerCase().trim() === email) &&
+          u.status === 'rejected'
+      );
+
+    if (!hasBusinessMatch && !isExplicitlyRejected) {
+      autoProvisionedTrialUidsRef.current.add(currentUser.uid);
+      completeGoogleAuthSession(currentUser).catch(() => {});
+    }
+  }, [
+    currentUser,
+    authResolved,
+    isRegistrySyncing,
+    saasRegistry.businesses,
+    saasRegistry.staffAccounts,
+    saasRegistry.partyAccounts,
+    db.userAccessList,
+    completeGoogleAuthSession,
+  ]);
 
   // Handle redirect-based Google Sign-In result on standalone browsers (Vercel / Mobile Safari / Chrome)
   useEffect(() => {
@@ -5637,12 +5822,6 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (!password || password.length < 6) {
         return { success: false, error: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' };
       }
-      if (businessReg?.registerNewBusiness) {
-        const cleanShopPwd = (businessReg.shopPassword || '').trim();
-        if (cleanShopPwd.length < 4) {
-          return { success: false, error: 'দোকানের নিরাপত্তার জন্য কমপক্ষে ৪ অক্ষরের পাসওয়ার্ড দিন।' };
-        }
-      }
       clearCloudSyncSessionCache();
       const email = normalizeIdentifierToEmail(identifier);
       const res = await createUserWithEmailAndPassword(auth, email, password);
@@ -5650,68 +5829,15 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         await updateProfile(res.user, { displayName: displayName.trim() });
       }
 
-      if (res.user && businessReg?.registerNewBusiness && businessReg.businessName?.trim()) {
-        const fetchedReg = await fetchSaaSRegistryOnce();
-        const baseReg = fetchedReg || saasRegistryRef.current;
-        const now = new Date();
-        const nowIso = now.toISOString();
-        const planType: SubscriptionPlanType = businessReg.planType || 'trial';
-        const settings = baseReg.platformSettings || saasRegistryRef.current.platformSettings;
-        const planCfg =
-          planType === 'lifetime' || planType === 'one_time'
-            ? settings.plans.one_time
-            : settings.plans[planType];
-        const durationDays = resolvePlanDurationDays(planType, planCfg?.durationDays, settings);
-        const basePrice = planCfg?.basePrice || 0;
-        const expiresAt =
-          durationDays !== null
-            ? new Date(now.getTime() + durationDays * 86400000).toISOString()
-            : null;
-        const bizId = `biz_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
-
-        const newBiz: RegisteredBusiness = {
-          id: bizId,
-          name: businessReg.businessName.trim(),
-          nameEn: businessReg.businessName.trim(),
-          ownerUid: res.user.uid,
-          ownerEmail: email,
-          ownerName: displayName.trim() || email,
-          phone: businessReg.phone?.trim() || '',
-          address: businessReg.address?.trim() || '',
-          shopPassword: (businessReg.shopPassword || '').trim(),
-          status: 'approved',
-          planType,
-          customPrice: basePrice,
-          discountType: 'amount',
-          discountValue: 0,
-          discountAmount: 0,
-          finalPrice: basePrice,
-          paidAmount: 0,
-          durationDays,
-          activatedAt: nowIso,
-          expiresAt,
-          memberEmails: [email],
-          notes: 'সাইন আপের সময় নতুন ব্যবসা প্রতিষ্ঠান নিবন্ধিত',
-          createdAt: nowIso,
-          updatedAt: nowIso,
-        };
-
-        const nextRegistry: SaaSRegistryState = {
-          ...baseReg,
-          businesses: [newBiz, ...(baseReg.businesses || [])],
-          updatedAt: nowIso,
-        };
-        setSaasRegistry(nextRegistry);
-        await pushSaaSRegistryToCloud(nextRegistry, false);
-        await initializeNewBusinessDatabaseInCloud(newBiz, defaultSettings, res.user);
-        try {
-          sessionStorage.setItem(`press_unlocked_shops_${res.user.uid}`, JSON.stringify([bizId]));
-          localStorage.setItem(ACTIVE_BUSINESS_STORAGE_KEY, bizId);
-        } catch {
-          // ignore
-        }
-        setUnlockedBusinessIds([bizId]);
-        setActiveBusinessId(bizId);
+      if (res.user) {
+        await completeGoogleAuthSession(res.user, {
+          registerNewBusiness: true,
+          businessName: businessReg?.businessName?.trim() || displayName.trim() || email.split('@')[0],
+          phone: businessReg?.phone,
+          address: businessReg?.address,
+          planType: 'trial',
+          shopPassword: businessReg?.shopPassword,
+        });
       }
 
       return { success: true, user: res.user };

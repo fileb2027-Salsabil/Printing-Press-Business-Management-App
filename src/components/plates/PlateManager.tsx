@@ -91,10 +91,12 @@ export const PlateManager: React.FC = () => {
 
   // Auto-complete party search suggestions
   const [partySuggestionsOpen, setPartySuggestionsOpen] = useState(false);
-  const matchingParties = db.parties.filter((p) =>
-    p.name.toLowerCase().includes(partyInput.toLowerCase()) ||
-    p.phone?.includes(partyInput)
-  );
+  const matchingParties = partyInput.trim().length > 0
+    ? db.parties.filter((p) =>
+        p.name.toLowerCase().includes(partyInput.toLowerCase()) ||
+        p.phone?.includes(partyInput)
+      )
+    : [];
 
   // Filtered Plates
   const filteredPlates = plates.filter((plt) => {
@@ -238,9 +240,8 @@ export const PlateManager: React.FC = () => {
       setNotes(plate.notes || '');
     } else {
       setEditingPlate(null);
-      const defaultParty = db.parties[0];
-      setSelectedPartyId(defaultParty?.id || '');
-      setPartyInput(defaultParty?.name || '');
+      setSelectedPartyId('');
+      setPartyInput('');
       setBookInput('');
       setGodownName('গোডাউন-১');
       setLotNo('লট-১');
@@ -1041,6 +1042,7 @@ export const PlateManager: React.FC = () => {
                     ref={firstInputRef}
                     type="text"
                     required
+                    autoComplete="off"
                     value={partyInput}
                     onChange={(e) => {
                       setPartyInput(e.target.value);
@@ -1051,7 +1053,7 @@ export const PlateManager: React.FC = () => {
                     placeholder="পার্টির নাম লিখুন বা সার্চ করে বাছুন..."
                     className="w-full border rounded-lg p-2.5 text-xs font-bold text-slate-900"
                   />
-                  {partySuggestionsOpen && matchingParties.length > 0 && (
+                  {partySuggestionsOpen && partyInput.trim().length > 0 && matchingParties.length > 0 && (
                     <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-48 overflow-y-auto">
                       {matchingParties.map((p) => (
                         <div

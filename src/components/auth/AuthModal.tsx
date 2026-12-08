@@ -72,10 +72,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
       try {
         const res = await signupWithEmailOrUsername(identifier, password, displayName);
         if (res.success) {
-          setSuccessMsg('অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে! অ্যাডমিনের অনুমোদনের পর সম্পূর্ণ এক্সেস উন্মুক্ত হবে।');
+          setSuccessMsg('অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে! আপনার ফ্রি ট্রায়াল চালু হয়েছে।');
           setTimeout(() => {
             onClose();
-          }, 1500);
+          }, 1200);
         } else {
           setError(res.error || 'রেজিস্ট্রেশন ব্যর্থ হয়েছে');
         }

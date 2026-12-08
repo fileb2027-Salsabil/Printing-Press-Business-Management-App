@@ -139,7 +139,7 @@ export const BookManager: React.FC<BookManagerProps> = ({ onSelectParty }) => {
         photoUrl: '',
         notes: '',
         isActive: true,
-        partyIds: db.parties.length > 0 ? [db.parties[0].id] : [],
+        partyIds: [],
       });
     }
     setIsModalOpen(true);
@@ -446,6 +446,7 @@ export const BookManager: React.FC<BookManagerProps> = ({ onSelectParty }) => {
                     <input
                       type="text"
                       required
+                      autoComplete="off"
                       value={form.name}
                       onFocus={() => setIsNameDropdownOpen(true)}
                       onChange={(e) => {
@@ -779,6 +780,7 @@ export const BookManager: React.FC<BookManagerProps> = ({ onSelectParty }) => {
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
                   <input
                     type="text"
+                    autoComplete="off"
                     value={partySearchModal}
                     onChange={(e) => setPartySearchModal(e.target.value)}
                     placeholder="পার্টির নাম বা ফোন নম্বর দিয়ে সার্চ করুন..."

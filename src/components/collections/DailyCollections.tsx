@@ -58,10 +58,9 @@ export const DailyCollections: React.FC = () => {
     if (isReadOnly) return;
     setErrorMessage('');
     setSuccessMessage('');
-    const firstParty = db.parties[0];
     setForm({
       date: today,
-      partyId: firstParty?.id || '',
+      partyId: '',
       amount: 0,
       paymentMethod: 'cash',
       receiptNo: `REC-${Date.now().toString().slice(-6)}`,

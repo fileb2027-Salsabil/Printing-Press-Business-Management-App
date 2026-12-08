@@ -33,10 +33,7 @@ import { OfflineIndicator } from './components/common/OfflineIndicator';
 import { QuotaExceededBanner } from './components/common/QuotaExceededBanner';
 import { SaaSBusinessAdminPanel } from './components/saas/SaaSBusinessAdminPanel';
 import { BusinessSwitcherModal } from './components/saas/BusinessSwitcherModal';
-import {
-  SubscriptionPaywallScreen,
-  PendingBusinessApprovalScreen,
-} from './components/saas/SubscriptionPaywallScreen';
+import { SubscriptionPaywallScreen } from './components/saas/SubscriptionPaywallScreen';
 import { PendingPartyPortalScreen, PartyPortalView } from './components/partyPortal/PartyPortalView';
 import { DEFAULT_BUSINESS_ID } from './utils/cloudSync';
 import { AppPermissionModule } from './types';
@@ -480,25 +477,6 @@ const AppContent: React.FC = () => {
     return <SetupWizard />;
   }
 
-  // Pending / Unapproved Business Gate (for non-trial pending businesses only)
-  if (
-    !isMainAdmin &&
-    currentBusiness &&
-    currentBusiness.status === 'pending' &&
-    currentBusiness.planType !== 'trial'
-  ) {
-    return (
-      <div className="min-h-screen bg-slate-100">
-        <Navbar
-          onToggleSidebar={() => {}}
-          activeTab=""
-          onNavigate={() => {}}
-        />
-        <PendingBusinessApprovalScreen />
-      </div>
-    );
-  }
-
   // Suspended Business Gate
   if (!isMainAdmin && currentBusiness && currentBusiness.status === 'suspended') {
     return (
@@ -527,8 +505,8 @@ const AppContent: React.FC = () => {
     );
   }
 
-  // If a non-super-admin user has logged in, but is not approved inside this shop, block all press data!
-  if (!isMainAdmin && currentUserAccess?.status !== 'approved') {
+  // Block only explicitly rejected users (all other accounts access directly without approval wait)
+  if (!isMainAdmin && currentUserAccess?.status === 'rejected') {
     return (
       <div className="min-h-screen bg-slate-100">
         <Navbar
