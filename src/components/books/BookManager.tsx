@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useDatabase } from '../../context/DatabaseContext';
 import { Book } from '../../types';
 import { formatCurrency } from '../../utils/calculations';
+import { matchesAnyField } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { SmartNumberInput } from '../common/SmartNumberInput';
 import {
@@ -71,7 +72,7 @@ export const BookManager: React.FC<BookManagerProps> = ({ onSelectParty }) => {
   const matchingBooks = useMemo(() => {
     if (!trimmedName || trimmedName.length < 2) return [];
     return db.books.filter(
-      (b) => b.id !== editingBook?.id && b.name.toLowerCase().includes(trimmedName.toLowerCase())
+      (b) => b.id !== editingBook?.id && matchesAnyField([b.name, b.code], trimmedName)
     );
   }, [trimmedName, db.books, editingBook]);
 
@@ -83,10 +84,8 @@ export const BookManager: React.FC<BookManagerProps> = ({ onSelectParty }) => {
     );
   }, [trimmedName, db.books, editingBook]);
 
-  const filteredBooks = db.books.filter(
-    (b) =>
-      b.name.toLowerCase().includes(search.toLowerCase()) ||
-      b.code.toLowerCase().includes(search.toLowerCase())
+  const filteredBooks = db.books.filter((b) =>
+    matchesAnyField([b.name, b.code], search)
   );
 
   const handleBookPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -803,11 +802,8 @@ export const BookManager: React.FC<BookManagerProps> = ({ onSelectParty }) => {
                     <p className="text-[11px] text-slate-400 p-2 text-center">কোনো পার্টি নেই।</p>
                   ) : (
                     (() => {
-                      const matched = db.parties.filter(
-                        (p) =>
-                          p.name.toLowerCase().includes(partySearchModal.toLowerCase()) ||
-                          (p.phone && p.phone.includes(partySearchModal)) ||
-                          (p.contactPerson && p.contactPerson.toLowerCase().includes(partySearchModal.toLowerCase()))
+                      const matched = db.parties.filter((p) =>
+                        matchesAnyField([p.name, p.phone, p.contactPerson], partySearchModal)
                       );
                       if (matched.length === 0) {
                         return (

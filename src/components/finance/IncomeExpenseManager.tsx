@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useDatabase } from '../../context/DatabaseContext';
 import { IncomeExpenseTransaction } from '../../types';
 import { formatCurrency, formatDate } from '../../utils/calculations';
+import { matchesAnyField, matchesBilingualSearch } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
@@ -101,7 +102,7 @@ export const IncomeExpenseManager: React.FC = () => {
   const trimmedCatSearch = categorySearch.trim();
   const matchingCategories = trimmedCatSearch
     ? activeCategoryList.filter((cat) =>
-        cat.toLowerCase().includes(trimmedCatSearch.toLowerCase())
+        matchesBilingualSearch(cat, trimmedCatSearch)
       )
     : [];
   const hasExactCategoryMatch = trimmedCatSearch
@@ -184,8 +185,7 @@ export const IncomeExpenseManager: React.FC = () => {
     const matchCategory = categoryFilter ? tx.category === categoryFilter : true;
     const matchDate = dateFilter ? tx.date === dateFilter : true;
     const matchSearch = search
-      ? tx.category.toLowerCase().includes(search.toLowerCase()) ||
-        tx.description.toLowerCase().includes(search.toLowerCase())
+      ? matchesAnyField([tx.category, tx.description, tx.referenceNo], search)
       : true;
     return matchType && matchCategory && matchDate && matchSearch;
   });

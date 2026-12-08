@@ -5224,7 +5224,6 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const importDatabaseJSON = (jsonString: string): { success: boolean; error?: string } => {
-    if (guardReadOnly()) return { success: false, error: READONLY_ERR };
     try {
       const parsed = JSON.parse(jsonString);
       if (!parsed || typeof parsed !== 'object') {

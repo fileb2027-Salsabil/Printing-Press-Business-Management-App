@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useDatabase } from '../../context/DatabaseContext';
 import { PlateRecord, PlateLocation } from '../../types';
 import { formatDate } from '../../utils/calculations';
+import { matchesAnyField } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
@@ -92,21 +93,16 @@ export const PlateManager: React.FC = () => {
   // Auto-complete party search suggestions
   const [partySuggestionsOpen, setPartySuggestionsOpen] = useState(false);
   const matchingParties = partyInput.trim().length > 0
-    ? db.parties.filter((p) =>
-        p.name.toLowerCase().includes(partyInput.toLowerCase()) ||
-        p.phone?.includes(partyInput)
-      )
+    ? db.parties.filter((p) => matchesAnyField([p.name, p.phone], partyInput))
     : [];
 
   // Filtered Plates
   const filteredPlates = plates.filter((plt) => {
     const matchSearch = search
-      ? plt.partyName.toLowerCase().includes(search.toLowerCase()) ||
-        plt.bookName.toLowerCase().includes(search.toLowerCase()) ||
-        plt.size.toLowerCase().includes(search.toLowerCase()) ||
-        (plt.godownName && plt.godownName.toLowerCase().includes(search.toLowerCase())) ||
-        (plt.lotNo && plt.lotNo.toLowerCase().includes(search.toLowerCase())) ||
-        (plt.returnedThrough && plt.returnedThrough.toLowerCase().includes(search.toLowerCase()))
+      ? matchesAnyField(
+          [plt.partyName, plt.bookName, plt.size, plt.godownName, plt.lotNo, plt.returnedThrough],
+          search
+        )
       : true;
     const matchLoc =
       locationFilter === 'all'

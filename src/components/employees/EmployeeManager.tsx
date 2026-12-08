@@ -3,6 +3,7 @@ import { useDatabase } from '../../context/DatabaseContext';
 import { Employee, EmployeeAdvance } from '../../types';
 import { formatCurrency, formatDate, sortEmployeesByDesignation, getMonthNameBengali } from '../../utils/calculations';
 import { validateAndProcessImage } from '../../utils/imageUpload';
+import { matchesAnyField } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
@@ -196,11 +197,8 @@ export const EmployeeManager: React.FC = () => {
   };
 
   const filteredEmployees = sortEmployeesByDesignation(
-    db.employees.filter(
-      (e) =>
-        e.name.toLowerCase().includes(search.toLowerCase()) ||
-        e.employeeId.toLowerCase().includes(search.toLowerCase()) ||
-        e.designation.toLowerCase().includes(search.toLowerCase())
+    db.employees.filter((e) =>
+      matchesAnyField([e.name, e.employeeId, e.designation, e.phone], search)
     )
   );
 

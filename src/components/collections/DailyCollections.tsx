@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useDatabase } from '../../context/DatabaseContext';
 import { Collection } from '../../types';
 import { formatCurrency, formatDate } from '../../utils/calculations';
+import { matchesAnyField } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
@@ -111,8 +112,7 @@ export const DailyCollections: React.FC = () => {
   const filteredCollections = db.collections.filter((col) => {
     const matchDate = dateFilter ? col.date === dateFilter : true;
     const matchSearch = search
-      ? col.partyName.toLowerCase().includes(search.toLowerCase()) ||
-        col.receiptNo.toLowerCase().includes(search.toLowerCase())
+      ? matchesAnyField([col.partyName, col.receiptNo], search)
       : true;
     return matchDate && matchSearch;
   });

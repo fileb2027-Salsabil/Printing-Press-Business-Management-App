@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useDatabase } from '../../context/DatabaseContext';
 import { Production, ProductionItemType } from '../../types';
 import { calculateProductionMetrics, formatDate, formatNumber, roundToPrecision } from '../../utils/calculations';
+import { matchesAnyField } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
@@ -55,11 +56,12 @@ export const DailyProduction: React.FC = () => {
   // Ref to automatically focus first input for continuous data entry
   const partyInputRef = useRef<HTMLInputElement>(null);
 
-  // Search & Combobox states for Party & Book
+  // Search & Combobox states for Party, Book & Operator
   const [partySearch, setPartySearch] = useState('');
   const [bookSearch, setBookSearch] = useState('');
   const [isPartyDropdownOpen, setIsPartyDropdownOpen] = useState(false);
   const [isBookDropdownOpen, setIsBookDropdownOpen] = useState(false);
+  const [isOperatorDropdownOpen, setIsOperatorDropdownOpen] = useState(false);
 
   const [form, setForm] = useState({
     date: today,
@@ -229,6 +231,7 @@ export const DailyProduction: React.FC = () => {
     setSuccessMessage('');
     setIsPartyDropdownOpen(false);
     setIsBookDropdownOpen(false);
+    setIsOperatorDropdownOpen(false);
 
     if (prod) {
       setEditingProd(prod);
@@ -392,9 +395,16 @@ export const DailyProduction: React.FC = () => {
     const party = db.parties.find((pty) => pty.id === p.partyId);
     const book = db.books.find((b) => b.id === p.bookId);
     const matchSearch = search
-      ? party?.name.toLowerCase().includes(search.toLowerCase()) ||
-        book?.name.toLowerCase().includes(search.toLowerCase()) ||
-        (pItemType === 'cover' ? 'কভার cover'.includes(search.toLowerCase()) : 'বই book'.includes(search.toLowerCase()))
+      ? matchesAnyField(
+          [
+            party?.name,
+            book?.name,
+            book?.code,
+            p.operatorName,
+            pItemType === 'cover' ? 'কভার cover' : 'বই book',
+          ],
+          search
+        )
       : true;
     return matchDate && matchParty && matchItem && matchSearch;
   });
@@ -1042,11 +1052,7 @@ export const DailyProduction: React.FC = () => {
                   {isPartyDropdownOpen && partySearch.trim().length > 0 && (
                     <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-52 overflow-y-auto">
                       {db.parties
-                        .filter(
-                          (p) =>
-                            p.name.toLowerCase().includes(partySearch.toLowerCase()) ||
-                            (p.phone && p.phone.includes(partySearch))
-                        )
+                        .filter((p) => matchesAnyField([p.name, p.phone], partySearch))
                         .map((p) => (
                           <div
                             key={p.id}
@@ -1108,11 +1114,7 @@ export const DailyProduction: React.FC = () => {
                   {isBookDropdownOpen && bookSearch.trim().length > 0 && (
                     <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-52 overflow-y-auto">
                       {db.books
-                        .filter(
-                          (b) =>
-                            b.name.toLowerCase().includes(bookSearch.toLowerCase()) ||
-                            b.code.toLowerCase().includes(bookSearch.toLowerCase())
-                        )
+                        .filter((b) => matchesAnyField([b.name, b.code], bookSearch))
                         .map((b) => {
                           const isPartyBook = form.partyId && b.partyIds?.includes(form.partyId);
                           return (
@@ -1546,44 +1548,90 @@ export const DailyProduction: React.FC = () => {
                 </div>
               </div>
 
-              {/* Machine Man / Operator Selection */}
-              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-bold text-slate-800">
-                    মেশিনম্যান / অপারেটরের নাম (কে ছাপাইছে)
-                  </label>
-                  <span className="text-[10px] text-slate-500 font-medium">
-                    (অভ্যন্তরীণ রেকর্ড — বিলে প্রদর্শিত হবে না)
-                  </span>
-                </div>
-                <input
-                  type="text"
-                  autoComplete="off"
-                  value={form.operatorName}
-                  onChange={(e) => setForm({ ...form, operatorName: e.target.value })}
-                  placeholder="অপারেটরের নাম লিখুন বা নিচে থেকে বাছুন..."
-                  className="w-full border rounded-lg p-2 text-xs font-semibold bg-white text-slate-900 border-slate-300 focus:ring-1 focus:ring-emerald-500"
-                />
-                <div className="flex flex-wrap gap-1 mt-1.5">
-                  {db.employees
-                    .filter((e) => e.isActive)
-                    .slice(0, 6)
-                    .map((emp) => (
-                      <button
-                        type="button"
-                        key={emp.id}
-                        onClick={() => setForm({ ...form, operatorName: emp.name })}
-                        className={`px-2 py-0.5 rounded text-[10px] border transition ${
-                          form.operatorName === emp.name
-                            ? 'bg-slate-800 text-white border-slate-800 font-bold'
-                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                        }`}
-                      >
-                        {emp.name} ({emp.designation})
-                      </button>
-                    ))}
-                </div>
-              </div>
+              {/* Machine Man / Operator Selection (Searchable — only shows matching machine men) */}
+              {(() => {
+                const activeOperators = db.employees.filter((e) => e.isActive);
+                const trimmedOp = form.operatorName.trim();
+                const matchingOperators = trimmedOp
+                  ? activeOperators.filter((emp) =>
+                      matchesAnyField([emp.name, emp.designation, emp.employeeId], trimmedOp)
+                    )
+                  : [];
+
+                return (
+                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 relative">
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-bold text-slate-800">
+                        মেশিনম্যান / অপারেটরের নাম (কে ছাপাইছে)
+                      </label>
+                      <span className="text-[10px] text-slate-500 font-medium">
+                        (অভ্যন্তরীণ রেকর্ড — বিলে প্রদর্শিত হবে না)
+                      </span>
+                    </div>
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
+                      <input
+                        type="text"
+                        autoComplete="off"
+                        value={form.operatorName}
+                        onChange={(e) => {
+                          setForm({ ...form, operatorName: e.target.value });
+                          setIsOperatorDropdownOpen(true);
+                        }}
+                        onFocus={() => {
+                          if (form.operatorName.trim().length > 0) {
+                            setIsOperatorDropdownOpen(true);
+                          }
+                        }}
+                        onBlur={() => setTimeout(() => setIsOperatorDropdownOpen(false), 150)}
+                        placeholder="মেশিনম্যানের নাম লিখে সার্চ করুন..."
+                        className="w-full border rounded-lg pl-8 pr-2 py-2 text-xs font-semibold bg-white text-slate-900 border-slate-300 focus:ring-1 focus:ring-emerald-500"
+                      />
+                    </div>
+
+                    {isOperatorDropdownOpen && trimmedOp.length > 0 && matchingOperators.length > 0 && (
+                      <div className="absolute left-3 right-3 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-44 overflow-y-auto">
+                        {matchingOperators.map((emp) => (
+                          <button
+                            type="button"
+                            key={emp.id}
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              setForm((prev) => ({ ...prev, operatorName: emp.name }));
+                              setIsOperatorDropdownOpen(false);
+                            }}
+                            className="w-full text-left px-3 py-2 hover:bg-emerald-50 border-b border-slate-100 last:border-b-0 flex items-center justify-between text-xs transition"
+                          >
+                            <div>
+                              <span className="font-bold text-slate-900 block">{emp.name}</span>
+                              <span className="text-[10px] text-slate-500">{emp.designation}</span>
+                            </div>
+                            <span className="text-[10px] font-bold text-emerald-700">নির্বাচন</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {trimmedOp.length === 0 && activeOperators.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-1.5">
+                        {activeOperators.slice(0, 6).map((emp) => (
+                          <button
+                            type="button"
+                            key={emp.id}
+                            onClick={() => {
+                              setForm({ ...form, operatorName: emp.name });
+                              setIsOperatorDropdownOpen(false);
+                            }}
+                            className="px-2 py-0.5 rounded text-[10px] border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                          >
+                            {emp.name} ({emp.designation})
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">মন্তব্য</label>

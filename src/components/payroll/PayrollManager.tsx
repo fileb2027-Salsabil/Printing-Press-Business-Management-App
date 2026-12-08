@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useDatabase } from '../../context/DatabaseContext';
 import { PayrollRecord, EmployeeAdvance } from '../../types';
 import { formatCurrency, formatDate, getDaysInMonth, sortEmployeesByDesignation, getMonthNameBengali } from '../../utils/calculations';
+import { matchesAnyField } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
@@ -113,8 +114,7 @@ export const PayrollManager: React.FC = () => {
   const filteredAdvances = allAdvances.filter((adv) => {
     const matchEmp = advanceEmployeeFilter ? adv.employeeId === advanceEmployeeFilter : true;
     const matchSearch = advanceSearch
-      ? adv.employeeName.toLowerCase().includes(advanceSearch.toLowerCase()) ||
-        (adv.notes && adv.notes.toLowerCase().includes(advanceSearch.toLowerCase()))
+      ? matchesAnyField([adv.employeeName, adv.notes], advanceSearch)
       : true;
     return matchEmp && matchSearch;
   });

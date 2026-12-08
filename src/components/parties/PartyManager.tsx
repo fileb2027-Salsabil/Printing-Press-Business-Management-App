@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useDatabase } from '../../context/DatabaseContext';
 import { Party } from '../../types';
 import { formatCurrency, formatDate, formatNumber, toBanglaDigits } from '../../utils/calculations';
+import { matchesAnyField } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
@@ -136,11 +137,8 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
   const selectedParty = db.parties.find((p) => p.id === selectedPartyId);
 
   // Filtered party list
-  const filteredParties = db.parties.filter(
-    (p) =>
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.contactPerson.toLowerCase().includes(search.toLowerCase()) ||
-      p.phone.includes(search)
+  const filteredParties = db.parties.filter((p) =>
+    matchesAnyField([p.name, p.contactPerson, p.phone], search)
   );
 
   const [partyToDelete, setPartyToDelete] = useState<Party | null>(null);

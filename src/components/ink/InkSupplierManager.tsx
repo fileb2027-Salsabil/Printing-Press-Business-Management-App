@@ -2,6 +2,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useDatabase } from '../../context/DatabaseContext';
 import { InkSupplier, InkPurchaseRecord, InkSupplierPayment, PurchaseUnit } from '../../types';
 import { formatCurrency, formatDate, formatNumber } from '../../utils/calculations';
+import { matchesAnyField, matchesBilingualSearch } from '../../utils/bilingualSearch';
 import { PrintHeader, PrintSignatures, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { PhoneLink } from '../common/PhoneLink';
@@ -148,10 +149,10 @@ export const InkSupplierManager: React.FC = () => {
 
   // Filtered item suggestions based on current input
   const filteredSuggestions = useMemo(() => {
-    const q = purchaseForm.itemName.trim().toLowerCase();
+    const q = purchaseForm.itemName.trim();
     if (!q) return knownItems.slice(0, 10);
     return knownItems
-      .filter((item) => item.toLowerCase().includes(q))
+      .filter((item) => matchesBilingualSearch(item, q))
       .slice(0, 12);
   }, [purchaseForm.itemName, knownItems]);
 
@@ -179,11 +180,10 @@ export const InkSupplierManager: React.FC = () => {
   const filteredPurchases = useMemo(() => {
     return (db.inkPurchases || []).filter((p) => {
       const matchSupplier = selectedSupplierId === 'all' || p.supplierId === selectedSupplierId;
-      const matchSearch =
-        p.itemName.toLowerCase().includes(search.toLowerCase()) ||
-        p.supplierName.toLowerCase().includes(search.toLowerCase()) ||
-        (p.carrierName && p.carrierName.toLowerCase().includes(search.toLowerCase())) ||
-        (p.invoiceOrChallanNo && p.invoiceOrChallanNo.toLowerCase().includes(search.toLowerCase()));
+      const matchSearch = matchesAnyField(
+        [p.itemName, p.supplierName, p.carrierName, p.invoiceOrChallanNo],
+        search
+      );
       const matchStart = !startDate || p.date >= startDate;
       const matchEnd = !endDate || p.date <= endDate;
       return matchSupplier && matchSearch && matchStart && matchEnd;

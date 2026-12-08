@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useDatabase } from '../../context/DatabaseContext';
 import { Invoice, InvoiceItem, BillingBasis } from '../../types';
 import { formatCurrency, formatDate, formatNumber, toBanglaDigits } from '../../utils/calculations';
+import { matchesAnyField } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
@@ -449,10 +450,8 @@ export const BillingManager: React.FC = () => {
     setInvToDelete(inv);
   };
 
-  const filteredInvoices = db.invoices.filter(
-    (inv) =>
-      inv.invoiceNo.toLowerCase().includes(search.toLowerCase()) ||
-      inv.partyName.toLowerCase().includes(search.toLowerCase())
+  const filteredInvoices = db.invoices.filter((inv) =>
+    matchesAnyField([inv.invoiceNo, inv.partyName], search)
   );
 
   // If viewing single invoice voucher
@@ -914,11 +913,7 @@ export const BillingManager: React.FC = () => {
                   {!selectedParty && isPartyDropdownOpen && partySearch.trim().length > 0 && (
                     <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-52 overflow-y-auto">
                       {db.parties
-                        .filter(
-                          (p) =>
-                            p.name.toLowerCase().includes(partySearch.toLowerCase()) ||
-                            (p.phone && p.phone.includes(partySearch))
-                        )
+                        .filter((p) => matchesAnyField([p.name, p.phone], partySearch))
                         .map((p) => (
                           <button
                             type="button"
@@ -941,11 +936,7 @@ export const BillingManager: React.FC = () => {
                             <span className="text-[10px] font-bold text-emerald-700">নির্বাচন</span>
                           </button>
                         ))}
-                      {db.parties.filter(
-                        (p) =>
-                          p.name.toLowerCase().includes(partySearch.toLowerCase()) ||
-                          (p.phone && p.phone.includes(partySearch))
-                      ).length === 0 && (
+                      {db.parties.filter((p) => matchesAnyField([p.name, p.phone], partySearch)).length === 0 && (
                         <p className="p-3 text-center text-xs text-slate-400">
                           এই নামে কোনো পার্টি পাওয়া যায়নি
                         </p>

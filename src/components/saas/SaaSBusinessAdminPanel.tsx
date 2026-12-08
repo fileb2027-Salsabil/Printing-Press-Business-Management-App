@@ -11,6 +11,7 @@ import {
   SubscriptionPlanType,
 } from '../../types';
 import { formatDate } from '../../utils/calculations';
+import { matchesAnyField } from '../../utils/bilingualSearch';
 import { DEFAULT_BUSINESS_ID } from '../../utils/cloudSync';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
@@ -453,13 +454,10 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
   const pendingStaffUsers = allStaffUsers.filter((u) => u.status === 'pending');
 
   const filteredBusinesses = businesses.filter((b) => {
-    const q = search.trim().toLowerCase();
+    const q = search.trim();
     const matchSearch =
       !q ||
-      b.name.toLowerCase().includes(q) ||
-      (b.ownerEmail || '').toLowerCase().includes(q) ||
-      (b.ownerName || '').toLowerCase().includes(q) ||
-      (b.phone || '').toLowerCase().includes(q);
+      matchesAnyField([b.name, b.ownerEmail, b.ownerName, b.phone], q);
     if (!matchSearch) return false;
 
     const exp = getBizExpiryInfo(b);
@@ -1379,17 +1377,15 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {(() => {
-                  const q = staffSearch.trim().toLowerCase();
+                  const q = staffSearch.trim();
                   const filtered = allStaffUsers.filter((u) => {
                     if (staffBizFilter !== 'all' && u.businessId !== staffBizFilter) return false;
                     if (staffStatusFilter !== 'all' && u.status !== staffStatusFilter) return false;
                     if (!q) return true;
                     const bizName = businesses.find((b) => b.id === u.businessId)?.name || '';
-                    return (
-                      (u.displayName || '').toLowerCase().includes(q) ||
-                      (u.email || '').toLowerCase().includes(q) ||
-                      (u.loginUsername || '').toLowerCase().includes(q) ||
-                      bizName.toLowerCase().includes(q)
+                    return matchesAnyField(
+                      [u.displayName, u.email, u.loginUsername, bizName],
+                      q
                     );
                   });
 
@@ -1641,15 +1637,13 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {(() => {
-                  const q = partySearch.trim().toLowerCase();
+                  const q = partySearch.trim();
                   const filtered = (saasRegistry.partyAccounts || []).filter((acc) => {
                     if (partyBizFilter !== 'all' && acc.businessId !== partyBizFilter) return false;
                     if (!q) return true;
-                    return (
-                      acc.partyName.toLowerCase().includes(q) ||
-                      acc.loginId.toLowerCase().includes(q) ||
-                      (acc.phone || '').includes(q) ||
-                      (acc.businessName || '').toLowerCase().includes(q)
+                    return matchesAnyField(
+                      [acc.partyName, acc.loginId, acc.phone, acc.businessName],
+                      q
                     );
                   });
 

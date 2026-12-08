@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useDatabase } from '../../context/DatabaseContext';
 import { AppUserAccess, AppPermissionModule } from '../../types';
 import { formatDate } from '../../utils/calculations';
+import { matchesAnyField } from '../../utils/bilingualSearch';
 import { ConfirmModal } from '../common/ConfirmModal';
 import {
   ShieldCheck,
@@ -133,11 +134,8 @@ export const UserAccessManager: React.FC = () => {
     return Array.from(map.values());
   }, [db.userAccessList, saasRegistry.staffAccounts, activeBusinessId]);
 
-  const filteredUsers = usersList.filter(
-    (u) =>
-      u.email.toLowerCase().includes(search.toLowerCase()) ||
-      (u.loginUsername || '').toLowerCase().includes(search.toLowerCase()) ||
-      u.displayName.toLowerCase().includes(search.toLowerCase())
+  const filteredUsers = usersList.filter((u) =>
+    matchesAnyField([u.email, u.loginUsername, u.displayName], search)
   );
 
   const openCreateModal = () => {

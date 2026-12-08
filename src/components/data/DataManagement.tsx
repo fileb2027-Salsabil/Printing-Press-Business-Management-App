@@ -194,9 +194,8 @@ export const DataManagement: React.FC = () => {
     setTimeout(() => setSnapshotActionMsg(null), 3000);
   };
 
-  // Upload JSON backup
+  // Upload JSON backup (allowed even in Read-Only mode so backups can always be restored)
   const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (isReadOnly) return;
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -211,6 +210,7 @@ export const DataManagement: React.FC = () => {
       }
     };
     reader.readAsText(file);
+    e.target.value = '';
   };
 
   // Perform Reset
@@ -505,21 +505,20 @@ export const DataManagement: React.FC = () => {
           </div>
 
           <div>
-            {isReadOnly ? (
-              <div className="w-full py-3 bg-slate-100 text-slate-500 border border-slate-200 rounded-xl text-xs font-bold flex items-center justify-center space-x-2">
-                <ShieldAlert className="w-4 h-4 text-amber-500" />
-                <span>Read-Only মোডে রিস্টোর বন্ধ রয়েছে</span>
-              </div>
-            ) : (
-              <label className="w-full py-3 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-xs font-bold flex items-center justify-center space-x-2 shadow-xs transition cursor-pointer">
-                <Upload className="w-4 h-4" />
-                <span>ব্যাকআপ ফাইল আপলোড ও রিস্টোর</span>
-                <input type="file" accept=".json" onChange={handleImportFile} className="hidden" />
-              </label>
-            )}
+            <label className="w-full py-3 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-xs font-bold flex items-center justify-center space-x-2 shadow-xs transition cursor-pointer">
+              <Upload className="w-4 h-4" />
+              <span>ব্যাকআপ ফাইল আপলোড ও রিস্টোর</span>
+              <input type="file" accept=".json" onChange={handleImportFile} className="hidden" />
+            </label>
 
             {importStatus && (
-              <p className="text-xs font-semibold text-emerald-700 bg-emerald-50 p-2 rounded mt-2 text-center">
+              <p
+                className={`text-xs font-semibold p-2 rounded mt-2 text-center ${
+                  importStatus.startsWith('ত্রুটি:')
+                    ? 'text-rose-700 bg-rose-50'
+                    : 'text-emerald-700 bg-emerald-50'
+                }`}
+              >
                 {importStatus}
               </p>
             )}

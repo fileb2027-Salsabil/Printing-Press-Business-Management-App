@@ -8,6 +8,7 @@ import {
   getMonthNameBengali,
 } from '../../utils/calculations';
 import { validateAndProcessImage } from '../../utils/imageUpload';
+import { matchesAnyField } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
@@ -227,8 +228,7 @@ export const PaperCuttingManager: React.FC = () => {
   const filteredRecords = db.cuttingRecords.filter((rec) => {
     const matchDate = dateFilter ? rec.date === dateFilter : true;
     const matchSearch = search
-      ? rec.cuttingWorkerName.toLowerCase().includes(search.toLowerCase()) ||
-        (rec.partyName && rec.partyName.toLowerCase().includes(search.toLowerCase()))
+      ? matchesAnyField([rec.cuttingWorkerName, rec.partyName], search)
       : true;
     return matchDate && matchSearch;
   });

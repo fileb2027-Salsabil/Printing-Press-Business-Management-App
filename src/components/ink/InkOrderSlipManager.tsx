@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useDatabase } from '../../context/DatabaseContext';
 import { InkOrderSlip, InkOrderSlipItem, PurchaseUnit } from '../../types';
 import { formatCurrency, formatDate, formatNumber } from '../../utils/calculations';
+import { matchesAnyField, matchesBilingualSearch } from '../../utils/bilingualSearch';
 import { PrintHeader, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
@@ -511,26 +512,24 @@ export const InkOrderSlipManager: React.FC = () => {
   };
 
   const filteredSlips = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = search.trim();
     return inkOrderSlips.filter((s) => {
       if (statusFilter !== 'all' && s.status !== statusFilter) return false;
       if (!q) return true;
       const itemMatch = (s.items || []).some((it) =>
-        it.itemName.toLowerCase().includes(q)
+        matchesAnyField([it.itemName], q)
       );
       return (
-        s.slipNo.toLowerCase().includes(q) ||
-        s.supplierName.toLowerCase().includes(q) ||
-        (s.carrierName && s.carrierName.toLowerCase().includes(q)) ||
-        itemMatch
+        itemMatch ||
+        matchesAnyField([s.slipNo, s.supplierName, s.carrierName], q)
       );
     });
   }, [inkOrderSlips, search, statusFilter]);
 
   const filteredKnownItems = useMemo(() => {
-    const q = itemName.trim().toLowerCase();
+    const q = itemName.trim();
     if (!q) return knownItems.slice(0, 14);
-    return knownItems.filter((k) => k.toLowerCase().includes(q)).slice(0, 14);
+    return knownItems.filter((k) => matchesBilingualSearch(k, q)).slice(0, 14);
   }, [knownItems, itemName]);
 
   // =======================================================
@@ -948,12 +947,7 @@ export const InkOrderSlipManager: React.FC = () => {
                   {isSupplierDropdownOpen && supplierSearch.trim().length > 0 && (
                     <div className="absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-52 overflow-y-auto">
                       {(db.inkSuppliers || [])
-                        .filter(
-                          (s) =>
-                            !supplierSearch.trim() ||
-                            s.name.toLowerCase().includes(supplierSearch.toLowerCase()) ||
-                            (s.phone && s.phone.includes(supplierSearch))
-                        )
+                        .filter((s) => matchesAnyField([s.name, s.phone], supplierSearch))
                         .map((s) => (
                           <button
                             type="button"

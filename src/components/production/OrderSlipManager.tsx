@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useDatabase } from '../../context/DatabaseContext';
 import { OrderSlip, OrderSlipItem, ProductionItemType } from '../../types';
 import { calculateProductionMetrics, formatDate, formatNumber, roundToPrecision } from '../../utils/calculations';
+import { matchesAnyField } from '../../utils/bilingualSearch';
 import { PrintHeader, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
@@ -87,6 +88,7 @@ export const OrderSlipManager: React.FC = () => {
   const [partySearch, setPartySearch] = useState('');
   const [isPartyDropdownOpen, setIsPartyDropdownOpen] = useState(false);
   const [machineManName, setMachineManName] = useState('');
+  const [isMachineManDropdownOpen, setIsMachineManDropdownOpen] = useState(false);
   const [slipStatus, setSlipStatus] = useState<OrderSlip['status']>('pending');
   const [slipNotes, setSlipNotes] = useState('');
   const [slipItems, setSlipItems] = useState<OrderSlipItem[]>([]);
@@ -560,31 +562,24 @@ export const OrderSlipManager: React.FC = () => {
 
   // Filtered list of saved Order Slips
   const filteredSlips = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = search.trim();
     return orderSlips.filter((s) => {
       if (statusFilter !== 'all' && s.status !== statusFilter) return false;
       if (!q) return true;
       const itemBookMatch = (s.items || []).some((it) =>
-        it.bookName.toLowerCase().includes(q)
+        matchesAnyField([it.bookName], q)
       );
       return (
-        s.slipNo.toLowerCase().includes(q) ||
-        s.partyName.toLowerCase().includes(q) ||
-        (s.machineManName || '').toLowerCase().includes(q) ||
-        itemBookMatch
+        itemBookMatch ||
+        matchesAnyField([s.slipNo, s.partyName, s.machineManName], q)
       );
     });
   }, [orderSlips, search, statusFilter]);
 
   // Sorted books for dropdown (party's linked books first)
   const orderedBooks = useMemo(() => {
-    const q = bookSearch.trim().toLowerCase();
-    const matched = db.books.filter(
-      (b) =>
-        !q ||
-        b.name.toLowerCase().includes(q) ||
-        (b.code || '').toLowerCase().includes(q)
-    );
+    const q = bookSearch.trim();
+    const matched = db.books.filter((b) => matchesAnyField([b.name, b.code], q));
     if (!selectedPartyId) return matched;
     return [...matched].sort((a, b) => {
       const aBelongs = a.partyIds?.includes(selectedPartyId) ? 1 : 0;
@@ -1027,12 +1022,7 @@ export const OrderSlipManager: React.FC = () => {
                   {isPartyDropdownOpen && partySearch.trim().length > 0 && (
                     <div className="absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-56 overflow-y-auto">
                       {db.parties
-                        .filter(
-                          (p) =>
-                            !partySearch.trim() ||
-                            p.name.toLowerCase().includes(partySearch.toLowerCase()) ||
-                            (p.phone && p.phone.includes(partySearch))
-                        )
+                        .filter((p) => matchesAnyField([p.name, p.phone], partySearch))
                         .map((p) => (
                           <button
                             type="button"
@@ -1139,39 +1129,85 @@ export const OrderSlipManager: React.FC = () => {
                   )}
                 </div>
 
-                {/* Machine Man Selection */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-800 mb-1">
-                    মেশিনম্যান / অপারেটরের নাম (যিনি বই ছাপাবেন)
-                  </label>
-                  <input
-                    type="text"
-                    autoComplete="off"
-                    value={machineManName}
-                    onChange={(e) => setMachineManName(e.target.value)}
-                    placeholder="মেশিনম্যানের নাম লিখুন বা নিচে থেকে বাছুন..."
-                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white text-slate-900"
-                  />
-                  <div className="flex flex-wrap gap-1 mt-1.5">
-                    {db.employees
-                      .filter((e) => e.isActive)
-                      .slice(0, 6)
-                      .map((emp) => (
-                        <button
-                          type="button"
-                          key={emp.id}
-                          onClick={() => setMachineManName(emp.name)}
-                          className={`px-2 py-0.5 rounded-lg text-[10px] border transition ${
-                            machineManName === emp.name
-                              ? 'bg-slate-800 text-white border-slate-800 font-bold'
-                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                          }`}
-                        >
-                          {emp.name}
-                        </button>
-                      ))}
-                  </div>
-                </div>
+                {/* Machine Man Selection (Searchable — only shows matching machine men) */}
+                {(() => {
+                  const activeEmployees = db.employees.filter((e) => e.isActive);
+                  const trimmedMm = machineManName.trim();
+                  const matchingMachineMen = trimmedMm
+                    ? activeEmployees.filter((emp) =>
+                        matchesAnyField([emp.name, emp.designation, emp.employeeId], trimmedMm)
+                      )
+                    : [];
+
+                  return (
+                    <div className="relative">
+                      <label className="block text-xs font-bold text-slate-800 mb-1">
+                        মেশিনম্যান / অপারেটরের নাম (যিনি বই ছাপাবেন)
+                      </label>
+                      <div className="relative">
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+                        <input
+                          type="text"
+                          autoComplete="off"
+                          value={machineManName}
+                          onChange={(e) => {
+                            setMachineManName(e.target.value);
+                            setIsMachineManDropdownOpen(true);
+                          }}
+                          onFocus={() => {
+                            if (machineManName.trim().length > 0) {
+                              setIsMachineManDropdownOpen(true);
+                            }
+                          }}
+                          onBlur={() => setTimeout(() => setIsMachineManDropdownOpen(false), 150)}
+                          placeholder="মেশিনম্যানের নাম লিখে সার্চ করুন..."
+                          className="w-full border border-slate-300 rounded-xl pl-8 pr-3 py-2 text-xs font-bold bg-white text-slate-900"
+                        />
+                      </div>
+
+                      {isMachineManDropdownOpen && trimmedMm.length > 0 && matchingMachineMen.length > 0 && (
+                        <div className="absolute left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-44 overflow-y-auto">
+                          {matchingMachineMen.map((emp) => (
+                            <button
+                              type="button"
+                              key={emp.id}
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setMachineManName(emp.name);
+                                setIsMachineManDropdownOpen(false);
+                              }}
+                              className="w-full text-left px-3 py-2 hover:bg-emerald-50 border-b border-slate-100 last:border-b-0 flex items-center justify-between text-xs transition"
+                            >
+                              <div>
+                                <span className="font-bold text-slate-900 block">{emp.name}</span>
+                                <span className="text-[10px] text-slate-500">{emp.designation}</span>
+                              </div>
+                              <span className="text-[10px] font-bold text-emerald-700">নির্বাচন</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {trimmedMm.length === 0 && activeEmployees.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1.5">
+                          {activeEmployees.slice(0, 6).map((emp) => (
+                            <button
+                              type="button"
+                              key={emp.id}
+                              onClick={() => {
+                                setMachineManName(emp.name);
+                                setIsMachineManDropdownOpen(false);
+                              }}
+                              className="px-2 py-0.5 rounded-lg text-[10px] border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                            >
+                              {emp.name}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
 

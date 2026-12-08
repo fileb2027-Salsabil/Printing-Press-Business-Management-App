@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useDatabase } from '../../context/DatabaseContext';
 import { PaperStockRecord, PaperStockType } from '../../types';
 import { formatDate } from '../../utils/calculations';
+import { matchesAnyField } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
@@ -74,12 +75,10 @@ export const PaperStockManager: React.FC = () => {
   // Filtered Stock Entries
   const filteredStocks = stocks.filter((s) => {
     const matchSearch = search
-      ? s.paperType.toLowerCase().includes(search.toLowerCase()) ||
-        s.size.toLowerCase().includes(search.toLowerCase()) ||
-        (s.gsm && s.gsm.toLowerCase().includes(search.toLowerCase())) ||
-        s.company.toLowerCase().includes(search.toLowerCase()) ||
-        (s.partyName && s.partyName.toLowerCase().includes(search.toLowerCase())) ||
-        (s.challanNo && s.challanNo.toLowerCase().includes(search.toLowerCase()))
+      ? matchesAnyField(
+          [s.paperType, s.size, s.gsm, s.company, s.partyName, s.challanNo],
+          search
+        )
       : true;
     const matchType = typeFilter === 'all' ? true : s.type === typeFilter;
     const matchSize = sizeFilter ? s.size.toLowerCase() === sizeFilter.toLowerCase() : true;
@@ -975,11 +974,7 @@ export const PaperStockManager: React.FC = () => {
                   {isPartyDropdownOpen && partySearch.trim().length > 0 && (
                     <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-48 overflow-y-auto">
                       {db.parties
-                        .filter(
-                          (p) =>
-                            p.name.toLowerCase().includes(partySearch.toLowerCase()) ||
-                            (p.phone && p.phone.includes(partySearch))
-                        )
+                        .filter((p) => matchesAnyField([p.name, p.phone], partySearch))
                         .map((p) => (
                           <button
                             type="button"

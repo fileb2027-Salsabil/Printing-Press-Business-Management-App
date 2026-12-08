@@ -7,6 +7,7 @@ import {
   toBanglaDigits,
   sortEmployeesByDesignation,
 } from '../../utils/calculations';
+import { matchesAnyField } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, triggerPrint } from '../common/PrintHeader';
 import { SmartNumberInput } from '../common/SmartNumberInput';
@@ -63,11 +64,8 @@ export const CombinedAttendanceReport: React.FC = () => {
     };
   });
 
-  const filteredData = reportData.filter(
-    (row) =>
-      row.emp.name.toLowerCase().includes(search.toLowerCase()) ||
-      row.emp.designation.toLowerCase().includes(search.toLowerCase()) ||
-      row.emp.employeeId.toLowerCase().includes(search.toLowerCase())
+  const filteredData = reportData.filter((row) =>
+    matchesAnyField([row.emp.name, row.emp.designation, row.emp.employeeId], search)
   );
 
   // Export to CSV

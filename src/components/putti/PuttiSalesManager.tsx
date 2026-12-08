@@ -6,6 +6,7 @@ import {
   formatCurrency,
   formatDate,
 } from '../../utils/calculations';
+import { matchesAnyField, matchesBilingualSearch } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
@@ -288,9 +289,7 @@ export const PuttiSalesManager: React.FC = () => {
   const filteredSales = db.puttiSales.filter((s) => {
     const matchDate = dateFilter ? s.date === dateFilter : true;
     const matchSearch = search
-      ? s.category.toLowerCase().includes(search.toLowerCase()) ||
-        s.buyerName.toLowerCase().includes(search.toLowerCase()) ||
-        s.sellerName.toLowerCase().includes(search.toLowerCase())
+      ? matchesAnyField([s.category, s.buyerName, s.sellerName], search)
       : true;
     return matchDate && matchSearch;
   });
@@ -767,12 +766,12 @@ export const PuttiSalesManager: React.FC = () => {
                 {isAdvBuyerDropdownOpen &&
                   advanceForm.buyerName.trim().length > 0 &&
                   existingBuyers.filter((b) =>
-                    b.toLowerCase().includes(advanceForm.buyerName.trim().toLowerCase())
+                    matchesBilingualSearch(b, advanceForm.buyerName.trim())
                   ).length > 0 && (
                     <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-40 overflow-y-auto">
                       {existingBuyers
                         .filter((b) =>
-                          b.toLowerCase().includes(advanceForm.buyerName.trim().toLowerCase())
+                          matchesBilingualSearch(b, advanceForm.buyerName.trim())
                         )
                         .map((b) => (
                           <button
@@ -1033,12 +1032,12 @@ export const PuttiSalesManager: React.FC = () => {
                 {isBuyerDropdownOpen &&
                   form.buyerName.trim().length > 0 &&
                   existingBuyers.filter((b) =>
-                    b.toLowerCase().includes(form.buyerName.trim().toLowerCase())
+                    matchesBilingualSearch(b, form.buyerName.trim())
                   ).length > 0 && (
                     <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-40 overflow-y-auto">
                       {existingBuyers
                         .filter((b) =>
-                          b.toLowerCase().includes(form.buyerName.trim().toLowerCase())
+                          matchesBilingualSearch(b, form.buyerName.trim())
                         )
                         .map((b) => (
                           <button
