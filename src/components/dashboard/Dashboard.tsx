@@ -32,9 +32,41 @@ interface DashboardProps {
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
-  const { db } = useDatabase();
+  const { db, canAccessModule, isMainAdmin } = useDatabase();
   const lang = db.settings.language;
   const t = translations[lang];
+
+  const canProduction = canAccessModule('production');
+  const canParties = canAccessModule('parties');
+  const canBilling = canAccessModule('billing');
+  const canCollections = canAccessModule('collections');
+  const canIncomeExpense = canAccessModule('incomeExpense');
+  const canAttendance = canAccessModule('attendance') || canAccessModule('combinedAttendance');
+  const canPayroll = canAccessModule('payroll');
+  const canCutting = canAccessModule('cutting');
+  const canPutti = canAccessModule('putti');
+  const canReports = canAccessModule('reports');
+  const canSettings = isMainAdmin || canAccessModule('settings');
+
+  const canViewFinanceSummary = canIncomeExpense || canReports;
+  const canViewPartyDue = canParties || canBilling || canCollections;
+  const hasAnyQuickAction =
+    canProduction ||
+    canCollections ||
+    canBilling ||
+    canIncomeExpense ||
+    canAttendance ||
+    canCutting ||
+    canPutti;
+  const hasAnyTodayMetric =
+    canProduction ||
+    canCollections ||
+    canCutting ||
+    canPutti ||
+    canAttendance ||
+    canIncomeExpense;
+  const hasAnyMonthlyCard = canViewFinanceSummary || canViewPartyDue || canPayroll;
+  const hasAnyChart = canViewFinanceSummary || canProduction || canViewPartyDue;
 
   const today = new Date().toISOString().split('T')[0];
   const currentMonth = today.substring(0, 7); // YYYY-MM
@@ -129,10 +161,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                 <span className="text-emerald-200">হিসাব শুরু:</span>
                 <span className="font-semibold">{db.settings.openingDate}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-emerald-200">প্রারম্ভিক উদ্বৃত্ত:</span>
-                <span className="font-semibold">{formatCurrency(db.settings.openingBalance, lang)}</span>
-              </div>
+              {canViewFinanceSummary && (
+                <div className="flex justify-between">
+                  <span className="text-emerald-200">প্রারম্ভিক উদ্বৃত্ত:</span>
+                  <span className="font-semibold">{formatCurrency(db.settings.openingBalance, lang)}</span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -174,12 +208,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
               </div>
             </div>
           </div>
-          <button
-            onClick={() => onNavigate('settings')}
-            className="mt-3 text-xs text-emerald-700 font-semibold hover:underline text-right"
-          >
-            প্রোফাইল পরিবর্তন করুন →
-          </button>
+          {canSettings && (
+            <button
+              onClick={() => onNavigate('settings')}
+              className="mt-3 text-xs text-emerald-700 font-semibold hover:underline text-right"
+            >
+              প্রোফাইল পরিবর্তন করুন →
+            </button>
+          )}
         </div>
 
         {/* Manager Profile Card */}
@@ -212,264 +248,307 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
               </div>
             </div>
           </div>
-          <button
-            onClick={() => onNavigate('settings')}
-            className="mt-3 text-xs text-teal-700 font-semibold hover:underline text-right"
-          >
-            প্রোফাইল পরিবর্তন করুন →
-          </button>
+          {canSettings && (
+            <button
+              onClick={() => onNavigate('settings')}
+              className="mt-3 text-xs text-teal-700 font-semibold hover:underline text-right"
+            >
+              প্রোফাইল পরিবর্তন করুন →
+            </button>
+          )}
         </div>
       </div>
 
       {/* Quick Actions Bar */}
-      <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-        <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">
-          {t.quickActions}
-        </h4>
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
-          <button
-            onClick={() => onNavigate('production')}
-            className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 hover:border-emerald-300 transition text-xs font-semibold text-center"
-          >
-            <Printer className="w-5 h-5 mb-1.5 text-emerald-600" />
-            <span>নতুন প্রডাকশন</span>
-          </button>
+      {hasAnyQuickAction && (
+        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+          <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">
+            {t.quickActions}
+          </h4>
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+            {canProduction && (
+              <button
+                onClick={() => onNavigate('production')}
+                className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 hover:border-emerald-300 transition text-xs font-semibold text-center"
+              >
+                <Printer className="w-5 h-5 mb-1.5 text-emerald-600" />
+                <span>নতুন প্রডাকশন</span>
+              </button>
+            )}
 
-          <button
-            onClick={() => onNavigate('collections')}
-            className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-800 border border-slate-200 hover:border-blue-300 transition text-xs font-semibold text-center"
-          >
-            <CreditCard className="w-5 h-5 mb-1.5 text-blue-600" />
-            <span>কালেকশন রসিদ</span>
-          </button>
+            {canCollections && (
+              <button
+                onClick={() => onNavigate('collections')}
+                className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-800 border border-slate-200 hover:border-blue-300 transition text-xs font-semibold text-center"
+              >
+                <CreditCard className="w-5 h-5 mb-1.5 text-blue-600" />
+                <span>কালেকশন রসিদ</span>
+              </button>
+            )}
 
-          <button
-            onClick={() => onNavigate('billing')}
-            className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-800 border border-slate-200 hover:border-indigo-300 transition text-xs font-semibold text-center"
-          >
-            <FileText className="w-5 h-5 mb-1.5 text-indigo-600" />
-            <span>নতুন বিল তৈরি</span>
-          </button>
+            {canBilling && (
+              <button
+                onClick={() => onNavigate('billing')}
+                className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-800 border border-slate-200 hover:border-indigo-300 transition text-xs font-semibold text-center"
+              >
+                <FileText className="w-5 h-5 mb-1.5 text-indigo-600" />
+                <span>নতুন বিল তৈরি</span>
+              </button>
+            )}
 
-          <button
-            onClick={() => onNavigate('income-expense')}
-            className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 hover:bg-rose-50 text-slate-700 hover:text-rose-800 border border-slate-200 hover:border-rose-300 transition text-xs font-semibold text-center"
-          >
-            <TrendingDown className="w-5 h-5 mb-1.5 text-rose-600" />
-            <span>নতুন ব্যয় এন্ট্রি</span>
-          </button>
+            {canIncomeExpense && (
+              <button
+                onClick={() => onNavigate('income-expense')}
+                className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 hover:bg-rose-50 text-slate-700 hover:text-rose-800 border border-slate-200 hover:border-rose-300 transition text-xs font-semibold text-center"
+              >
+                <TrendingDown className="w-5 h-5 mb-1.5 text-rose-600" />
+                <span>নতুন ব্যয় এন্ট্রি</span>
+              </button>
+            )}
 
-          <button
-            onClick={() => onNavigate('attendance')}
-            className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 hover:bg-amber-50 text-slate-700 hover:text-amber-800 border border-slate-200 hover:border-amber-300 transition text-xs font-semibold text-center"
-          >
-            <Calendar className="w-5 h-5 mb-1.5 text-amber-600" />
-            <span>দৈনিক হাজিরা</span>
-          </button>
+            {canAttendance && (
+              <button
+                onClick={() => onNavigate('attendance')}
+                className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 hover:bg-amber-50 text-slate-700 hover:text-amber-800 border border-slate-200 hover:border-amber-300 transition text-xs font-semibold text-center"
+              >
+                <Calendar className="w-5 h-5 mb-1.5 text-amber-600" />
+                <span>দৈনিক হাজিরা</span>
+              </button>
+            )}
 
-          <button
-            onClick={() => onNavigate('cutting')}
-            className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 hover:bg-purple-50 text-slate-700 hover:text-purple-800 border border-slate-200 hover:border-purple-300 transition text-xs font-semibold text-center"
-          >
-            <Scissors className="w-5 h-5 mb-1.5 text-purple-600" />
-            <span>কাগজ কাটিং</span>
-          </button>
+            {canCutting && (
+              <button
+                onClick={() => onNavigate('cutting')}
+                className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 hover:bg-purple-50 text-slate-700 hover:text-purple-800 border border-slate-200 hover:border-purple-300 transition text-xs font-semibold text-center"
+              >
+                <Scissors className="w-5 h-5 mb-1.5 text-purple-600" />
+                <span>কাগজ কাটিং</span>
+              </button>
+            )}
 
-          <button
-            onClick={() => onNavigate('putti')}
-            className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200 hover:border-teal-300 transition text-xs font-semibold text-center"
-          >
-            <Boxes className="w-5 h-5 mb-1.5 text-teal-600" />
-            <span>পট্টি বিক্রি</span>
-          </button>
+            {canPutti && (
+              <button
+                onClick={() => onNavigate('putti')}
+                className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200 hover:border-teal-300 transition text-xs font-semibold text-center"
+              >
+                <Boxes className="w-5 h-5 mb-1.5 text-teal-600" />
+                <span>পট্টি বিক্রি</span>
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Today's Key Metrics Grid */}
-      <div>
-        <h3 className="text-sm font-bold text-slate-800 mb-3 flex items-center space-x-2">
-          <span>আজকের ব্যবসার সারসংক্ষেপ ({today})</span>
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-          {/* Today Production */}
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-xs font-bold">{t.todayProduction}</span>
-              <Printer className="w-4 h-4 text-emerald-600" />
+      {hasAnyTodayMetric && (
+        <div>
+          <h3 className="text-sm font-bold text-slate-800 mb-3 flex items-center space-x-2">
+            <span>আজকের ব্যবসার সারসংক্ষেপ ({today})</span>
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+            {/* Today Production */}
+            {canProduction && (
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+              <div className="flex items-center justify-between text-slate-500 mb-2">
+                <span className="text-xs font-bold">{t.todayProduction}</span>
+                <Printer className="w-4 h-4 text-emerald-600" />
+              </div>
+              <div className="text-lg font-black text-slate-900">
+                {lang === 'bn' ? toBanglaDigits(todayProductionReams) : todayProductionReams} রিম
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">
+                {lang === 'bn' ? toBanglaDigits(todayProductionForma) : todayProductionForma} ফর্মা ছাপা
+              </p>
             </div>
-            <div className="text-lg font-black text-slate-900">
-              {lang === 'bn' ? toBanglaDigits(todayProductionReams) : todayProductionReams} রিম
-            </div>
-            <p className="text-[11px] text-slate-500 mt-1">
-              {lang === 'bn' ? toBanglaDigits(todayProductionForma) : todayProductionForma} ফর্মা ছাপা
-            </p>
-          </div>
+            )}
 
-          {/* Today Collections */}
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-xs font-bold">{t.todayCollection}</span>
-              <CreditCard className="w-4 h-4 text-blue-600" />
+            {/* Today Collections */}
+            {canCollections && (
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+              <div className="flex items-center justify-between text-slate-500 mb-2">
+                <span className="text-xs font-bold">{t.todayCollection}</span>
+                <CreditCard className="w-4 h-4 text-blue-600" />
+              </div>
+              <div className="text-lg font-black text-blue-700">
+                {formatCurrency(todayTotalCollection, lang)}
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">
+                {todayCollections.length} টি জমা রসিদ
+              </p>
             </div>
-            <div className="text-lg font-black text-blue-700">
-              {formatCurrency(todayTotalCollection, lang)}
-            </div>
-            <p className="text-[11px] text-slate-500 mt-1">
-              {todayCollections.length} টি জমা রসিদ
-            </p>
-          </div>
+            )}
 
-          {/* Today Cutting Cost */}
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-xs font-bold">{t.todayCuttingCost}</span>
-              <Scissors className="w-4 h-4 text-purple-600" />
+            {/* Today Cutting Cost */}
+            {canCutting && (
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+              <div className="flex items-center justify-between text-slate-500 mb-2">
+                <span className="text-xs font-bold">{t.todayCuttingCost}</span>
+                <Scissors className="w-4 h-4 text-purple-600" />
+              </div>
+              <div className="text-lg font-black text-purple-700">
+                {formatCurrency(todayCuttingCost, lang)}
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">
+                {todayCuttingRecords.length} টি কাটিং এন্ট্রি
+              </p>
             </div>
-            <div className="text-lg font-black text-purple-700">
-              {formatCurrency(todayCuttingCost, lang)}
-            </div>
-            <p className="text-[11px] text-slate-500 mt-1">
-              {todayCuttingRecords.length} টি কাটিং এন্ট্রি
-            </p>
-          </div>
+            )}
 
-          {/* Today Putti Sales */}
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-xs font-bold">{t.todayPuttiSale}</span>
-              <Boxes className="w-4 h-4 text-teal-600" />
+            {/* Today Putti Sales */}
+            {canPutti && (
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+              <div className="flex items-center justify-between text-slate-500 mb-2">
+                <span className="text-xs font-bold">{t.todayPuttiSale}</span>
+                <Boxes className="w-4 h-4 text-teal-600" />
+              </div>
+              <div className="text-lg font-black text-teal-700">
+                {formatCurrency(todayPuttiTk, lang)}
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">
+                {lang === 'bn' ? toBanglaDigits(todayPuttiKg) : todayPuttiKg} কেজি পট্টি
+              </p>
             </div>
-            <div className="text-lg font-black text-teal-700">
-              {formatCurrency(todayPuttiTk, lang)}
-            </div>
-            <p className="text-[11px] text-slate-500 mt-1">
-              {lang === 'bn' ? toBanglaDigits(todayPuttiKg) : todayPuttiKg} কেজি পট্টি
-            </p>
-          </div>
+            )}
 
-          {/* Today Attendance */}
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-xs font-bold">{t.todayAttendance}</span>
-              <Users className="w-4 h-4 text-amber-600" />
+            {/* Today Attendance */}
+            {canAttendance && (
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+              <div className="flex items-center justify-between text-slate-500 mb-2">
+                <span className="text-xs font-bold">{t.todayAttendance}</span>
+                <Users className="w-4 h-4 text-amber-600" />
+              </div>
+              <div className="text-lg font-black text-slate-900">
+                <span className="text-emerald-600">{presentEmployeesCount}</span> /{' '}
+                <span className="text-slate-400">{activeEmployees.length}</span>
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">
+                অনুপস্থিত: <span className="text-rose-600 font-bold">{absentEmployeesCount}</span> জন
+              </p>
             </div>
-            <div className="text-lg font-black text-slate-900">
-              <span className="text-emerald-600">{presentEmployeesCount}</span> /{' '}
-              <span className="text-slate-400">{activeEmployees.length}</span>
-            </div>
-            <p className="text-[11px] text-slate-500 mt-1">
-              অনুপস্থিত: <span className="text-rose-600 font-bold">{absentEmployeesCount}</span> জন
-            </p>
-          </div>
+            )}
 
-          {/* Today Cash Income / Expense */}
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-xs font-bold">আজকের ব্যয়</span>
-              <TrendingDown className="w-4 h-4 text-rose-600" />
+            {/* Today Cash Income / Expense */}
+            {canIncomeExpense && (
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+              <div className="flex items-center justify-between text-slate-500 mb-2">
+                <span className="text-xs font-bold">আজকের ব্যয়</span>
+                <TrendingDown className="w-4 h-4 text-rose-600" />
+              </div>
+              <div className="text-lg font-black text-rose-600">
+                {formatCurrency(todayExpense, lang)}
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">
+                আজকের আয়: {formatCurrency(todayIncome, lang)}
+              </p>
             </div>
-            <div className="text-lg font-black text-rose-600">
-              {formatCurrency(todayExpense, lang)}
-            </div>
-            <p className="text-[11px] text-slate-500 mt-1">
-              আজকের আয়: {formatCurrency(todayIncome, lang)}
-            </p>
+            )}
           </div>
         </div>
-      </div>
+      )}
 
       {/* Monthly Financial Health & Outstanding Balances */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Monthly Net Result */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b pb-3">
+      {hasAnyMonthlyCard && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* Monthly Net Result */}
+          {canViewFinanceSummary && (
+          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div>
+                <h4 className="font-bold text-sm text-slate-800">চলতি মাসের আর্থিক সারসংক্ষেপ</h4>
+                <p className="text-xs text-slate-500">মাস: {currentMonth}</p>
+              </div>
+              <div className={`p-2 rounded-lg ${monthlyNet >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
+                {monthlyNet >= 0 ? <TrendingUp className="w-5 h-5" /> : <TrendingDown className="w-5 h-5" />}
+              </div>
+            </div>
+
+            <div className="space-y-2.5 text-xs">
+              <div className="flex justify-between items-center text-slate-600">
+                <span>{t.monthlyIncome}:</span>
+                <span className="font-bold text-emerald-600">{formatCurrency(monthlyIncome, lang)}</span>
+              </div>
+              <div className="flex justify-between items-center text-slate-600">
+                <span>{t.monthlyExpense}:</span>
+                <span className="font-bold text-rose-600">{formatCurrency(monthlyExpense, lang)}</span>
+              </div>
+              <div className="pt-2 border-t flex justify-between items-center text-sm font-black">
+                <span>{t.monthlyNetProfit}:</span>
+                <span className={monthlyNet >= 0 ? 'text-emerald-700' : 'text-rose-700'}>
+                  {formatCurrency(monthlyNet, lang)}
+                </span>
+              </div>
+            </div>
+          </div>
+          )}
+
+          {/* Customer Total Receivables */}
+          {canViewPartyDue && (
+          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div>
+                <h4 className="font-bold text-sm text-slate-800">{t.totalCustomerDue}</h4>
+                <p className="text-xs text-slate-500">{db.parties.length} জন কাস্টমার/পার্টি</p>
+              </div>
+              <div className="p-2 rounded-lg bg-amber-50 text-amber-700">
+                <BadgeDollarSign className="w-5 h-5" />
+              </div>
+            </div>
+
             <div>
-              <h4 className="font-bold text-sm text-slate-800">চলতি মাসের আর্থিক সারসংক্ষেপ</h4>
-              <p className="text-xs text-slate-500">মাস: {currentMonth}</p>
+              <div className="text-2xl font-black text-amber-600">
+                {formatCurrency(totalCustomerDue, lang)}
+              </div>
+              <p className="text-xs text-slate-500 mt-2">
+                সব কাস্টমারের প্রারম্ভিক বকেয়া ও ইনভয়েস হতে মোট প্রাপ্য টাকা।
+              </p>
             </div>
-            <div className={`p-2 rounded-lg ${monthlyNet >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
-              {monthlyNet >= 0 ? <TrendingUp className="w-5 h-5" /> : <TrendingDown className="w-5 h-5" />}
-            </div>
-          </div>
 
-          <div className="space-y-2.5 text-xs">
-            <div className="flex justify-between items-center text-slate-600">
-              <span>{t.monthlyIncome}:</span>
-              <span className="font-bold text-emerald-600">{formatCurrency(monthlyIncome, lang)}</span>
-            </div>
-            <div className="flex justify-between items-center text-slate-600">
-              <span>{t.monthlyExpense}:</span>
-              <span className="font-bold text-rose-600">{formatCurrency(monthlyExpense, lang)}</span>
-            </div>
-            <div className="pt-2 border-t flex justify-between items-center text-sm font-black">
-              <span>{t.monthlyNetProfit}:</span>
-              <span className={monthlyNet >= 0 ? 'text-emerald-700' : 'text-rose-700'}>
-                {formatCurrency(monthlyNet, lang)}
-              </span>
-            </div>
+            {canParties && (
+              <button
+                onClick={() => onNavigate('parties')}
+                className="w-full py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-lg text-xs font-bold transition text-center"
+              >
+                পার্টি খাতা দেখুন →
+              </button>
+            )}
           </div>
-        </div>
+          )}
 
-        {/* Customer Total Receivables */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b pb-3">
+          {/* Employee Total Advances */}
+          {canPayroll && (
+          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div>
+                <h4 className="font-bold text-sm text-slate-800">{t.totalEmployeeAdvance}</h4>
+                <p className="text-xs text-slate-500">{activeEmployees.length} জন সক্রিয় কর্মচারী</p>
+              </div>
+              <div className="p-2 rounded-lg bg-purple-50 text-purple-700">
+                <Users className="w-5 h-5" />
+              </div>
+            </div>
+
             <div>
-              <h4 className="font-bold text-sm text-slate-800">{t.totalCustomerDue}</h4>
-              <p className="text-xs text-slate-500">{db.parties.length} জন কাস্টমার/পার্টি</p>
+              <div className="text-2xl font-black text-purple-600">
+                {formatCurrency(totalEmployeeAdvance, lang)}
+              </div>
+              <p className="text-xs text-slate-500 mt-2">
+                কর্মচারীদের বিতরণকৃত অবশিষ্ট অগ্রিম টাকা (যা বেতন হতে কর্তনযোগ্য)।
+              </p>
             </div>
-            <div className="p-2 rounded-lg bg-amber-50 text-amber-700">
-              <BadgeDollarSign className="w-5 h-5" />
-            </div>
-          </div>
 
-          <div>
-            <div className="text-2xl font-black text-amber-600">
-              {formatCurrency(totalCustomerDue, lang)}
-            </div>
-            <p className="text-xs text-slate-500 mt-2">
-              সব কাস্টমারের প্রারম্ভিক বকেয়া ও ইনভয়েস হতে মোট প্রাপ্য টাকা।
-            </p>
+            <button
+              onClick={() => onNavigate('payroll')}
+              className="w-full py-2 bg-purple-50 hover:bg-purple-100 text-purple-800 rounded-lg text-xs font-bold transition text-center"
+            >
+              অগ্রিম ও বেতন শিট →
+            </button>
           </div>
-
-          <button
-            onClick={() => onNavigate('parties')}
-            className="w-full py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-lg text-xs font-bold transition text-center"
-          >
-            পার্টি খাতা দেখুন →
-          </button>
+          )}
         </div>
-
-        {/* Employee Total Advances */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b pb-3">
-            <div>
-              <h4 className="font-bold text-sm text-slate-800">{t.totalEmployeeAdvance}</h4>
-              <p className="text-xs text-slate-500">{activeEmployees.length} জন সক্রিয় কর্মচারী</p>
-            </div>
-            <div className="p-2 rounded-lg bg-purple-50 text-purple-700">
-              <Users className="w-5 h-5" />
-            </div>
-          </div>
-
-          <div>
-            <div className="text-2xl font-black text-purple-600">
-              {formatCurrency(totalEmployeeAdvance, lang)}
-            </div>
-            <p className="text-xs text-slate-500 mt-2">
-              কর্মচারীদের বিতরণকৃত অবশিষ্ট অগ্রিম টাকা (যা বেতন হতে কর্তনযোগ্য)।
-            </p>
-          </div>
-
-          <button
-            onClick={() => onNavigate('payroll')}
-            className="w-full py-2 bg-purple-50 hover:bg-purple-100 text-purple-800 rounded-lg text-xs font-bold transition text-center"
-          >
-            অগ্রিম ও বেতন শিট →
-          </button>
-        </div>
-      </div>
+      )}
 
       {/* Business & Financial Visual Analytics */}
+      {hasAnyChart && (
       <SectorChartPanel
         title="ব্যবসার সামগ্রিক গ্রাফ ও বিশ্লেষণ (Visual Analytics)"
         subtitle="সাম্প্রতিক আয়-ব্যয়, প্রডাকশন, বকেয়া পার্টি ও মাসিক খরচের চিত্র"
@@ -530,47 +609,56 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
 
           return (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <VerticalBarChart
-                title="আয় বনাম ব্যয় (সাম্প্রতিক তারিখ)"
-                data={cashflowData}
-                primaryLabel="আয়"
-                secondaryLabel="ব্যয়"
-                primaryColor="#059669"
-                secondaryColor="#e11d48"
-                valueType="currency"
-                lang={lang}
-                numFmt={numFmt}
-              />
-              <VerticalBarChart
-                title="প্রডাকশন ট্রেন্ড (রিম)"
-                data={prodData}
-                primaryLabel="উৎপাদন (রিম)"
-                primaryColor="#4f46e5"
-                valueType="number"
-                unitSuffix="রিম"
-                lang={lang}
-                numFmt={numFmt}
-              />
-              <HorizontalBarList
-                title="সর্বোচ্চ বকেয়া পার্টিসমূহ"
-                data={partyDueData}
-                valueType="currency"
-                barColor="#d97706"
-                lang={lang}
-                numFmt={numFmt}
-              />
-              <DonutChartCard
-                title="চলতি মাসের ব্যয়ের খাতসমূহ"
-                slices={expSlices}
-                centerLabel="মোট ব্যয়"
-                valueType="currency"
-                lang={lang}
-                numFmt={numFmt}
-              />
+              {canViewFinanceSummary && (
+                <VerticalBarChart
+                  title="আয় বনাম ব্যয় (সাম্প্রতিক তারিখ)"
+                  data={cashflowData}
+                  primaryLabel="আয়"
+                  secondaryLabel="ব্যয়"
+                  primaryColor="#059669"
+                  secondaryColor="#e11d48"
+                  valueType="currency"
+                  lang={lang}
+                  numFmt={numFmt}
+                />
+              )}
+              {canProduction && (
+                <VerticalBarChart
+                  title="প্রডাকশন ট্রেন্ড (রিম)"
+                  data={prodData}
+                  primaryLabel="উৎপাদন (রিম)"
+                  primaryColor="#4f46e5"
+                  valueType="number"
+                  unitSuffix="রিম"
+                  lang={lang}
+                  numFmt={numFmt}
+                />
+              )}
+              {canViewPartyDue && (
+                <HorizontalBarList
+                  title="সর্বোচ্চ বকেয়া পার্টিসমূহ"
+                  data={partyDueData}
+                  valueType="currency"
+                  barColor="#d97706"
+                  lang={lang}
+                  numFmt={numFmt}
+                />
+              )}
+              {canViewFinanceSummary && (
+                <DonutChartCard
+                  title="চলতি মাসের ব্যয়ের খাতসমূহ"
+                  slices={expSlices}
+                  centerLabel="মোট ব্যয়"
+                  valueType="currency"
+                  lang={lang}
+                  numFmt={numFmt}
+                />
+              )}
             </div>
           );
         })()}
       </SectorChartPanel>
+      )}
     </div>
   );
 };

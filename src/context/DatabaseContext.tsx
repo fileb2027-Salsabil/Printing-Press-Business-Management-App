@@ -1170,6 +1170,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Debounced Push to Firestore Cloud on local changes (per activeBusinessId)
   useEffect(() => {
     if (!isReady || !currentUser || isQuotaExceeded || isCloudQuotaExhausted()) return;
+    if (checkReadOnly()) return;
     if (!hasLoadedCloudOnce.current || loadedBusinessIdRef.current !== activeBusinessId) return;
 
     if (isRemoteCloudUpdate.current) {
@@ -3953,7 +3954,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         role: isSuperAdminEmail ? 'super_admin' : isShopOwner || isFlagshipAdmin ? 'admin' : 'custom',
         businessId: activeBusinessId,
         permissions: {
-          dashboard: autoApprove,
+          dashboard: true,
           parties: autoApprove,
           books: autoApprove,
           production: autoApprove,
@@ -4210,6 +4211,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     (module: AppPermissionModule): boolean => {
       if (isMainAdmin) return false;
       if (currentBusiness?.status === 'suspended') return true;
+      if (module === 'dashboard') return false;
       if (!subscriptionInfo.isExpired) return false;
       const freeSet = new Set(saasRegistry.platformSettings.freeModules || []);
       if (freeSet.has(module)) return false;
@@ -4247,6 +4249,9 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
       if (!currentUserAccess || currentUserAccess.status !== 'approved') {
         return false;
+      }
+      if (module === 'dashboard') {
+        return true;
       }
       if (module === 'dataMgmt') {
         if (isAdminPanelUnlocked) return true;
@@ -5159,6 +5164,8 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     const allowedModules = getPermittedExportModules();
+    const canExportOpeningBalance =
+      canAccessModule('incomeExpense') || canAccessModule('reports');
     const scopedPayload: Record<string, any> = {
       _scopedBackup: {
         version: 1,
@@ -5170,8 +5177,24 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       settings: {
         name: db.settings.name,
         nameEn: db.settings.nameEn,
+        address: db.settings.address,
+        phone: db.settings.phone,
+        email: db.settings.email,
+        logoUrl: db.settings.logoUrl,
+        owner: db.settings.owner ? { ...db.settings.owner } : undefined,
+        manager: db.settings.manager ? { ...db.settings.manager } : undefined,
+        openingDate: db.settings.openingDate,
+        ...(canExportOpeningBalance ? { openingBalance: db.settings.openingBalance } : {}),
         language: db.settings.language,
+        font: db.settings.font,
+        theme: db.settings.theme,
+        sheetsPerReam: db.settings.sheetsPerReam,
         numberFormat: db.settings.numberFormat,
+        isConfigured: db.settings.isConfigured,
+        preparedByName: db.settings.preparedByName,
+        preparedBySignatureUrl: db.settings.preparedBySignatureUrl,
+        managerSignatureUrl: db.settings.managerSignatureUrl,
+        ownerSignatureUrl: db.settings.ownerSignatureUrl,
       },
     };
 
@@ -5243,9 +5266,46 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           fullAdmin || canAccessModule(mod);
         const allowKey = (mod: AppPermissionModule) =>
           fileAllowed.includes(mod) && permittedForUser(mod);
+        const canRestoreOpeningBalance =
+          fullAdmin || canAccessModule('incomeExpense') || canAccessModule('reports');
 
         setDb((prev) => {
           const next: DatabaseState = { ...prev };
+          if (parsed.settings && typeof parsed.settings === 'object') {
+            const ps = parsed.settings;
+            next.settings = {
+              ...prev.settings,
+              name: ps.name || prev.settings.name,
+              nameEn: ps.nameEn || prev.settings.nameEn,
+              address: ps.address ?? prev.settings.address,
+              phone: ps.phone ?? prev.settings.phone,
+              email: ps.email ?? prev.settings.email,
+              logoUrl: ps.logoUrl ?? prev.settings.logoUrl,
+              owner: ps.owner
+                ? { ...prev.settings.owner, ...ps.owner }
+                : prev.settings.owner,
+              manager: ps.manager
+                ? { ...prev.settings.manager, ...ps.manager }
+                : prev.settings.manager,
+              openingDate: ps.openingDate ?? prev.settings.openingDate,
+              openingBalance: canRestoreOpeningBalance
+                ? (ps.openingBalance ?? prev.settings.openingBalance)
+                : prev.settings.openingBalance,
+              language: ps.language ?? prev.settings.language,
+              font: ps.font ?? prev.settings.font,
+              theme: ps.theme ?? prev.settings.theme,
+              sheetsPerReam: ps.sheetsPerReam ?? prev.settings.sheetsPerReam,
+              numberFormat: ps.numberFormat ?? prev.settings.numberFormat,
+              preparedByName: ps.preparedByName ?? prev.settings.preparedByName,
+              preparedBySignatureUrl:
+                ps.preparedBySignatureUrl ?? prev.settings.preparedBySignatureUrl,
+              managerSignatureUrl:
+                ps.managerSignatureUrl ?? prev.settings.managerSignatureUrl,
+              ownerSignatureUrl:
+                ps.ownerSignatureUrl ?? prev.settings.ownerSignatureUrl,
+              isConfigured: Boolean(ps.isConfigured || ps.name || prev.settings.isConfigured),
+            };
+          }
           if (allowKey('parties') && Array.isArray(parsed.parties)) {
             next.parties = mergeById(prev.parties, parsed.parties);
           }

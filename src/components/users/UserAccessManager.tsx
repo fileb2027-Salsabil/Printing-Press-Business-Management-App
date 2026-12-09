@@ -163,7 +163,7 @@ export const UserAccessManager: React.FC = () => {
     setEditStatus(user.status);
     setEditIsReadOnly(user.role === 'viewer' || !!user.isReadOnly);
     setEditPermissions({
-      dashboard: !!user.permissions?.dashboard,
+      dashboard: true,
       parties: !!user.permissions?.parties,
       books: !!user.permissions?.books,
       production: !!user.permissions?.production,
@@ -192,7 +192,7 @@ export const UserAccessManager: React.FC = () => {
     setEditRole('custom');
     setEditIsReadOnly(false);
     setEditPermissions({
-      dashboard: false,
+      dashboard: true,
       parties: false,
       books: false,
       production: false,
@@ -329,11 +329,12 @@ export const UserAccessManager: React.FC = () => {
 
   const deselectAllModules = () => {
     const updated: any = {};
-    MODULES_CONFIG.forEach((m) => (updated[m.key] = false));
+    MODULES_CONFIG.forEach((m) => (updated[m.key] = m.key === 'dashboard'));
     setEditPermissions(updated);
   };
 
   const toggleModule = (key: AppPermissionModule) => {
+    if (key === 'dashboard') return;
     setEditPermissions((prev) => ({
       ...prev,
       [key]: !prev[key],
@@ -938,12 +939,21 @@ export const UserAccessManager: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[340px] overflow-y-auto p-1.5 border border-slate-200 rounded-xl bg-slate-50/50">
                     {MODULES_CONFIG.map((mod) => {
-                      const isChecked = !!editPermissions[mod.key];
+                      const isAlwaysOn = mod.key === 'dashboard';
+                      const isChecked = isAlwaysOn ? true : !!editPermissions[mod.key];
                       return (
                         <label
                           key={mod.key}
-                          onClick={() => toggleModule(mod.key)}
-                          className={`flex items-start space-x-2 p-2 rounded-lg border transition cursor-pointer ${
+                          onClick={(e) => {
+                            if (isAlwaysOn) {
+                              e.preventDefault();
+                              return;
+                            }
+                            toggleModule(mod.key);
+                          }}
+                          className={`flex items-start space-x-2 p-2 rounded-lg border transition ${
+                            isAlwaysOn ? 'cursor-default' : 'cursor-pointer'
+                          } ${
                             isChecked
                               ? 'bg-indigo-50/60 border-indigo-200 text-indigo-950'
                               : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -952,6 +962,7 @@ export const UserAccessManager: React.FC = () => {
                           <input
                             type="checkbox"
                             checked={isChecked}
+                            disabled={isAlwaysOn}
                             onChange={() => {}}
                             className="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500"
                           />
@@ -959,11 +970,13 @@ export const UserAccessManager: React.FC = () => {
                             <div className="flex items-center justify-between gap-1">
                               <span className="font-bold text-[11px] truncate">{mod.label}</span>
                               <span className="text-[9px] px-1 rounded bg-slate-100 text-slate-500 font-medium shrink-0">
-                                {mod.category}
+                                {isAlwaysOn ? 'সবার জন্য' : mod.category}
                               </span>
                             </div>
                             <p className="text-[10px] text-slate-500 leading-tight truncate">
-                              {mod.description}
+                              {isAlwaysOn
+                                ? 'সবার জন্য উন্মুক্ত (শুধু অনুমোদিত অংশ দেখাবে)'
+                                : mod.description}
                             </p>
                           </div>
                         </label>
