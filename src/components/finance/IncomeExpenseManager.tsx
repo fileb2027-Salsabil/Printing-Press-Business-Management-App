@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 
 export const IncomeExpenseManager: React.FC = () => {
-  const { db, addTransaction, deleteTransaction, updateSettings, isReadOnly } = useDatabase();
+  const { db, addTransaction, addCollection, deleteTransaction, updateSettings, getPartyBalance, isReadOnly } = useDatabase();
   const lang = db.settings.language;
   const t = translations[lang];
 
@@ -37,11 +37,15 @@ export const IncomeExpenseManager: React.FC = () => {
   const [categoryFilter, setCategoryFilter] = useState('');
   const [dateFilter, setDateFilter] = useState('');
   const [search, setSearch] = useState('');
+  const [filterPartyId, setFilterPartyId] = useState('');
+  const [isFilterPartyDropdownOpen, setIsFilterPartyDropdownOpen] = useState(false);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalType, setModalType] = useState<'income' | 'expense'>('expense');
   const [categorySearch, setCategorySearch] = useState('');
   const [isCatDropdownOpen, setIsCatDropdownOpen] = useState(false);
+  const [modalPartySearch, setModalPartySearch] = useState('');
+  const [isModalPartyDropdownOpen, setIsModalPartyDropdownOpen] = useState(false);
   const [selectedTxSlip, setSelectedTxSlip] = useState<IncomeExpenseTransaction | null>(null);
   const [txToDelete, setTxToDelete] = useState<IncomeExpenseTransaction | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
@@ -128,6 +132,27 @@ export const IncomeExpenseManager: React.FC = () => {
     setIsCatDropdownOpen(false);
   };
 
+  const isPartyCollectionCategory =
+    modalType === 'income' &&
+    (form.category === 'কালেকশন / পার্টি থেকে আয়' ||
+      form.category === 'প্রিন্টিং বিল থেকে আয়' ||
+      form.category.includes('কালেকশন') ||
+      form.category.includes('পার্টি'));
+
+  const selectedModalParty = db.parties.find((p) => p.id === form.partyId);
+  const matchingModalParties = modalPartySearch.trim()
+    ? db.parties.filter((p) =>
+        matchesAnyField([p.name, p.phone, p.contactPerson], modalPartySearch)
+      )
+    : [];
+
+  const selectedFilterParty = db.parties.find((p) => p.id === filterPartyId);
+  const matchingFilterParties = search.trim()
+    ? db.parties.filter((p) =>
+        matchesAnyField([p.name, p.phone, p.contactPerson], search)
+      )
+    : [];
+
   const handleOpenModal = (type: 'income' | 'expense') => {
     if (isReadOnly) return;
     setErrorMessage('');
@@ -135,6 +160,8 @@ export const IncomeExpenseManager: React.FC = () => {
     setModalType(type);
     setCategorySearch('');
     setIsCatDropdownOpen(false);
+    setModalPartySearch('');
+    setIsModalPartyDropdownOpen(false);
     setForm({
       date: today,
       type,
@@ -158,17 +185,41 @@ export const IncomeExpenseManager: React.FC = () => {
       return;
     }
 
-    addTransaction({
-      ...form,
-      sourceType: 'manual',
-    });
+    if (
+      modalType === 'income' &&
+      selectedModalParty &&
+      form.category === 'কালেকশন / পার্টি থেকে আয়'
+    ) {
+      addCollection({
+        receiptNo: form.referenceNo || `REC-${Date.now().toString().slice(-6)}`,
+        date: form.date,
+        partyId: selectedModalParty.id,
+        partyName: selectedModalParty.name,
+        amount: form.amount,
+        paymentMethod: (form.paymentMethod as any) || 'cash',
+        notes: form.description || undefined,
+      });
+    } else {
+      addTransaction({
+        ...form,
+        partyId: selectedModalParty ? selectedModalParty.id : undefined,
+        partyName: selectedModalParty ? selectedModalParty.name : undefined,
+        description:
+          form.description ||
+          (selectedModalParty ? `${form.category} (${selectedModalParty.name})` : ''),
+        sourceType: 'manual',
+      });
+    }
 
     setSuccessMessage(`${modalType === 'income' ? 'আয়' : 'ব্যয়'} লেনদেন (${formatCurrency(form.amount, lang)}) সফলভাবে সেভ হয়েছে! নতুন এন্ট্রি করতে পারেন।`);
     setTimeout(() => setSuccessMessage(''), 4500);
 
+    setModalPartySearch('');
+    setIsModalPartyDropdownOpen(false);
     setForm((prev) => ({
       ...prev,
       amount: 0,
+      partyId: '',
       referenceNo: `REF-${Date.now().toString().slice(-6)}`,
       description: '',
     }));
@@ -184,10 +235,14 @@ export const IncomeExpenseManager: React.FC = () => {
     const matchType = activeType === 'all' ? true : tx.type === activeType;
     const matchCategory = categoryFilter ? tx.category === categoryFilter : true;
     const matchDate = dateFilter ? tx.date === dateFilter : true;
-    const matchSearch = search
-      ? matchesAnyField([tx.category, tx.description, tx.referenceNo], search)
+    const matchParty = selectedFilterParty
+      ? tx.partyId === selectedFilterParty.id ||
+        matchesAnyField([tx.partyName, tx.description], selectedFilterParty.name)
       : true;
-    return matchType && matchCategory && matchDate && matchSearch;
+    const matchSearch = search
+      ? matchesAnyField([tx.category, tx.description, tx.referenceNo, tx.partyName], search)
+      : true;
+    return matchType && matchCategory && matchDate && matchParty && matchSearch;
   });
 
   const totalIncome = filteredTransactions
@@ -241,6 +296,12 @@ export const IncomeExpenseManager: React.FC = () => {
               <span className="text-slate-500 font-semibold">হিসাবের খাত / ক্যাটাগরি:</span>
               <span className="font-bold text-slate-900 text-sm">{selectedTxSlip.category}</span>
             </div>
+            {selectedTxSlip.partyName && (
+              <div className="flex justify-between border-b pb-2">
+                <span className="text-slate-500 font-semibold">পার্টি / গ্রাহকের নাম:</span>
+                <span className="font-bold text-slate-900 text-sm">{selectedTxSlip.partyName}</span>
+              </div>
+            )}
             <div className="flex justify-between border-b pb-2">
               <span className="text-slate-500 font-semibold">তারিখ:</span>
               <span className="font-bold">{formatDate(selectedTxSlip.date, lang)}</span>
@@ -451,15 +512,79 @@ export const IncomeExpenseManager: React.FC = () => {
           </button>
         </div>
 
-        <div className="flex-1 min-w-[180px] flex items-center space-x-2 px-2">
-          <Search className="w-4 h-4 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="খাত বা বিবরণ খুঁজুন..."
-            className="w-full text-xs outline-none bg-transparent"
-          />
+        <div className="flex-1 min-w-[220px] relative">
+          {selectedFilterParty ? (
+            <div className="flex items-center justify-between px-2.5 py-1 bg-emerald-50 border border-emerald-300 rounded-lg text-xs">
+              <span className="font-bold text-emerald-900 truncate">
+                পার্টি: {selectedFilterParty.name}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setFilterPartyId('');
+                  setSearch('');
+                  setIsFilterPartyDropdownOpen(false);
+                }}
+                className="text-emerald-700 hover:text-rose-600 ml-2 shrink-0 cursor-pointer"
+                title="পার্টি ফিল্টার বাতিল করুন"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center space-x-2 px-2">
+              <Search className="w-4 h-4 text-slate-400 shrink-0" />
+              <input
+                type="text"
+                autoComplete="off"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setIsFilterPartyDropdownOpen(true);
+                }}
+                onFocus={() => setIsFilterPartyDropdownOpen(true)}
+                placeholder="পার্টির নাম, খাত বা বিবরণ খুঁজুন..."
+                className="w-full text-xs outline-none bg-transparent"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setIsFilterPartyDropdownOpen(false);
+                  }}
+                  className="text-slate-400 hover:text-slate-700 shrink-0 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+
+          {!selectedFilterParty && isFilterPartyDropdownOpen && search.trim().length > 0 && matchingFilterParties.length > 0 && (
+            <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-slate-200 rounded-xl shadow-xl max-h-44 overflow-y-auto divide-y divide-slate-100">
+              {matchingFilterParties.map((p) => (
+                <button
+                  type="button"
+                  key={p.id}
+                  onClick={() => {
+                    setFilterPartyId(p.id);
+                    setSearch('');
+                    setIsFilterPartyDropdownOpen(false);
+                  }}
+                  className="w-full text-left px-3 py-1.5 hover:bg-emerald-50 flex items-center justify-between text-xs transition cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <span className="font-bold text-slate-900 block truncate">{p.name}</span>
+                    <span className="text-[10px] text-slate-400">
+                      {p.phone || 'ফোন নেই'} • বকেয়া: {formatCurrency(getPartyBalance(p.id), lang)}
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-bold text-emerald-700 shrink-0 ml-2">সিলেক্ট</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center space-x-2 border-l pl-3">
@@ -736,6 +861,103 @@ export const IncomeExpenseManager: React.FC = () => {
                   )}
                 </div>
               </div>
+
+              {isPartyCollectionCategory && (
+                <div className="relative bg-emerald-50/50 border border-emerald-200 rounded-xl p-2 space-y-1">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-[11px] font-bold text-emerald-900">
+                      পার্টি নির্বাচন (পার্টির নাম লিখে সার্চ ও সিলেক্ট করুন)
+                    </label>
+                    {selectedModalParty && (
+                      <span className="text-[10px] font-bold text-emerald-800">
+                        বর্তমান বকেয়া: {formatCurrency(getPartyBalance(selectedModalParty.id), lang)}
+                      </span>
+                    )}
+                  </div>
+
+                  {selectedModalParty ? (
+                    <div className="flex items-center justify-between bg-white border border-emerald-300 rounded-lg px-2.5 py-1.5 text-xs">
+                      <div className="min-w-0">
+                        <span className="font-bold text-slate-900">{selectedModalParty.name}</span>
+                        {selectedModalParty.phone && (
+                          <span className="text-[10px] text-slate-500 ml-2">({selectedModalParty.phone})</span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForm((prev) => ({ ...prev, partyId: '' }));
+                          setModalPartySearch('');
+                          setIsModalPartyDropdownOpen(false);
+                        }}
+                        className="text-slate-400 hover:text-rose-600 p-0.5 ml-2 shrink-0 cursor-pointer"
+                        title="পার্টি পরিবর্তন করুন"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2 pointer-events-none" />
+                      <input
+                        type="text"
+                        autoComplete="off"
+                        value={modalPartySearch}
+                        onChange={(e) => {
+                          setModalPartySearch(e.target.value);
+                          setIsModalPartyDropdownOpen(true);
+                        }}
+                        onFocus={() => setIsModalPartyDropdownOpen(true)}
+                        placeholder="পার্টির নাম লিখুন (বাংলা বা ইংরেজি)..."
+                        className="w-full border border-emerald-300 rounded-lg pl-8 pr-7 py-1.5 text-xs bg-white font-semibold text-slate-900"
+                      />
+                      {modalPartySearch && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setModalPartySearch('');
+                            setIsModalPartyDropdownOpen(false);
+                          }}
+                          className="absolute right-2 top-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {!selectedModalParty && isModalPartyDropdownOpen && modalPartySearch.trim().length > 0 && (
+                    <div className="border border-emerald-200 bg-white rounded-lg shadow-lg max-h-32 overflow-y-auto divide-y divide-slate-100">
+                      {matchingModalParties.length > 0 ? (
+                        matchingModalParties.map((p) => (
+                          <button
+                            type="button"
+                            key={p.id}
+                            onClick={() => {
+                              setForm((prev) => ({ ...prev, partyId: p.id }));
+                              setModalPartySearch('');
+                              setIsModalPartyDropdownOpen(false);
+                            }}
+                            className="w-full text-left px-3 py-1.5 text-xs hover:bg-emerald-50 flex items-center justify-between cursor-pointer"
+                          >
+                            <div className="min-w-0">
+                              <span className="font-bold text-slate-900 block truncate">{p.name}</span>
+                              <span className="text-[10px] text-slate-500">
+                                {p.phone || 'ফোন নেই'} • বকেয়া: {formatCurrency(getPartyBalance(p.id), lang)}
+                              </span>
+                            </div>
+                            <span className="text-[10px] font-bold text-emerald-700 shrink-0 ml-2">সিলেক্ট</span>
+                          </button>
+                        ))
+                      ) : (
+                        <p className="p-2 text-center text-[11px] text-slate-400">
+                          এই নামে কোনো পার্টি পাওয়া যায়নি
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2.5 border-t">
                 <input
