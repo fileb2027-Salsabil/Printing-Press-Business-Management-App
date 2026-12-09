@@ -24,6 +24,7 @@ import {
   Users,
   AlertCircle,
   History,
+  X,
 } from 'lucide-react';
 
 export const PayrollManager: React.FC = () => {
@@ -1107,26 +1108,23 @@ export const PayrollManager: React.FC = () => {
 
             <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
+                <table className="w-full text-[11px] sm:text-xs text-left">
                   <thead className="bg-slate-100 text-slate-700 font-bold border-b">
                     <tr>
-                      <th className="p-3">কর্মচারীর নাম</th>
-                      <th className="p-3">পদবি</th>
-                      <th className="p-3 text-right">মূল বেতন</th>
-                      <th className="p-3 text-center">উপস্থিতি (দিন)</th>
-                      <th className="p-3 text-right">হাজিরা বেতন</th>
-                      <th className="p-3 text-right">হাজিরা বোনাস</th>
-                      <th className="p-3 text-right">OT টাকা</th>
-                      <th className="p-3 text-right">অগ্রিম কর্তন</th>
-                      <th className="p-3 text-right font-black">নিট প্রদেয়</th>
-                      <th className="p-3 text-center">অবস্থা</th>
-                      <th className="p-3 text-right no-print">অ্যাকশন</th>
+                      <th className="px-2 py-2.5">কর্মচারী ও পদবি</th>
+                      <th className="px-2 py-2.5 text-right">মূল বেতন</th>
+                      <th className="px-2 py-2.5 text-center">উপস্থিতি ও হাজিরা</th>
+                      <th className="px-2 py-2.5 text-right">বোনাস ও OT</th>
+                      <th className="px-2 py-2.5 text-right">অগ্রিম কর্তন</th>
+                      <th className="px-2 py-2.5 text-right font-black">নিট প্রদেয়</th>
+                      <th className="px-2 py-2.5 text-center">অবস্থা</th>
+                      <th className="px-2 py-2.5 text-right no-print">অ্যাকশন</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-medium">
                     {monthPayrolls.length === 0 ? (
                       <tr>
-                        <td colSpan={11} className="p-8 text-center text-slate-500 space-y-3">
+                        <td colSpan={8} className="p-8 text-center text-slate-500 space-y-3">
                           <p className="text-sm font-semibold">এই মাসের বেতন এখনও প্রস্তুত করা হয়নি।</p>
                           {!isReadOnly && (
                             <button
@@ -1142,27 +1140,37 @@ export const PayrollManager: React.FC = () => {
                     ) : (
                       monthPayrolls.map((pr) => (
                         <tr key={pr.id} className="hover:bg-slate-50 transition">
-                          <td className="p-3 font-bold text-slate-900">
-                            <span>{pr.employeeName}</span>
+                          <td className="px-2 py-2.5">
+                            <span className="font-bold text-slate-900 block">{pr.employeeName}</span>
+                            <span className="text-[10px] text-slate-500 block">{pr.designation}</span>
                             {(pr.employeeDueAdded || 0) > 0 && (
-                              <span className="block text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded mt-0.5 w-fit">
+                              <span className="inline-block text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded mt-0.5">
                                 {(pr.carryForwardDueApplied || 0) > 0
                                   ? `পাওনা/আগের কম পরিশোধ যোগ +${formatCurrency(pr.employeeDueAdded || 0, lang)}`
                                   : `কোম্পানী থেকে পাওনা যোগ +${formatCurrency(pr.employeeDueAdded || 0, lang)}`}
                               </span>
                             )}
                           </td>
-                          <td className="p-3 text-slate-600">{pr.designation}</td>
-                          <td className="p-3 text-right font-semibold">{formatCurrency(pr.basicSalary, lang)}</td>
-                          <td className="p-3 text-center font-bold text-emerald-700">
-                            {pr.presentDays} <span className="text-[10px] text-slate-400">/ {pr.daysInMonth}</span>
+                          <td className="px-2 py-2.5 text-right font-semibold whitespace-nowrap">
+                            {formatCurrency(pr.basicSalary, lang)}
                           </td>
-                          <td className="p-3 text-right">{formatCurrency(pr.attendanceSalary, lang)}</td>
-                          <td className="p-3 text-right font-bold text-emerald-700">
-                            {pr.attendanceBonus > 0 ? `+${formatCurrency(pr.attendanceBonus, lang)}` : '-'}
+                          <td className="px-2 py-2.5 text-center">
+                            <span className="font-bold text-emerald-700 block">
+                              {pr.presentDays} <span className="text-[10px] text-slate-400">/ {pr.daysInMonth} দিন</span>
+                            </span>
+                            <span className="text-[10px] text-slate-600 font-semibold block">
+                              {formatCurrency(pr.attendanceSalary, lang)}
+                            </span>
                           </td>
-                          <td className="p-3 text-right text-amber-700 font-semibold">{formatCurrency(pr.otPay, lang)}</td>
-                          <td className="p-3 text-right text-purple-700 font-bold">
+                          <td className="px-2 py-2.5 text-right whitespace-nowrap">
+                            <span className="block font-bold text-emerald-700">
+                              বোনাস: {pr.attendanceBonus > 0 ? `+${formatCurrency(pr.attendanceBonus, lang)}` : '-'}
+                            </span>
+                            <span className="block text-[10px] text-amber-700 font-semibold">
+                              OT: {formatCurrency(pr.otPay, lang)}
+                            </span>
+                          </td>
+                          <td className="px-2 py-2.5 text-right text-purple-700 font-bold">
                             {(() => {
                               const rowAdv = getPayrollAdvanceBreakdown(pr);
                               if (pr.advanceDeduction > 0) {
@@ -1201,30 +1209,30 @@ export const PayrollManager: React.FC = () => {
                               return '-';
                             })()}
                           </td>
-                          <td className="p-3 text-right font-black text-slate-900 text-sm bg-slate-50/50">
-                            <span>{formatCurrency(pr.netPayable, lang)}</span>
+                          <td className="px-2 py-2.5 text-right font-black text-slate-900 text-sm bg-slate-50/50">
+                            <span className="whitespace-nowrap">{formatCurrency(pr.netPayable, lang)}</span>
                             {pr.status === 'paid' && (pr.carryForwardDueCreated || 0) > 0 && (
-                              <span className="block text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded mt-0.5">
+                              <span className="block text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1 py-0.5 rounded mt-0.5">
                                 পরিশোধ: {formatCurrency(pr.paidAmount ?? pr.netPayable, lang)} (বাকি {formatCurrency(pr.carryForwardDueCreated || 0, lang)} পরের মাসে)
                               </span>
                             )}
                             {pr.status === 'paid' && (pr.carryForwardAdvanceCreated || 0) > 0 && (
-                              <span className="block text-[10px] font-bold text-purple-800 bg-purple-50 border border-purple-200 px-1.5 py-0.5 rounded mt-0.5">
+                              <span className="block text-[10px] font-bold text-purple-800 bg-purple-50 border border-purple-200 px-1 py-0.5 rounded mt-0.5">
                                 পরিশোধ: {formatCurrency(pr.paidAmount ?? pr.netPayable, lang)} (+{formatCurrency(pr.carryForwardAdvanceCreated || 0, lang)} অগ্রিম)
                               </span>
                             )}
                           </td>
-                          <td className="p-3 text-center">
+                          <td className="px-2 py-2.5 text-center">
                             <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                              className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold ${
                                 pr.status === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
                               }`}
                             >
                               {pr.status === 'paid' ? 'পরিশোধিত' : 'খসড়া'}
                             </span>
                           </td>
-                          <td className="p-3 text-right no-print whitespace-nowrap">
-                            <div className="flex justify-end items-center space-x-1">
+                          <td className="px-2 py-2.5 text-right no-print">
+                            <div className="flex justify-end items-center space-x-0.5">
                               <button
                                 onClick={() => setSelectedSlip(pr)}
                                 className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded"
@@ -1251,7 +1259,7 @@ export const PayrollManager: React.FC = () => {
                                   {pr.status !== 'paid' && (
                                     <button
                                       onClick={() => handlePaySalary(pr)}
-                                      className="px-2 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-[10px] font-bold ml-1"
+                                      className="px-2 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-[10px] font-bold ml-0.5"
                                     >
                                       পরিশোধ
                                     </button>
@@ -1267,9 +1275,9 @@ export const PayrollManager: React.FC = () => {
                   {monthPayrolls.length > 0 && (
                     <tfoot className="bg-slate-100 font-bold border-t text-slate-900">
                       <tr>
-                        <td colSpan={8} className="p-3 text-right">সর্বমোট প্রদেয় বেতন:</td>
-                        <td className="p-3 text-right text-emerald-800 text-sm">{formatCurrency(totalPayroll, lang)}</td>
-                        <td colSpan={2} className="p-3"></td>
+                        <td colSpan={5} className="px-2 py-2.5 text-right">সর্বমোট প্রদেয় বেতন:</td>
+                        <td className="px-2 py-2.5 text-right text-emerald-800 text-sm whitespace-nowrap">{formatCurrency(totalPayroll, lang)}</td>
+                        <td colSpan={2} className="px-2 py-2.5"></td>
                       </tr>
                     </tfoot>
                   )}
@@ -1360,23 +1368,22 @@ export const PayrollManager: React.FC = () => {
 
             <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
+                <table className="w-full text-[11px] sm:text-xs text-left">
                   <thead className="bg-slate-100 text-slate-700 font-bold border-b">
                     <tr>
-                      <th className="p-3">তারিখ</th>
-                      <th className="p-3">কর্মচারীর নাম</th>
-                      <th className="p-3 text-right">টাকার পরিমাণ</th>
-                      <th className="p-3 text-center">পেমেন্ট মাধ্যম</th>
-                      <th className="p-3 text-center">অবস্থা</th>
-                      <th className="p-3">কর্তনের মাস</th>
-                      <th className="p-3">মন্তব্য / কারণ</th>
-                      <th className="p-3 text-right no-print">অ্যাকশন</th>
+                      <th className="px-2 py-2.5">তারিখ</th>
+                      <th className="px-2 py-2.5">কর্মচারীর নাম</th>
+                      <th className="px-2 py-2.5 text-right">টাকার পরিমাণ</th>
+                      <th className="px-2 py-2.5 text-center">মাধ্যম ও মাস</th>
+                      <th className="px-2 py-2.5 text-center">অবস্থা</th>
+                      <th className="px-2 py-2.5">মন্তব্য / কারণ</th>
+                      <th className="px-2 py-2.5 text-right no-print">অ্যাকশন</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-medium">
                     {filteredAdvances.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="p-8 text-center text-slate-400">
+                        <td colSpan={7} className="p-8 text-center text-slate-400">
                           কোনো অগ্রিম রেকর্ড পাওয়া যায়নি। "+ অগ্রিম প্রদান করুন" বাটনে ক্লিক করে যোগ করুন।
                         </td>
                       </tr>
@@ -1385,13 +1392,13 @@ export const PayrollManager: React.FC = () => {
                         const isEmpDue = adv.entryType === 'employee_due';
                         return (
                         <tr key={adv.id} className="hover:bg-slate-50 transition">
-                          <td className="p-3 text-slate-500 whitespace-nowrap">
+                          <td className="px-2 py-2.5 text-slate-500 whitespace-nowrap">
                             {formatDate(adv.date, lang)}
                           </td>
-                          <td className="p-3 font-bold text-slate-900">
+                          <td className="px-2 py-2.5 font-bold text-slate-900">
                             <span>{adv.employeeName}</span>
                             <span
-                              className={`block text-[10px] font-bold px-1.5 py-0.5 rounded mt-0.5 w-fit border ${
+                              className={`block text-[10px] font-bold px-1.5 py-0.2 rounded mt-0.5 w-fit border ${
                                 isEmpDue
                                   ? 'bg-blue-50 text-blue-800 border-blue-200'
                                   : 'bg-purple-50 text-purple-800 border-purple-200'
@@ -1406,18 +1413,25 @@ export const PayrollManager: React.FC = () => {
                             )}
                           </td>
                           <td
-                            className={`p-3 text-right font-black text-sm whitespace-nowrap ${
+                            className={`px-2 py-2.5 text-right font-black text-sm whitespace-nowrap ${
                               isEmpDue ? 'text-blue-800' : 'text-purple-900'
                             }`}
                           >
                             {isEmpDue ? '+' : ''}{formatCurrency(adv.amount, lang)}
                           </td>
-                          <td className="p-3 text-center uppercase text-[10px] font-bold text-slate-600">
-                            {isEmpDue ? 'পাওনা এন্ট্রি' : adv.paymentMethod}
+                          <td className="px-2 py-2.5 text-center">
+                            <span className="uppercase text-[10px] font-bold text-slate-600 block">
+                              {isEmpDue ? 'পাওনা এন্ট্রি' : adv.paymentMethod}
+                            </span>
+                            {(adv.deductedPayrollMonth || (isEmpDue && adv.targetMonth)) && (
+                              <span className="font-mono text-[10px] text-slate-500 block mt-0.5">
+                                {adv.deductedPayrollMonth || `পাওনা: ${adv.targetMonth}`}
+                              </span>
+                            )}
                           </td>
-                          <td className="p-3 text-center whitespace-nowrap">
+                          <td className="px-2 py-2.5 text-center">
                             <span
-                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                              className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                 adv.isDeducted
                                   ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                                   : adv.deductedAmount && adv.deductedAmount > 0
@@ -1434,12 +1448,11 @@ export const PayrollManager: React.FC = () => {
                                 : 'সম্পূর্ণ বকেয়া'}
                             </span>
                           </td>
-                          <td className="p-3 font-mono text-slate-600">
-                            {adv.deductedPayrollMonth || (isEmpDue && adv.targetMonth ? `পাওনা: ${adv.targetMonth}` : '-')}
+                          <td className="px-2 py-2.5 text-slate-500 max-w-[160px] truncate" title={adv.notes || ''}>
+                            {adv.notes || '-'}
                           </td>
-                          <td className="p-3 text-slate-500 max-w-xs truncate">{adv.notes || '-'}</td>
-                          <td className="p-3 text-right no-print whitespace-nowrap">
-                            <div className="flex justify-end items-center space-x-1">
+                          <td className="px-2 py-2.5 text-right no-print">
+                            <div className="flex justify-end items-center space-x-0.5">
                               <button
                                 onClick={() => setSelectedAdvanceSlip(adv)}
                                 className="p-1.5 text-purple-700 hover:bg-purple-50 rounded"
@@ -1474,8 +1487,8 @@ export const PayrollManager: React.FC = () => {
                   </tbody>
                   <tfoot className="bg-slate-100 font-bold border-t text-slate-900">
                     <tr>
-                      <td colSpan={2} className="p-3 text-right">ফিল্টার অনুযায়ী মোট অগ্রিম:</td>
-                      <td className="p-3 text-right text-sm font-black text-purple-900">
+                      <td colSpan={2} className="px-2 py-2.5 text-right">ফিল্টার অনুযায়ী মোট অগ্রিম:</td>
+                      <td className="px-2 py-2.5 text-right text-sm font-black text-purple-900 whitespace-nowrap">
                         {formatCurrency(
                           filteredAdvances
                             .filter((a) => (a.entryType || 'advance') === 'advance')
@@ -1483,7 +1496,7 @@ export const PayrollManager: React.FC = () => {
                           lang
                         )}
                       </td>
-                      <td colSpan={5} className="p-3 text-xs text-blue-800 font-bold">
+                      <td colSpan={4} className="px-2 py-2.5 text-xs text-blue-800 font-bold">
                         {filteredAdvances.some((a) => a.entryType === 'employee_due')
                           ? `কোম্পানী থেকে পাওনা মোট: ${formatCurrency(
                               filteredAdvances
@@ -1506,119 +1519,130 @@ export const PayrollManager: React.FC = () => {
         </div>
       )}
 
-      {/* Modal: Add/Edit Advance */}
+      {/* Modal: Add/Edit Advance — Compact 1-Page Grid */}
       {isAdvanceModalOpen && (
-        <div className="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-slate-900 mb-3 flex items-center space-x-2">
-              <Banknote className="w-5 h-5 text-purple-700" />
-              <span>{editingAdvance ? 'অগ্রিম প্রদান রেকর্ড সংশোধন' : 'কর্মচারীকে অগ্রিম প্রদান এন্ট্রি'}</span>
-            </h3>
+        <div className="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-200">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center space-x-2">
+                <Banknote className="w-4 h-4 text-purple-700" />
+                <span>{editingAdvance ? 'অগ্রিম প্রদান রেকর্ড সংশোধন' : 'কর্মচারীকে অগ্রিম / পাওনা এন্ট্রি'}</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsAdvanceModalOpen(false);
+                  setAdvanceSuccessMessage(null);
+                }}
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
             {advanceSuccessMessage && (
-              <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-bold flex items-start space-x-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <div className="mb-2.5 p-2 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>{advanceSuccessMessage}</span>
               </div>
             )}
 
             {advanceError && (
-              <div className="mb-4 p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-bold">
+              <div className="mb-2.5 p-2 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-bold">
                 {advanceError}
               </div>
             )}
 
-            <form onSubmit={(e) => handleSaveAdvance(e, false)} className="space-y-4">
-              {/* Entry Type Toggle: Advance Given vs Employee Receivable */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">হিসাবের ধরন নির্বাচন করুন *</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setAdvanceForm({ ...advanceForm, entryType: 'advance' })}
-                    className={`p-2 rounded-xl border text-left text-[11px] font-bold transition ${
-                      advanceForm.entryType === 'advance'
-                        ? 'bg-purple-700 text-white border-purple-700 shadow-xs'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-purple-50'
-                    }`}
-                  >
-                    <span className="block">অগ্রিম প্রদান</span>
-                    <span className={`text-[10px] font-normal ${advanceForm.entryType === 'advance' ? 'text-purple-100' : 'text-slate-500'}`}>
-                      কর্মচারী নিয়েছে (বেতন থেকে কাটা)
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAdvanceForm({ ...advanceForm, entryType: 'employee_due' })}
-                    className={`p-2 rounded-xl border text-left text-[11px] font-bold transition ${
-                      advanceForm.entryType === 'employee_due'
-                        ? 'bg-blue-700 text-white border-blue-700 shadow-xs'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50'
-                    }`}
-                  >
-                    <span className="block">কোম্পানী থেকে পাবে</span>
-                    <span className={`text-[10px] font-normal ${advanceForm.entryType === 'employee_due' ? 'text-blue-100' : 'text-slate-500'}`}>
-                      কর্মচারীর পাওনা (বেতনে + যোগ)
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">কর্মচারী নির্বাচন করুন *</label>
-                <select
-                  required
-                  value={advanceForm.employeeId}
-                  onChange={(e) => setAdvanceForm({ ...advanceForm, employeeId: e.target.value })}
-                  className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900 bg-white"
-                >
-                  <option value="">কর্মচারী বাছুন</option>
-                  {activeEmployees.map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.name} (অগ্রিম: ৳{getEmployeeAdvanceBalance(e.id)} | পাওনা: ৳{getEmployeeDueBalance(e.id)})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">টাকার পরিমাণ (৳) *</label>
-                <SmartNumberInput
-                  required
-                  min={0}
-                  clearableToEmpty
-                  value={advanceForm.amount}
-                  onTextValueChange={(s) =>
-                    setAdvanceForm({
-                      ...advanceForm,
-                      amount: s === '' ? '' : Number.isFinite(parseFloat(s)) ? parseFloat(s) : '',
-                    })
-                  }
-                  className={`w-full border rounded-lg p-2.5 text-base font-black bg-white ${
-                    advanceForm.entryType === 'employee_due' ? 'text-blue-900' : 'text-purple-900'
+            <form onSubmit={(e) => handleSaveAdvance(e, false)} className="space-y-2.5">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAdvanceForm({ ...advanceForm, entryType: 'advance' })}
+                  className={`p-2 rounded-xl border text-left text-[11px] font-bold transition ${
+                    advanceForm.entryType === 'advance'
+                      ? 'bg-purple-700 text-white border-purple-700 shadow-xs'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-purple-50'
                   }`}
-                  placeholder="৳ টাকার অংক"
-                />
+                >
+                  <span className="block">অগ্রিম প্রদান</span>
+                  <span className={`text-[10px] font-normal ${advanceForm.entryType === 'advance' ? 'text-purple-100' : 'text-slate-500'}`}>
+                    কর্মচারী নিয়েছে (বেতন থেকে কাটা)
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAdvanceForm({ ...advanceForm, entryType: 'employee_due' })}
+                  className={`p-2 rounded-xl border text-left text-[11px] font-bold transition ${
+                    advanceForm.entryType === 'employee_due'
+                      ? 'bg-blue-700 text-white border-blue-700 shadow-xs'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50'
+                  }`}
+                >
+                  <span className="block">কোম্পানী থেকে পাবে</span>
+                  <span className={`text-[10px] font-normal ${advanceForm.entryType === 'employee_due' ? 'text-blue-100' : 'text-slate-500'}`}>
+                    কর্মচারীর পাওনা (বেতনে + যোগ)
+                  </span>
+                </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">তারিখ</label>
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <div className="sm:col-span-5">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">কর্মচারী নির্বাচন *</label>
+                  <select
+                    required
+                    value={advanceForm.employeeId}
+                    onChange={(e) => setAdvanceForm({ ...advanceForm, employeeId: e.target.value })}
+                    className="w-full border rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900 bg-white"
+                  >
+                    <option value="">কর্মচারী বাছুন</option>
+                    {activeEmployees.map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.name} (অগ্রিম: ৳{getEmployeeAdvanceBalance(e.id)} | পাওনা: ৳{getEmployeeDueBalance(e.id)})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="sm:col-span-4">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">টাকার পরিমাণ (৳) *</label>
+                  <SmartNumberInput
+                    required
+                    min={0}
+                    clearableToEmpty
+                    value={advanceForm.amount}
+                    onTextValueChange={(s) =>
+                      setAdvanceForm({
+                        ...advanceForm,
+                        amount: s === '' ? '' : Number.isFinite(parseFloat(s)) ? parseFloat(s) : '',
+                      })
+                    }
+                    className={`w-full border rounded-lg px-2.5 py-1 text-sm font-black bg-white ${
+                      advanceForm.entryType === 'employee_due' ? 'text-blue-900' : 'text-purple-900'
+                    }`}
+                    placeholder="৳ টাকার অংক"
+                  />
+                </div>
+
+                <div className="sm:col-span-3">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">তারিখ</label>
                   <input
                     type="date"
                     required
                     value={advanceForm.date}
                     onChange={(e) => setAdvanceForm({ ...advanceForm, date: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900 bg-white"
+                    className="w-full border rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900 bg-white"
                   />
                 </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                 {advanceForm.entryType === 'advance' ? (
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">পেমেন্ট মাধ্যম</label>
+                  <div className="sm:col-span-4">
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">পেমেন্ট মাধ্যম</label>
                     <select
                       value={advanceForm.paymentMethod}
                       onChange={(e) => setAdvanceForm({ ...advanceForm, paymentMethod: e.target.value })}
-                      className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900 bg-white"
+                      className="w-full border rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900 bg-white"
                     >
                       <option value="cash">নগদ (Cash)</option>
                       <option value="bank">ব্যাংক</option>
@@ -1627,82 +1651,74 @@ export const PayrollManager: React.FC = () => {
                     </select>
                   </div>
                 ) : (
-                  <div className="flex items-end">
-                    <div className="w-full p-2 rounded-lg bg-blue-50 border border-blue-200 text-[10px] font-bold text-blue-800">
-                      নগদ ক্যাশ কমবে না; বেতনের সাথে যোগ হবে।
+                  <div className="sm:col-span-6 p-2 rounded-xl bg-blue-50 border border-blue-200">
+                    <label className="block text-[10.5px] font-bold text-blue-950 mb-1">
+                      কোন মাসের পাওনা (মাস ও বছর) *
+                    </label>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <select
+                        value={parseInt((advanceForm.targetMonth || monthString).split('-')[1] || '1', 10)}
+                        onChange={(e) => {
+                          const yr = (advanceForm.targetMonth || monthString).split('-')[0] || String(selectedYear);
+                          setAdvanceForm({
+                            ...advanceForm,
+                            targetMonth: `${yr}-${String(parseInt(e.target.value, 10)).padStart(2, '0')}`,
+                          });
+                        }}
+                        className="w-full border border-blue-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-900 bg-white"
+                      >
+                        {[
+                          'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+                          'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর',
+                        ].map((mName, idx) => (
+                          <option key={idx + 1} value={idx + 1}>
+                            {mName}
+                          </option>
+                        ))}
+                      </select>
+                      <SmartNumberInput
+                        integer
+                        min={2000}
+                        max={2100}
+                        fallbackOnBlur={selectedYear}
+                        value={parseInt((advanceForm.targetMonth || monthString).split('-')[0] || String(selectedYear), 10)}
+                        onValueChange={(yr) => {
+                          if (yr >= 2000 && yr <= 2100) {
+                            const mn = (advanceForm.targetMonth || monthString).split('-')[1] || '01';
+                            setAdvanceForm({
+                              ...advanceForm,
+                              targetMonth: `${yr}-${mn}`,
+                            });
+                          }
+                        }}
+                        className="w-full border border-blue-300 rounded-lg px-2 py-1 text-xs font-bold text-center text-slate-900 bg-white"
+                      />
                     </div>
                   </div>
                 )}
-              </div>
 
-              {advanceForm.entryType === 'employee_due' && (
-                <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-1.5">
-                  <label className="block text-xs font-bold text-blue-950">
-                    কোন মাসের পাওনা (মাস ও বছর নির্বাচন করুন) *
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <select
-                      value={parseInt((advanceForm.targetMonth || monthString).split('-')[1] || '1', 10)}
-                      onChange={(e) => {
-                        const yr = (advanceForm.targetMonth || monthString).split('-')[0] || String(selectedYear);
-                        setAdvanceForm({
-                          ...advanceForm,
-                          targetMonth: `${yr}-${String(parseInt(e.target.value, 10)).padStart(2, '0')}`,
-                        });
-                      }}
-                      className="w-full border border-blue-300 rounded-lg p-2 text-xs font-bold text-slate-900 bg-white"
-                    >
-                      {[
-                        'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
-                        'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর',
-                      ].map((mName, idx) => (
-                        <option key={idx + 1} value={idx + 1}>
-                          {mName}
-                        </option>
-                      ))}
-                    </select>
-                    <SmartNumberInput
-                      integer
-                      min={2000}
-                      max={2100}
-                      fallbackOnBlur={selectedYear}
-                      value={parseInt((advanceForm.targetMonth || monthString).split('-')[0] || String(selectedYear), 10)}
-                      onValueChange={(yr) => {
-                        if (yr >= 2000 && yr <= 2100) {
-                          const mn = (advanceForm.targetMonth || monthString).split('-')[1] || '01';
-                          setAdvanceForm({
-                            ...advanceForm,
-                            targetMonth: `${yr}-${mn}`,
-                          });
-                        }
-                      }}
-                      className="w-full border border-blue-300 rounded-lg p-2 text-xs font-bold text-center text-slate-900 bg-white"
-                    />
-                  </div>
+                <div className={advanceForm.entryType === 'advance' ? 'sm:col-span-8' : 'sm:col-span-6 flex flex-col justify-end'}>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">মন্তব্য / কারণ</label>
+                  <input
+                    type="text"
+                    value={advanceForm.notes}
+                    onChange={(e) => setAdvanceForm({ ...advanceForm, notes: e.target.value })}
+                    placeholder={advanceForm.entryType === 'employee_due' ? 'যেমন: পূর্বের বকেয়া বা কাজের পাওনা' : 'অগ্রিমের কারণ বা বিবরণ'}
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white"
+                  />
                 </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">মন্তব্য / কারণ</label>
-                <input
-                  type="text"
-                  value={advanceForm.notes}
-                  onChange={(e) => setAdvanceForm({ ...advanceForm, notes: e.target.value })}
-                  placeholder={advanceForm.entryType === 'employee_due' ? 'যেমন: পূর্বের বকেয়া বা অতিরিক্ত কাজের পাওনা' : 'অগ্রিমের কারণ বা বিশেষ বিবরণ'}
-                  className="w-full border rounded-lg p-2 text-xs bg-white"
-                />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t">
                 <button
                   type="button"
                   onClick={() => {
                     setIsAdvanceModalOpen(false);
                     setAdvanceSuccessMessage(null);
                   }}
-                  className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
                 >
-                  {advanceSuccessMessage ? 'সম্পন্ন / বন্ধ করুন' : 'বাতিল'}
+                  {advanceSuccessMessage ? 'সম্পন্ন / বন্ধ' : 'বাতিল'}
                 </button>
 
                 <div className="flex items-center space-x-2">
@@ -1710,17 +1726,17 @@ export const PayrollManager: React.FC = () => {
                     <button
                       type="button"
                       onClick={(e) => handleSaveAdvance(e, true)}
-                      className="px-3.5 py-2 bg-purple-100 hover:bg-purple-200 text-purple-900 rounded-lg text-xs font-bold border border-purple-300 shadow-xs cursor-pointer flex items-center space-x-1"
+                      className="px-3 py-1.5 bg-purple-100 hover:bg-purple-200 text-purple-900 rounded-lg text-xs font-bold border border-purple-300 cursor-pointer flex items-center space-x-1"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>সংরক্ষণ ও আরও যোগ করুন</span>
+                      <span>সংরক্ষণ ও আরও যোগ</span>
                     </button>
                   )}
                   <button
                     type="submit"
-                    className="px-5 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer"
+                    className="px-4 py-1.5 bg-purple-700 hover:bg-purple-800 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer"
                   >
-                    {editingAdvance ? 'পরিবর্তন সংরক্ষণ করুন' : 'সংরক্ষণ ও বন্ধ করুন'}
+                    {editingAdvance ? 'পরিবর্তন সংরক্ষণ' : 'সংরক্ষণ ও বন্ধ'}
                   </button>
                 </div>
               </div>
@@ -1731,431 +1747,425 @@ export const PayrollManager: React.FC = () => {
 
       {/* Modal: Edit / Adjust Payroll Record */}
       {isEditPayrollModalOpen && editingPayroll && (
-        <div className="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-slate-900 mb-1 flex items-center space-x-2">
-              <Edit2 className="w-5 h-5 text-blue-600" />
-              <span>বেতন রেকর্ড সমন্বয় ও সংশোধন</span>
-            </h3>
-            <p className="text-xs text-slate-500 mb-4">
-              কর্মচারী: <b className="text-slate-800">{editingPayroll.employeeName}</b> ({editingPayroll.monthYear})
-            </p>
-
-            <form onSubmit={handleSavePayrollAdjustment} className="space-y-3.5">
-              <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                    উপস্থিত দিন ({editingPayroll.daysInMonth} দিনের মধ্যে)
-                  </label>
-                  <SmartNumberInput
-                    integer
-                    min={0}
-                    max={editingPayroll.daysInMonth}
-                    fallbackOnBlur={0}
-                    value={payrollForm.presentDays}
-                    onValueChange={(d) => {
-                      const dailyRate = editingPayroll.basicSalary / editingPayroll.daysInMonth;
-                      setPayrollForm({
-                        ...payrollForm,
-                        presentDays: d,
-                        attendanceSalary: Math.round(((d * dailyRate) + Number.EPSILON) * 100) / 100,
-                      });
-                    }}
-                    className="w-full border rounded p-1.5 text-xs font-bold text-slate-900 bg-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                    হাজিরা বেতন (৳)
-                  </label>
-                  <SmartNumberInput
-                    min={0}
-                    fallbackOnBlur={0}
-                    value={payrollForm.attendanceSalary}
-                    onValueChange={(val) =>
-                      setPayrollForm({
-                        ...payrollForm,
-                        attendanceSalary: val,
-                      })
-                    }
-                    className="w-full border rounded p-1.5 text-xs font-bold text-slate-900 bg-white"
-                  />
-                </div>
+        <div className="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-4xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 mb-2.5 border-b">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
+                <Edit2 className="w-4 h-4 text-blue-600" />
+                <span>বেতন রেকর্ড সমন্বয় ও সংশোধন</span>
+              </h3>
+              <div className="flex items-center space-x-3">
+                <span className="text-xs text-slate-600">
+                  কর্মচারী: <b className="text-slate-900">{editingPayroll.employeeName}</b> ({editingPayroll.monthYear})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsEditPayrollModalOpen(false)}
+                  className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
+            </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-emerald-800 mb-1">
-                    হাজিরা বোনাস (৳)
-                  </label>
-                  <SmartNumberInput
-                    min={0}
-                    fallbackOnBlur={0}
-                    value={payrollForm.attendanceBonus}
-                    onValueChange={(val) =>
-                      setPayrollForm({
-                        ...payrollForm,
-                        attendanceBonus: val,
-                      })
-                    }
-                    className="w-full border rounded p-1.5 text-xs font-bold text-emerald-800 bg-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-amber-800 mb-1">
-                    ওভারটাইম টাকা (OT ৳)
-                  </label>
-                  <SmartNumberInput
-                    min={0}
-                    fallbackOnBlur={0}
-                    value={payrollForm.otPay}
-                    onValueChange={(val) =>
-                      setPayrollForm({
-                        ...payrollForm,
-                        otPay: val,
-                      })
-                    }
-                    className="w-full border rounded p-1.5 text-xs font-bold text-amber-800 bg-white"
-                  />
-                </div>
-              </div>
-
-              {/* Previous Unpaid Salary Section */}
-              <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between border-b border-blue-200/70 pb-2">
-                  <div className="flex items-center space-x-2">
-                    <History className="w-4 h-4 text-blue-700" />
-                    <span className="text-xs font-bold text-blue-950">পূর্ববর্তী অপরিশোধিত বকেয়া বেতন</span>
-                  </div>
-                  {payrollForm.previousUnpaidSalaryDue > 0 && (
-                    <span className="text-xs font-black text-blue-900 bg-blue-100 px-2 py-0.5 rounded-full">
-                      বকেয়া: {formatCurrency(payrollForm.previousUnpaidSalaryDue, lang)}
-                    </span>
-                  )}
-                </div>
-
-                <div className="bg-white p-2.5 rounded-lg border border-blue-100 space-y-2">
-                  <label className="flex items-start space-x-2 cursor-pointer select-none text-xs font-bold text-slate-800">
-                    <input
-                      type="checkbox"
-                      checked={payrollForm.includePreviousUnpaidSalary}
-                      onChange={(e) => {
-                        const checked = e.target.checked;
-                        setPayrollForm({
-                          ...payrollForm,
-                          includePreviousUnpaidSalary: checked,
-                          previousUnpaidSalaryAdded: checked
-                            ? (payrollForm.previousUnpaidSalaryAdded || payrollForm.previousUnpaidSalaryDue)
-                            : 0,
-                        });
-                      }}
-                      className="w-4 h-4 text-blue-600 rounded border-blue-300 focus:ring-blue-600 mt-0.5"
-                    />
+            <form onSubmit={handleSavePayrollAdjustment} className="space-y-2.5">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+                {/* Left Column: Attendance, Earnings, Unpaid Due, Other Deductions */}
+                <div className="md:col-span-6 space-y-2.5">
+                  <div className="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-xl border">
                     <div>
-                      <span>পূর্ববর্তী মাসের অপরিশোধিত বেতন এই মাসের বেতনের সাথে যোগ করুন</span>
-                      <p className="text-[10px] text-slate-500 font-normal mt-0.5">
-                        * স্বয়ংক্রিয়ভাবে যোগ হবে না; কেবল আপনি চাইলেই এই মাসের বেতনের সাথে যুক্ত হবে।
-                      </p>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        উপস্থিত দিন ({editingPayroll.daysInMonth} দিনে)
+                      </label>
+                      <SmartNumberInput
+                        integer
+                        min={0}
+                        max={editingPayroll.daysInMonth}
+                        fallbackOnBlur={0}
+                        value={payrollForm.presentDays}
+                        onValueChange={(d) => {
+                          const dailyRate = editingPayroll.basicSalary / editingPayroll.daysInMonth;
+                          setPayrollForm({
+                            ...payrollForm,
+                            presentDays: d,
+                            attendanceSalary: Math.round(((d * dailyRate) + Number.EPSILON) * 100) / 100,
+                          });
+                        }}
+                        className="w-full border rounded p-1.5 text-xs font-bold text-slate-900 bg-white"
+                      />
                     </div>
-                  </label>
-
-                  {payrollForm.includePreviousUnpaidSalary && (
-                    <div className="pt-2 border-t border-slate-100">
-                      <div className="flex justify-between items-center mb-1">
-                        <label className="text-[11px] font-semibold text-blue-900">
-                          এই মাসে যুক্ত করার পরিমাণ (৳):
-                        </label>
-                        {payrollForm.previousUnpaidSalaryDue > 0 && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPayrollForm({
-                                ...payrollForm,
-                                previousUnpaidSalaryAdded: payrollForm.previousUnpaidSalaryDue,
-                              })
-                            }
-                            className="text-[10px] bg-blue-100 hover:bg-blue-200 text-blue-800 px-1.5 py-0.5 rounded font-bold cursor-pointer"
-                          >
-                            সম্পূর্ণ বকেয়া (৳{payrollForm.previousUnpaidSalaryDue})
-                          </button>
-                        )}
-                      </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        হাজিরা বেতন (৳)
+                      </label>
                       <SmartNumberInput
                         min={0}
                         fallbackOnBlur={0}
-                        value={payrollForm.previousUnpaidSalaryAdded}
+                        value={payrollForm.attendanceSalary}
                         onValueChange={(val) =>
                           setPayrollForm({
                             ...payrollForm,
-                            previousUnpaidSalaryAdded: Math.round(val),
+                            attendanceSalary: val,
                           })
                         }
-                        className="w-full border rounded p-1.5 text-xs font-bold text-blue-900 bg-white"
-                        placeholder="৳ বকেয়া যোগের পরিমাণ"
+                        className="w-full border rounded p-1.5 text-xs font-bold text-slate-900 bg-white"
                       />
                     </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Advance Adjustment Section */}
-              <div className="bg-purple-50/70 border border-purple-200 rounded-xl p-3.5 space-y-3">
-                <div className="flex items-center justify-between border-b border-purple-200/70 pb-2">
-                  <div className="flex items-center space-x-2">
-                    <Banknote className="w-4 h-4 text-purple-700" />
-                    <span className="text-xs font-bold text-purple-950">অগ্রিম কর্তন ও সমন্বয়</span>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-emerald-800 mb-1">
+                        হাজিরা বোনাস (৳)
+                      </label>
+                      <SmartNumberInput
+                        min={0}
+                        fallbackOnBlur={0}
+                        value={payrollForm.attendanceBonus}
+                        onValueChange={(val) =>
+                          setPayrollForm({
+                            ...payrollForm,
+                            attendanceBonus: val,
+                          })
+                        }
+                        className="w-full border rounded p-1.5 text-xs font-bold text-emerald-800 bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-amber-800 mb-1">
+                        ওভারটাইম টাকা (OT ৳)
+                      </label>
+                      <SmartNumberInput
+                        min={0}
+                        fallbackOnBlur={0}
+                        value={payrollForm.otPay}
+                        onValueChange={(val) =>
+                          setPayrollForm({
+                            ...payrollForm,
+                            otPay: val,
+                          })
+                        }
+                        className="w-full border rounded p-1.5 text-xs font-bold text-amber-800 bg-white"
+                      />
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <span className="text-[10px] text-purple-700 font-semibold block">মোট বকেয়া অগ্রিম:</span>
-                    <span className="text-xs font-black text-purple-900">
-                      {formatCurrency(payrollForm.totalAdvanceAvailable, lang)}
-                    </span>
-                  </div>
-                </div>
 
-                {payrollForm.totalAdvanceAvailable > 0 ? (
-                  <div className="space-y-2.5">
-                    {/* Toggle Choice */}
-                    <div className="bg-white p-2.5 rounded-lg border border-purple-100 flex items-center justify-between">
-                      <label className="flex items-center space-x-2 cursor-pointer select-none text-xs font-bold text-slate-800">
+                  {/* Previous Unpaid Salary Section */}
+                  <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-2.5 space-y-2">
+                    <div className="flex items-center justify-between border-b border-blue-200/70 pb-1.5">
+                      <div className="flex items-center space-x-1.5">
+                        <History className="w-3.5 h-3.5 text-blue-700" />
+                        <span className="text-[11px] font-bold text-blue-950">পূর্ববর্তী অপরিশোধিত বকেয়া বেতন</span>
+                      </div>
+                      {payrollForm.previousUnpaidSalaryDue > 0 && (
+                        <span className="text-[11px] font-black text-blue-900 bg-blue-100 px-2 py-0.5 rounded-full">
+                          বকেয়া: {formatCurrency(payrollForm.previousUnpaidSalaryDue, lang)}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="bg-white p-2 rounded-lg border border-blue-100 space-y-1.5">
+                      <label className="flex items-start space-x-2 cursor-pointer select-none text-[11px] font-bold text-slate-800">
                         <input
                           type="checkbox"
-                          checked={payrollForm.shouldDeductAdvance}
+                          checked={payrollForm.includePreviousUnpaidSalary}
                           onChange={(e) => {
                             const checked = e.target.checked;
-                            const totalEarned =
+                            setPayrollForm({
+                              ...payrollForm,
+                              includePreviousUnpaidSalary: checked,
+                              previousUnpaidSalaryAdded: checked
+                                ? (payrollForm.previousUnpaidSalaryAdded || payrollForm.previousUnpaidSalaryDue)
+                                : 0,
+                            });
+                          }}
+                          className="w-3.5 h-3.5 text-blue-600 rounded border-blue-300 focus:ring-blue-600 mt-0.5"
+                        />
+                        <span>পূর্ববর্তী অপরিশোধিত বেতন এই মাসে যোগ করুন</span>
+                      </label>
+
+                      {payrollForm.includePreviousUnpaidSalary && (
+                        <div className="pt-1.5 border-t border-slate-100 flex items-center gap-2">
+                          <SmartNumberInput
+                            min={0}
+                            fallbackOnBlur={0}
+                            value={payrollForm.previousUnpaidSalaryAdded}
+                            onValueChange={(val) =>
+                              setPayrollForm({
+                                ...payrollForm,
+                                previousUnpaidSalaryAdded: Math.round(val),
+                              })
+                            }
+                            className="flex-1 border rounded p-1.5 text-xs font-bold text-blue-900 bg-white"
+                            placeholder="৳ বকেয়া যোগের পরিমাণ"
+                          />
+                          {payrollForm.previousUnpaidSalaryDue > 0 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPayrollForm({
+                                  ...payrollForm,
+                                  previousUnpaidSalaryAdded: payrollForm.previousUnpaidSalaryDue,
+                                })
+                              }
+                              className="text-[10px] bg-blue-100 hover:bg-blue-200 text-blue-800 px-2 py-1.5 rounded font-bold cursor-pointer shrink-0"
+                            >
+                              সম্পূর্ণ (৳{payrollForm.previousUnpaidSalaryDue})
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Employee Receivable & Other Deductions side by side */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-emerald-700 mb-1">
+                        কোম্পানী হতে পাওনা যোগ (৳)
+                      </label>
+                      <SmartNumberInput
+                        min={0}
+                        fallbackOnBlur={0}
+                        value={payrollForm.employeeDueAdded}
+                        onValueChange={(val) =>
+                          setPayrollForm({
+                            ...payrollForm,
+                            employeeDueAdded: Math.round(val),
+                          })
+                        }
+                        className="w-full border rounded p-1.5 text-xs font-bold text-emerald-800 bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-rose-700 mb-1">
+                        অন্যান্য কর্তন (৳)
+                      </label>
+                      <SmartNumberInput
+                        min={0}
+                        fallbackOnBlur={0}
+                        value={payrollForm.otherDeductions}
+                        onValueChange={(val) =>
+                          setPayrollForm({
+                            ...payrollForm,
+                            otherDeductions: val,
+                          })
+                        }
+                        className="w-full border rounded p-1.5 text-xs font-bold text-rose-700 bg-white"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Column: Advance Adjustment & Net Summary */}
+                <div className="md:col-span-6 space-y-2.5">
+                  <div className="bg-purple-50/70 border border-purple-200 rounded-xl p-3 space-y-2">
+                    <div className="flex items-center justify-between border-b border-purple-200/70 pb-1.5">
+                      <div className="flex items-center space-x-1.5">
+                        <Banknote className="w-4 h-4 text-purple-700" />
+                        <span className="text-xs font-bold text-purple-950">অগ্রিম কর্তন ও সমন্বয়</span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[10px] text-purple-700 font-semibold mr-1">মোট বকেয়া:</span>
+                        <span className="text-xs font-black text-purple-900">
+                          {formatCurrency(payrollForm.totalAdvanceAvailable, lang)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {payrollForm.totalAdvanceAvailable > 0 ? (
+                      <div className="space-y-2">
+                        <div className="bg-white p-2 rounded-lg border border-purple-100 flex items-center justify-between">
+                          <label className="flex items-center space-x-2 cursor-pointer select-none text-xs font-bold text-slate-800">
+                            <input
+                              type="checkbox"
+                              checked={payrollForm.shouldDeductAdvance}
+                              onChange={(e) => {
+                                const checked = e.target.checked;
+                                const totalEarned =
+                                  payrollForm.attendanceSalary +
+                                  payrollForm.attendanceBonus +
+                                  payrollForm.otPay +
+                                  payrollForm.otherEarnings +
+                                  (payrollForm.includePreviousUnpaidSalary
+                                    ? payrollForm.previousUnpaidSalaryAdded || payrollForm.previousUnpaidSalaryDue
+                                    : 0);
+                                const defaultAmt = checked
+                                  ? Math.min(totalEarned, payrollForm.totalAdvanceAvailable)
+                                  : 0;
+                                setPayrollForm({
+                                  ...payrollForm,
+                                  shouldDeductAdvance: checked,
+                                  advanceDeduction: defaultAmt,
+                                  remainingAdvance: Math.max(0, payrollForm.totalAdvanceAvailable - defaultAmt),
+                                });
+                              }}
+                              className="w-4 h-4 text-purple-700 rounded border-purple-300 focus:ring-purple-600"
+                            />
+                            <span>এই মাসের বেতন থেকে অগ্রিম কর্তন করুন</span>
+                          </label>
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              payrollForm.shouldDeductAdvance
+                                ? 'bg-purple-100 text-purple-800'
+                                : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {payrollForm.shouldDeductAdvance ? 'কর্তন কার্যকর' : 'কর্তন স্থগিত'}
+                          </span>
+                        </div>
+
+                        {payrollForm.shouldDeductAdvance ? (
+                          <div className="space-y-1.5">
+                            <div className="flex justify-between items-center">
+                              <label className="text-[11px] font-semibold text-purple-900">
+                                কর্তনকৃত টাকার পরিমাণ (৳)
+                              </label>
+                              <div className="flex space-x-1">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const totalEarned =
+                                      payrollForm.attendanceSalary +
+                                      payrollForm.attendanceBonus +
+                                      payrollForm.otPay +
+                                      payrollForm.otherEarnings +
+                                      (payrollForm.includePreviousUnpaidSalary
+                                        ? payrollForm.previousUnpaidSalaryAdded || payrollForm.previousUnpaidSalaryDue
+                                        : 0);
+                                    const amt = Math.min(totalEarned, payrollForm.totalAdvanceAvailable);
+                                    setPayrollForm({
+                                      ...payrollForm,
+                                      advanceDeduction: amt,
+                                      remainingAdvance: Math.max(0, payrollForm.totalAdvanceAvailable - amt),
+                                    });
+                                  }}
+                                  className="text-[10px] bg-purple-100 hover:bg-purple-200 text-purple-800 px-1.5 py-0.5 rounded font-bold cursor-pointer"
+                                >
+                                  সর্বোচ্চ কর্তন
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const amt = Math.round(payrollForm.totalAdvanceAvailable / 2);
+                                    setPayrollForm({
+                                      ...payrollForm,
+                                      advanceDeduction: amt,
+                                      remainingAdvance: Math.max(0, payrollForm.totalAdvanceAvailable - amt),
+                                    });
+                                  }}
+                                  className="text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded font-bold cursor-pointer"
+                                >
+                                  ৫০% কর্তন
+                                </button>
+                              </div>
+                            </div>
+                            <SmartNumberInput
+                              min={0}
+                              max={payrollForm.totalAdvanceAvailable}
+                              fallbackOnBlur={0}
+                              value={payrollForm.advanceDeduction}
+                              onValueChange={(amt) => {
+                                const bounded = Math.min(payrollForm.totalAdvanceAvailable, Math.max(0, amt));
+                                setPayrollForm({
+                                  ...payrollForm,
+                                  advanceDeduction: bounded,
+                                  remainingAdvance: Math.max(0, payrollForm.totalAdvanceAvailable - bounded),
+                                });
+                              }}
+                              className="w-full border rounded p-1.5 text-xs font-bold text-purple-900 bg-white"
+                            />
+
+                            {payrollForm.totalAdvanceAvailable >
                               payrollForm.attendanceSalary +
+                                payrollForm.attendanceBonus +
+                                payrollForm.otPay +
+                                payrollForm.otherEarnings && (
+                              <div className="p-1.5 bg-amber-50 border border-amber-200 rounded-lg text-[10px] text-amber-800">
+                                <b>⚠️ বেতন থেকে অগ্রিম বেশি:</b> অবশিষ্ট টাকা পরবর্তী মাসের অগ্রিম হিসেবে বহাল থাকবে।
+                              </div>
+                            )}
+
+                            <div className="flex justify-between items-center text-[11px] bg-white p-1.5 rounded-lg border border-purple-100">
+                              <span className="text-slate-600 font-medium">পরবর্তী মাসের অবশিষ্ট অগ্রিম:</span>
+                              <span className="font-black text-amber-900">
+                                {formatCurrency(
+                                  Math.max(0, payrollForm.totalAdvanceAvailable - payrollForm.advanceDeduction),
+                                  lang
+                                )}
+                              </span>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="p-2 bg-white rounded-lg border border-purple-100 text-[11px] text-slate-600">
+                            <p className="font-bold text-purple-900">✓ এই মাসে কোনো অগ্রিম কাটা হবে না।</p>
+                            <p className="text-[10px] text-slate-500">
+                              সম্পূর্ণ {formatCurrency(payrollForm.totalAdvanceAvailable, lang)} বহাল থাকবে।
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-slate-500 italic py-1">
+                        এই কর্মচারীর কোনো পূর্ববর্তী বা বর্তমান বকেয়া অগ্রিম নেই।
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="bg-emerald-50 p-3 rounded-xl border border-emerald-200 flex justify-between items-center text-xs">
+                    <div>
+                      <span className="font-bold text-emerald-950 block">আনুমানিক নিট প্রদেয়:</span>
+                      <span className="text-[10px] text-emerald-700">
+                        (মোট অর্জিত {payrollForm.employeeDueAdded > 0 ? '+ পাওনা ' : ''}{payrollForm.includePreviousUnpaidSalary && payrollForm.previousUnpaidSalaryAdded > 0 ? '+ বকেয়া ' : ''}- কর্তন)
+                      </span>
+                    </div>
+                    <span className="font-black text-base text-emerald-900">
+                      {formatCurrency(
+                        Math.max(
+                          0,
+                          Math.round(
+                            payrollForm.attendanceSalary +
                               payrollForm.attendanceBonus +
                               payrollForm.otPay +
                               payrollForm.otherEarnings +
+                              (payrollForm.employeeDueAdded || 0) +
                               (payrollForm.includePreviousUnpaidSalary
-                                ? payrollForm.previousUnpaidSalaryAdded || payrollForm.previousUnpaidSalaryDue
-                                : 0);
-                            const defaultAmt = checked
-                              ? Math.min(totalEarned, payrollForm.totalAdvanceAvailable)
-                              : 0;
-                            setPayrollForm({
-                              ...payrollForm,
-                              shouldDeductAdvance: checked,
-                              advanceDeduction: defaultAmt,
-                              remainingAdvance: Math.max(0, payrollForm.totalAdvanceAvailable - defaultAmt),
-                            });
-                          }}
-                          className="w-4 h-4 text-purple-700 rounded border-purple-300 focus:ring-purple-600"
-                        />
-                        <span>এই মাসের বেতন থেকে অগ্রিম কর্তন করুন</span>
-                      </label>
-                      <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                          payrollForm.shouldDeductAdvance
-                            ? 'bg-purple-100 text-purple-800'
-                            : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
-                        {payrollForm.shouldDeductAdvance ? 'কর্তন কার্যকর' : 'কর্তন স্থগিত'}
-                      </span>
-                    </div>
-
-                    {payrollForm.shouldDeductAdvance ? (
-                      <div className="space-y-2">
-                        <div>
-                          <div className="flex justify-between items-center mb-1">
-                            <label className="text-[11px] font-semibold text-purple-900">
-                              এই মাসে কর্তনকৃত টাকার পরিমাণ (৳)
-                            </label>
-                            {/* Quick Helper Buttons */}
-                            <div className="flex space-x-1">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const totalEarned =
-                                    payrollForm.attendanceSalary +
-                                    payrollForm.attendanceBonus +
-                                    payrollForm.otPay +
-                                    payrollForm.otherEarnings +
-                                    (payrollForm.includePreviousUnpaidSalary
-                                      ? payrollForm.previousUnpaidSalaryAdded || payrollForm.previousUnpaidSalaryDue
-                                      : 0);
-                                  const amt = Math.min(totalEarned, payrollForm.totalAdvanceAvailable);
-                                  setPayrollForm({
-                                    ...payrollForm,
-                                    advanceDeduction: amt,
-                                    remainingAdvance: Math.max(0, payrollForm.totalAdvanceAvailable - amt),
-                                  });
-                                }}
-                                className="text-[10px] bg-purple-100 hover:bg-purple-200 text-purple-800 px-1.5 py-0.5 rounded font-bold cursor-pointer"
-                              >
-                                সর্বোচ্চ কর্তন
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const amt = Math.round(payrollForm.totalAdvanceAvailable / 2);
-                                  setPayrollForm({
-                                    ...payrollForm,
-                                    advanceDeduction: amt,
-                                    remainingAdvance: Math.max(0, payrollForm.totalAdvanceAvailable - amt),
-                                  });
-                                }}
-                                className="text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded font-bold cursor-pointer"
-                              >
-                                ৫০% কর্তন
-                              </button>
-                            </div>
-                          </div>
-                          <SmartNumberInput
-                            min={0}
-                            max={payrollForm.totalAdvanceAvailable}
-                            fallbackOnBlur={0}
-                            value={payrollForm.advanceDeduction}
-                            onValueChange={(amt) => {
-                              const bounded = Math.min(payrollForm.totalAdvanceAvailable, Math.max(0, amt));
-                              setPayrollForm({
-                                ...payrollForm,
-                                advanceDeduction: bounded,
-                                remainingAdvance: Math.max(0, payrollForm.totalAdvanceAvailable - bounded),
-                              });
-                            }}
-                            className="w-full border rounded p-1.5 text-xs font-bold text-purple-900 bg-white"
-                          />
-                        </div>
-
-                        {/* If advance is greater than earnings */}
-                        {payrollForm.totalAdvanceAvailable >
-                          payrollForm.attendanceSalary +
-                            payrollForm.attendanceBonus +
-                            payrollForm.otPay +
-                            payrollForm.otherEarnings && (
-                          <div className="p-2 bg-amber-50 border border-amber-200 rounded-lg text-[11px] text-amber-800 flex items-start space-x-1.5">
-                            <span className="font-bold">⚠️ বেতন থেকে অগ্রিম বেশি:</span>
-                            <span>
-                              বেতনের চেয়ে অগ্রিম বেশি থাকায় অবশিষ্ট টাকা পরবর্তী মাসের অগ্রিম হিসেবে বহাল থাকবে।
-                            </span>
-                          </div>
-                        )}
-
-                        <div className="flex justify-between items-center text-[11px] bg-white p-2 rounded-lg border border-purple-100">
-                          <span className="text-slate-600 font-medium">পরবর্তী মাসের জন্য অবশিষ্ট অগ্রিম:</span>
-                          <span className="font-black text-amber-900">
-                            {formatCurrency(
-                              Math.max(0, payrollForm.totalAdvanceAvailable - payrollForm.advanceDeduction),
-                              lang
-                            )}
-                          </span>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="p-2.5 bg-white rounded-lg border border-purple-100 text-[11px] text-slate-600 space-y-1">
-                        <p className="font-bold text-purple-900">
-                          ✓ এই মাসে কোনো অগ্রিম কাটা হবে না।
-                        </p>
-                        <p className="text-[10px] text-slate-500">
-                          সম্পূর্ণ {formatCurrency(payrollForm.totalAdvanceAvailable, lang)} কর্মচারীর নামে বহাল থাকবে এবং বেতন স্লিপে প্রদর্শিত হবে।
-                        </p>
-                      </div>
-                    )}
+                                ? (payrollForm.previousUnpaidSalaryAdded || payrollForm.previousUnpaidSalaryDue)
+                                : 0) -
+                              ((payrollForm.shouldDeductAdvance
+                                ? Math.min(payrollForm.totalAdvanceAvailable, payrollForm.advanceDeduction)
+                                : 0) +
+                                payrollForm.otherDeductions)
+                          )
+                        ),
+                        lang
+                      )}
+                    </span>
                   </div>
-                ) : (
-                  <p className="text-[11px] text-slate-500 italic py-1">
-                    এই কর্মচারীর কোনো পূর্ববর্তী বা বর্তমান বকেয়া অগ্রিম নেই।
-                  </p>
-                )}
-              </div>
-
-              {/* Employee Receivable Added from Company */}
-              <div>
-                <label className="block text-[11px] font-semibold text-emerald-700 mb-1">
-                  কোম্পানী থেকে কর্মচারীর পাওনা যোগ (৳)
-                </label>
-                <SmartNumberInput
-                  min={0}
-                  fallbackOnBlur={0}
-                  value={payrollForm.employeeDueAdded}
-                  onValueChange={(val) =>
-                    setPayrollForm({
-                      ...payrollForm,
-                      employeeDueAdded: Math.round(val),
-                    })
-                  }
-                  className="w-full border rounded p-1.5 text-xs font-bold text-emerald-800 bg-white"
-                />
-              </div>
-
-              {/* Other Deductions */}
-              <div>
-                <label className="block text-[11px] font-semibold text-rose-700 mb-1">
-                  অন্যান্য কর্তন (৳)
-                </label>
-                <SmartNumberInput
-                  min={0}
-                  fallbackOnBlur={0}
-                  value={payrollForm.otherDeductions}
-                  onValueChange={(val) =>
-                    setPayrollForm({
-                      ...payrollForm,
-                      otherDeductions: val,
-                    })
-                  }
-                  className="w-full border rounded p-1.5 text-xs font-bold text-rose-700 bg-white"
-                />
-              </div>
-
-              <div className="bg-emerald-50 p-3 rounded-xl border border-emerald-200 flex justify-between items-center text-xs">
-                <div>
-                  <span className="font-bold text-emerald-950 block">আনুমানিক নিট প্রদেয়:</span>
-                  <span className="text-[10px] text-emerald-700">
-                    (মোট অর্জিত {payrollForm.employeeDueAdded > 0 ? '+ পাওনা ' : ''}{payrollForm.includePreviousUnpaidSalary && payrollForm.previousUnpaidSalaryAdded > 0 ? '+ পূর্ববর্তী বকেয়া ' : ''}- কর্তনসমূহ)
-                  </span>
                 </div>
-                <span className="font-black text-sm text-emerald-900">
-                  {formatCurrency(
-                    Math.max(
-                      0,
-                      Math.round(
-                        payrollForm.attendanceSalary +
-                          payrollForm.attendanceBonus +
-                          payrollForm.otPay +
-                          payrollForm.otherEarnings +
-                          (payrollForm.employeeDueAdded || 0) +
-                          (payrollForm.includePreviousUnpaidSalary
-                            ? (payrollForm.previousUnpaidSalaryAdded || payrollForm.previousUnpaidSalaryDue)
-                            : 0) -
-                          ((payrollForm.shouldDeductAdvance
-                            ? Math.min(payrollForm.totalAdvanceAvailable, payrollForm.advanceDeduction)
-                            : 0) +
-                            payrollForm.otherDeductions)
-                      )
-                    ),
-                    lang
-                  )}
-                </span>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">মন্তব্য</label>
+              {/* Bottom Row: Notes + Action Buttons */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2.5 border-t">
                 <input
                   type="text"
                   value={payrollForm.notes}
                   onChange={(e) => setPayrollForm({ ...payrollForm, notes: e.target.value })}
-                  placeholder="সমন্বয়ের কারণ বা বিশেষ নোট"
-                  className="w-full border rounded p-2 text-xs bg-white"
+                  placeholder="সমন্বয়ের কারণ বা বিশেষ মন্তব্য (ঐচ্ছিক)"
+                  className="flex-1 border rounded-lg p-1.5 text-xs bg-white"
                 />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-3 border-t">
-                <button
-                  type="button"
-                  onClick={() => setIsEditPayrollModalOpen(false)}
-                  className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
-                >
-                  বাতিল
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer"
-                >
-                  সমন্বয় সংরক্ষণ করুন
-                </button>
+                <div className="flex justify-end space-x-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditPayrollModalOpen(false)}
+                    className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  >
+                    বাতিল
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer"
+                  >
+                    সমন্বয় সংরক্ষণ করুন
+                  </button>
+                </div>
               </div>
             </form>
           </div>
@@ -2189,26 +2199,35 @@ export const PayrollManager: React.FC = () => {
 
       {/* Pay Salary Dedicated Modal */}
       {payrollToPay && (
-        <div className="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border my-auto">
-            <h3 className="text-base font-bold text-slate-900 mb-2 flex items-center space-x-2">
-              <CheckCircle className="w-5 h-5 text-emerald-600" />
-              <span>বেতন পরিশোধ ও ভাউচার সম্পাদন</span>
-            </h3>
+        <div className="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 mb-2.5 border-b">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
+                <CheckCircle className="w-4 h-4 text-emerald-600" />
+                <span>বেতন পরিশোধ ও ভাউচার সম্পাদন</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPayrollToPay(null)}
+                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-            <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 mb-4 text-xs space-y-1.5">
-              <div className="flex justify-between">
-                <span className="text-slate-600">কর্মচারীর নাম:</span>
+            <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5 mb-3 text-xs grid grid-cols-3 gap-2">
+              <div>
+                <span className="text-[10px] text-slate-600 block">কর্মচারীর নাম</span>
                 <span className="font-bold text-slate-900">{payrollToPay.employeeName}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-600">বেতনের মাস:</span>
+              <div>
+                <span className="text-[10px] text-slate-600 block">বেতনের মাস</span>
                 <span className="font-bold text-emerald-900">
                   {getMonthNameBengali(payrollToPay.monthYear)} ({payrollToPay.monthYear})
                 </span>
               </div>
-              <div className="flex justify-between border-t border-emerald-200/60 pt-1.5">
-                <span className="font-bold text-slate-800">পরিশোধযোগ্য নিট বেতন:</span>
+              <div className="text-right">
+                <span className="text-[10px] font-bold text-slate-700 block">পরিশোধযোগ্য নিট বেতন</span>
                 <span className="font-black text-emerald-800 text-sm">
                   {formatCurrency(payrollToPay.netPayable, lang)}
                 </span>
@@ -2220,93 +2239,87 @@ export const PayrollManager: React.FC = () => {
                 e.preventDefault();
                 handleConfirmPaySalary();
               }}
-              className="space-y-3.5"
+              className="space-y-3"
             >
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  প্রকৃত পরিশোধকৃত টাকার পরিমাণ (৳) *
-                </label>
-                <SmartNumberInput
-                  required
-                  integer
-                  min={0}
-                  fallbackOnBlur={payrollToPay.netPayable}
-                  value={paymentForm.paidAmount}
-                  onValueChange={(val) => setPaymentForm({ ...paymentForm, paidAmount: Math.max(0, Math.round(val)) })}
-                  className="w-full border-2 border-emerald-500/40 rounded-lg p-2.5 text-base font-black text-emerald-900 bg-white"
-                />
-                {paymentForm.paidAmount < payrollToPay.netPayable && (
-                  <p className="mt-1.5 p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900">
-                    ⚠️ কম পরিশোধ: অবশিষ্ট {formatCurrency(payrollToPay.netPayable - paymentForm.paidAmount, lang)} কর্মচারী কোম্পানী থেকে পাবে — পরবর্তী মাসের বেতনে স্বয়ংক্রিয়ভাবে যোগ হবে।
-                  </p>
-                )}
-                {paymentForm.paidAmount > payrollToPay.netPayable && (
-                  <p className="mt-1.5 p-2 rounded-lg bg-purple-50 border border-purple-200 text-[11px] font-bold text-purple-900">
-                    ℹ️ বাড়তি পরিশোধ: অতিরিক্ত {formatCurrency(paymentForm.paidAmount - payrollToPay.netPayable, lang)} অগ্রিম হিসেবে জমা হবে — পরবর্তী মাসের বেতন থেকে কাটা হবে।
-                  </p>
-                )}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    প্রকৃত পরিশোধকৃত টাকা (৳) *
+                  </label>
+                  <SmartNumberInput
+                    required
+                    integer
+                    min={0}
+                    fallbackOnBlur={payrollToPay.netPayable}
+                    value={paymentForm.paidAmount}
+                    onValueChange={(val) => setPaymentForm({ ...paymentForm, paidAmount: Math.max(0, Math.round(val)) })}
+                    className="w-full border-2 border-emerald-500/40 rounded-lg p-1.5 text-sm font-black text-emerald-900 bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    পরিশোধের তারিখ *
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={paymentForm.paidDate}
+                    onChange={(e) => setPaymentForm({ ...paymentForm, paidDate: e.target.value })}
+                    className="w-full border rounded-lg p-1.5 text-xs font-bold text-slate-900 bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    পরিশোধের মাধ্যম *
+                  </label>
+                  <select
+                    value={paymentForm.paymentMethod}
+                    onChange={(e) => setPaymentForm({ ...paymentForm, paymentMethod: e.target.value })}
+                    className="w-full border rounded-lg p-1.5 text-xs font-bold text-slate-900 bg-white"
+                  >
+                    <option value="cash">নগদ (Cash)</option>
+                    <option value="bank">ব্যাংক ট্রান্সফার</option>
+                    <option value="bkash">বিকাশ (bKash)</option>
+                    <option value="nagad">নগদ (Nagad)</option>
+                  </select>
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  পরিশোধের তারিখ *
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={paymentForm.paidDate}
-                  onChange={(e) => setPaymentForm({ ...paymentForm, paidDate: e.target.value })}
-                  className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900 bg-white"
-                />
-                <p className="text-[10px] text-slate-500 mt-1">
-                  * মাস শেষ হওয়ার পর সাধারণত ১০ তারিখে বা সুবিধাজনক তারিখে পরিশোধের ব্যবস্থা রাখা হয়েছে।
+              {paymentForm.paidAmount < payrollToPay.netPayable && (
+                <p className="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900">
+                  ⚠️ কম পরিশোধ: অবশিষ্ট {formatCurrency(payrollToPay.netPayable - paymentForm.paidAmount, lang)} কর্মচারী কোম্পানী থেকে পাবে — পরবর্তী মাসের বেতনে স্বয়ংক্রিয়ভাবে যোগ হবে।
                 </p>
-              </div>
+              )}
+              {paymentForm.paidAmount > payrollToPay.netPayable && (
+                <p className="p-2 rounded-lg bg-purple-50 border border-purple-200 text-[11px] font-bold text-purple-900">
+                  ℹ️ বাড়তি পরিশোধ: অতিরিক্ত {formatCurrency(paymentForm.paidAmount - payrollToPay.netPayable, lang)} অগ্রিম হিসেবে জমা হবে — পরবর্তী মাসের বেতন থেকে কাটা হবে।
+                </p>
+              )}
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  পরিশোধের মাধ্যম *
-                </label>
-                <select
-                  value={paymentForm.paymentMethod}
-                  onChange={(e) => setPaymentForm({ ...paymentForm, paymentMethod: e.target.value })}
-                  className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900 bg-white"
-                >
-                  <option value="cash">নগদ (Cash)</option>
-                  <option value="bank">ব্যাংক ট্রান্সফার</option>
-                  <option value="bkash">বিকাশ (bKash)</option>
-                  <option value="nagad">নগদ (Nagad)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  পেমেন্ট সংক্রান্ত মন্তব্য / রেফারেন্স
-                </label>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2.5 border-t">
                 <input
                   type="text"
                   value={paymentForm.notes}
                   onChange={(e) => setPaymentForm({ ...paymentForm, notes: e.target.value })}
-                  placeholder="যেমন: ক্যাশ ভাউচার বা ট্রানজেকশন আইডি"
-                  className="w-full border rounded-lg p-2 text-xs bg-white"
+                  placeholder="পেমেন্ট মন্তব্য / রেফারেন্স (যেমন: ক্যাশ ভাউচার)"
+                  className="flex-1 border rounded-lg p-1.5 text-xs bg-white"
                 />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-3 border-t">
-                <button
-                  type="button"
-                  onClick={() => setPayrollToPay(null)}
-                  className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
-                >
-                  বাতিল
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer flex items-center space-x-1.5"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>হ্যাঁ, বেতন পরিশোধ সম্পন্ন করুন</span>
-                </button>
+                <div className="flex justify-end space-x-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setPayrollToPay(null)}
+                    className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  >
+                    বাতিল
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer flex items-center space-x-1.5"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>হ্যাঁ, বেতন পরিশোধ সম্পন্ন করুন</span>
+                  </button>
+                </div>
               </div>
             </form>
           </div>

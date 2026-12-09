@@ -761,46 +761,47 @@ export const BillingManager: React.FC = () => {
       {/* Invoices Table */}
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
+          <table className="w-full text-[11px] sm:text-xs text-left">
             <thead className="bg-slate-100 text-slate-700 font-bold border-b">
               <tr>
-                <th className="p-3">তারিখ</th>
-                <th className="p-3">ইনভয়েস নম্বর</th>
-                <th className="p-3">পার্টির নাম</th>
-                <th className="p-3">কাজের বিবরণ</th>
-                <th className="p-3 text-right">চলতি বিল</th>
-                <th className="p-3 text-right">জমা</th>
-                <th className="p-3 text-right">বকেয়া</th>
-                <th className="p-3 text-right">অ্যাকশন</th>
+                <th className="px-2 py-2.5">তারিখ ও নং</th>
+                <th className="px-2 py-2.5">পার্টির নাম</th>
+                <th className="px-2 py-2.5">কাজের বিবরণ</th>
+                <th className="px-2 py-2.5 text-right">চলতি বিল</th>
+                <th className="px-2 py-2.5 text-right">জমা</th>
+                <th className="px-2 py-2.5 text-right">বকেয়া</th>
+                <th className="px-2 py-2.5 text-right">অ্যাকশন</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium">
               {filteredInvoices.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="p-8 text-center text-slate-400">
+                  <td colSpan={7} className="p-8 text-center text-slate-400">
                     কোনো ইনভয়েস তৈরি করা হয়নি। নতুন বিল তৈরি করতে উপরের বাটনে ক্লিক করুন।
                   </td>
                 </tr>
               ) : (
                 filteredInvoices.map((inv) => (
                   <tr key={inv.id} className="hover:bg-slate-50 transition">
-                    <td className="p-3 whitespace-nowrap">{formatDate(inv.date, lang)}</td>
-                    <td className="p-3 font-mono font-bold text-slate-900">{inv.invoiceNo}</td>
-                    <td className="p-3 font-bold text-slate-800">{inv.partyName}</td>
-                    <td className="p-3 text-slate-600 truncate max-w-xs">
+                    <td className="px-2 py-2.5 whitespace-nowrap">
+                      <span className="font-mono font-bold text-slate-900 block">{inv.invoiceNo}</span>
+                      <span className="text-[10px] text-slate-500">{formatDate(inv.date, lang)}</span>
+                    </td>
+                    <td className="px-2 py-2.5 font-bold text-slate-800">{inv.partyName}</td>
+                    <td className="px-2 py-2.5 text-slate-600 truncate max-w-[180px]" title={inv.items.map((i) => i.bookName).join(', ')}>
                       {inv.items.map((i) => i.bookName).join(', ')}
                     </td>
-                    <td className="p-3 text-right font-bold text-slate-900">
+                    <td className="px-2 py-2.5 text-right font-bold text-slate-900 whitespace-nowrap">
                       {formatCurrency(inv.grandTotal, lang)}
                     </td>
-                    <td className="p-3 text-right text-emerald-700 font-semibold">
+                    <td className="px-2 py-2.5 text-right text-emerald-700 font-semibold whitespace-nowrap">
                       {formatCurrency(inv.paidAmount, lang)}
                     </td>
-                    <td className="p-3 text-right font-black text-amber-700">
+                    <td className="px-2 py-2.5 text-right font-black text-amber-700 whitespace-nowrap">
                       {formatCurrency(inv.currentDue, lang)}
                     </td>
-                    <td className="p-3 text-right">
-                      <div className="flex justify-end space-x-1">
+                    <td className="px-2 py-2.5 text-right">
+                      <div className="flex justify-end space-x-0.5">
                         <button
                           onClick={() => setSelectedInvoice(inv)}
                           className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded"
@@ -837,31 +838,43 @@ export const BillingManager: React.FC = () => {
         </div>
       </div>
 
-      {/* Modal: Create Invoice with Unbilled Production Selection */}
+      {/* Modal: Create Invoice — 1-Page Compact Two-Column Layout */}
       {isCreateModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-slate-900 mb-4">
-              নতুন প্রিন্টিং বিল তৈরি করুন
-            </h3>
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-5xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-200">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                নতুন প্রিন্টিং বিল তৈরি করুন
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsCreateModalOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
             {formError && (
-              <div className="p-3 mb-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold">
+              <div className="p-2 mb-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold">
                 {formError}
               </div>
             )}
-            <form onSubmit={handleSaveInvoice} className="space-y-4">
-              <div className="grid grid-cols-3 gap-3">
-                <div className="col-span-2 relative">
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block text-xs font-semibold text-slate-700">পার্টি / কাস্টমার নির্বাচন করুন *</label>
+
+            <form onSubmit={handleSaveInvoice} className="space-y-2.5">
+              {/* Top Row: Party Search + Invoice Date + Optional Previous Due */}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+                <div className={`${previousDue > 0 ? 'md:col-span-5' : 'md:col-span-9'} relative`}>
+                  <div className="flex items-center justify-between mb-0.5">
+                    <label className="block text-[11px] font-semibold text-slate-700">পার্টি / কাস্টমার নির্বাচন *</label>
                     {selectedParty && (
-                      <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                        ✓ নির্বাচিত (বকেয়া: {formatCurrency(previousDue, lang)})
+                      <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-1.5 rounded border border-emerald-200">
+                        ✓ বকেয়া: {formatCurrency(previousDue, lang)}
                       </span>
                     )}
                   </div>
                   {selectedParty ? (
-                    <div className="flex items-center justify-between border border-emerald-300 bg-emerald-50/70 rounded-lg px-2.5 py-2 text-xs">
+                    <div className="flex items-center justify-between border border-emerald-300 bg-emerald-50/70 rounded-lg px-2.5 py-1.5 text-xs">
                       <span className="font-bold text-emerald-950 truncate">
                         {selectedParty.name} (বকেয়া: ৳{previousDue})
                       </span>
@@ -882,7 +895,7 @@ export const BillingManager: React.FC = () => {
                     </div>
                   ) : (
                     <div className="relative">
-                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2 pointer-events-none" />
                       <input
                         type="text"
                         autoComplete="off"
@@ -893,7 +906,7 @@ export const BillingManager: React.FC = () => {
                         }}
                         onFocus={() => setIsPartyDropdownOpen(true)}
                         placeholder="পার্টির নাম বা ফোন দিয়ে সার্চ করুন..."
-                        className="w-full border border-slate-300 rounded-lg pl-8 pr-7 py-2 text-xs font-bold text-slate-900 bg-white"
+                        className="w-full border border-slate-300 rounded-lg pl-8 pr-7 py-1.5 text-xs font-bold text-slate-900 bg-white"
                       />
                       {partySearch && (
                         <button
@@ -902,7 +915,7 @@ export const BillingManager: React.FC = () => {
                             setPartySearch('');
                             setIsPartyDropdownOpen(false);
                           }}
-                          className="absolute right-2 top-2 text-slate-400 hover:text-slate-700"
+                          className="absolute right-2 top-1.5 text-slate-400 hover:text-slate-700"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -911,7 +924,7 @@ export const BillingManager: React.FC = () => {
                   )}
 
                   {!selectedParty && isPartyDropdownOpen && partySearch.trim().length > 0 && (
-                    <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-52 overflow-y-auto">
+                    <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-48 overflow-y-auto">
                       {db.parties
                         .filter((p) => matchesAnyField([p.name, p.phone], partySearch))
                         .map((p) => (
@@ -925,7 +938,7 @@ export const BillingManager: React.FC = () => {
                               setCustomItems([]);
                               setIsPartyDropdownOpen(false);
                             }}
-                            className="w-full text-left p-2.5 hover:bg-emerald-50 border-b border-slate-100 flex justify-between items-center text-xs transition"
+                            className="w-full text-left p-2 hover:bg-emerald-50 border-b border-slate-100 flex justify-between items-center text-xs transition"
                           >
                             <div>
                               <span className="font-bold text-slate-900 block">{p.name}</span>
@@ -937,638 +950,579 @@ export const BillingManager: React.FC = () => {
                           </button>
                         ))}
                       {db.parties.filter((p) => matchesAnyField([p.name, p.phone], partySearch)).length === 0 && (
-                        <p className="p-3 text-center text-xs text-slate-400">
+                        <p className="p-2.5 text-center text-xs text-slate-400">
                           এই নামে কোনো পার্টি পাওয়া যায়নি
                         </p>
                       )}
                     </div>
                   )}
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">তারিখ</label>
+
+                <div className="md:col-span-3">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">তারিখ</label>
                   <input
                     type="date"
                     value={invoiceDate}
                     onChange={(e) => setInvoiceDate(e.target.value)}
-                    className="w-full border rounded-lg p-2 text-xs"
+                    className="w-full border rounded-lg px-2 py-1.5 text-xs font-semibold"
                   />
                 </div>
+
+                {previousDue > 0 && (
+                  <div className="md:col-span-4 flex items-center space-x-2 p-1.5 px-2.5 bg-amber-50/80 rounded-lg border border-amber-200">
+                    <input
+                      type="checkbox"
+                      id="includePreviousDue"
+                      checked={includePreviousDue}
+                      onChange={(e) => setIncludePreviousDue(e.target.checked)}
+                      className="rounded text-emerald-700 focus:ring-emerald-500 w-4 h-4 cursor-pointer shrink-0"
+                    />
+                    <label htmlFor="includePreviousDue" className="text-[11px] font-bold text-slate-800 cursor-pointer leading-tight">
+                      পূর্বের বকেয়া ({formatCurrency(previousDue, lang)}) বিলে যোগ করুন (ঐচ্ছিক)
+                    </label>
+                  </div>
+                )}
               </div>
 
-              {/* Optional Previous Due inclusion option */}
-              {previousDue > 0 && (
-                <div className="flex items-center space-x-2.5 p-3 bg-amber-50/80 rounded-xl border border-amber-200">
-                  <input
-                    type="checkbox"
-                    id="includePreviousDue"
-                    checked={includePreviousDue}
-                    onChange={(e) => setIncludePreviousDue(e.target.checked)}
-                    className="rounded text-emerald-700 focus:ring-emerald-500 w-4 h-4 cursor-pointer"
-                  />
-                  <label htmlFor="includePreviousDue" className="text-xs font-bold text-slate-800 cursor-pointer flex-1">
-                    বর্তমান বিলে পূর্বের বকেয়া ({formatCurrency(previousDue, lang)}) যুক্ত করবেন? (ঐচ্ছিক)
-                    <span className="block text-[11px] font-normal text-slate-500 mt-0.5">
-                      {includePreviousDue
-                        ? '✓ হ্যাঁ, বর্তমান বিলে পূর্বের বকেয়া যোগ করে সর্বমোট হিসাব ও প্রিন্ট হবে'
-                        : '✕ না (টিক না দিলে পূর্বের বকেয়া বিলে অটোমেটিক আসবে না, শুধু বর্তমান কাজের বিল হবে)'}
-                    </span>
-                  </label>
-                </div>
-              )}
+              {/* Main Split Grid: Left = Unbilled Work + Book Billing | Right = Items Rates + Summary */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+                {/* Left Side: Unbilled Productions & Book-wise Billing */}
+                <div className="lg:col-span-6 space-y-2.5">
+                  {(() => {
+                    const dcCount = unbilledProductions.filter((p) => {
+                      const b = db.books.find((book) => book.id === p.bookId);
+                      return getProductionCategory(p, b) === 'dc';
+                    }).length;
 
-              {/* Unbilled Productions Checklist with Separate / Combined Billing Options */}
-              {(() => {
-                const dcCount = unbilledProductions.filter((p) => {
-                  const b = db.books.find((book) => book.id === p.bookId);
-                  return getProductionCategory(p, b) === 'dc';
-                }).length;
+                    const ddCount = unbilledProductions.filter((p) => {
+                      const b = db.books.find((book) => book.id === p.bookId);
+                      return getProductionCategory(p, b) === 'dd';
+                    }).length;
 
-                const ddCount = unbilledProductions.filter((p) => {
-                  const b = db.books.find((book) => book.id === p.bookId);
-                  return getProductionCategory(p, b) === 'dd';
-                }).length;
+                    const coverCount = unbilledProductions.filter((p) => {
+                      const b = db.books.find((book) => book.id === p.bookId);
+                      return getProductionCategory(p, b) === 'cover';
+                    }).length;
 
-                const coverCount = unbilledProductions.filter((p) => {
-                  const b = db.books.find((book) => book.id === p.bookId);
-                  return getProductionCategory(p, b) === 'cover';
-                }).length;
+                    const filteredUnbilled = unbilledProductions.filter((p) => {
+                      if (unbilledCategoryFilter === 'all') return true;
+                      const b = db.books.find((book) => book.id === p.bookId);
+                      const cat = getProductionCategory(p, b);
+                      if (unbilledCategoryFilter === 'dc') return cat === 'dc';
+                      if (unbilledCategoryFilter === 'dd') return cat === 'dd';
+                      if (unbilledCategoryFilter === 'cover') return cat === 'cover';
+                      return true;
+                    });
 
-                const filteredUnbilled = unbilledProductions.filter((p) => {
-                  if (unbilledCategoryFilter === 'all') return true;
-                  const b = db.books.find((book) => book.id === p.bookId);
-                  const cat = getProductionCategory(p, b);
-                  if (unbilledCategoryFilter === 'dc') return cat === 'dc';
-                  if (unbilledCategoryFilter === 'dd') return cat === 'dd';
-                  if (unbilledCategoryFilter === 'cover') return cat === 'cover';
-                  return true;
-                });
+                    const selectedItemsCats = selectedProdIds.map((id) => {
+                      const p = db.productions.find((prod) => prod.id === id);
+                      if (!p) return 'other';
+                      const b = db.books.find((book) => book.id === p.bookId);
+                      return getProductionCategory(p, b);
+                    });
+                    const hasDc = selectedItemsCats.includes('dc');
+                    const hasDd = selectedItemsCats.includes('dd');
+                    const hasCover = selectedItemsCats.includes('cover');
 
-                // Detect current selected bill composition
-                const selectedItemsCats = selectedProdIds.map((id) => {
-                  const p = db.productions.find((prod) => prod.id === id);
-                  if (!p) return 'other';
-                  const b = db.books.find((book) => book.id === p.bookId);
-                  return getProductionCategory(p, b);
-                });
-                const hasDc = selectedItemsCats.includes('dc');
-                const hasDd = selectedItemsCats.includes('dd');
-                const hasCover = selectedItemsCats.includes('cover');
+                    let modeBadgeText = '';
+                    if (selectedProdIds.length > 0) {
+                      if (hasDc && !hasDd && !hasCover) modeBadgeText = '💡 মোড: শুধু ২০×৩০ DC';
+                      else if (hasDd && !hasDc && !hasCover) modeBadgeText = '💡 মোড: শুধু ২৩×৩৬ DD';
+                      else if (hasCover && !hasDc && !hasDd) modeBadgeText = '💡 মোড: শুধু কভার';
+                      else modeBadgeText = '💡 মোড: কম্বাইন্ড বিল';
+                    }
 
-                let modeBadgeText = '';
-                if (selectedProdIds.length > 0) {
-                  if (hasDc && !hasDd && !hasCover) modeBadgeText = '💡 মোড: শুধু ২০×৩০ DC সাইজের আলাদা বিল প্রস্তুত হচ্ছে';
-                  else if (hasDd && !hasDc && !hasCover) modeBadgeText = '💡 মোড: শুধু ২৩×৩৬ DD সাইজের আলাদা বিল প্রস্তুত হচ্ছে';
-                  else if (hasCover && !hasDc && !hasDd) modeBadgeText = '💡 মোড: শুধু বইয়ের কভারের আলাদা বিল প্রস্তুত হচ্ছে';
-                  else modeBadgeText = '💡 মোড: DC, DD ও কভার একসাথে কম্বাইন্ড বিল প্রস্তুত হচ্ছে';
-                }
+                    return (
+                      <div className="border rounded-xl p-2.5 bg-slate-50 space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-slate-200">
+                          <h4 className="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
+                            <span>প্রডাকশন তালিকা ({unbilledProductions.length} বকেয়া)</span>
+                            {selectedProdIds.length > 0 && (
+                              <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded-full font-bold">
+                                {selectedProdIds.length} নির্বাচিত
+                              </span>
+                            )}
+                          </h4>
 
-                return (
-                  <div className="border rounded-xl p-3 bg-slate-50 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200">
-                      <div>
-                        <h4 className="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
-                          <span>প্রডাকশন তালিকা ({unbilledProductions.length} টি বকেয়া)</span>
-                          {selectedProdIds.length > 0 && (
-                            <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">
-                              {selectedProdIds.length} টি নির্বাচিত
+                          <div className="flex flex-wrap items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={dcCount === 0}
+                              onClick={handleSelectOnlyDc}
+                              className="px-1.5 py-0.5 text-[10px] font-bold rounded border bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100 disabled:opacity-40"
+                            >
+                              ✓ DC ({dcCount})
+                            </button>
+                            <button
+                              type="button"
+                              disabled={ddCount === 0}
+                              onClick={handleSelectOnlyDd}
+                              className="px-1.5 py-0.5 text-[10px] font-bold rounded border bg-blue-50 text-blue-900 border-blue-300 hover:bg-blue-100 disabled:opacity-40"
+                            >
+                              ✓ DD ({ddCount})
+                            </button>
+                            <button
+                              type="button"
+                              disabled={coverCount === 0}
+                              onClick={handleSelectOnlyCover}
+                              className="px-1.5 py-0.5 text-[10px] font-bold rounded border bg-purple-50 text-purple-900 border-purple-300 hover:bg-purple-100 disabled:opacity-40"
+                            >
+                              ✓ কভার ({coverCount})
+                            </button>
+                            <button
+                              type="button"
+                              disabled={unbilledProductions.length === 0}
+                              onClick={handleSelectAllCombined}
+                              className="px-2 py-0.5 text-[10px] font-bold rounded border bg-emerald-700 text-white border-emerald-700 hover:bg-emerald-800 disabled:opacity-40"
+                            >
+                              ✓ সব বাছুন
+                            </button>
+                            {selectedProdIds.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={handleClearAllSelected}
+                                className="px-1.5 py-0.5 text-[10px] font-bold rounded border bg-white text-rose-600 border-rose-300 hover:bg-rose-50"
+                              >
+                                ✕
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-1">
+                          <div className="flex flex-wrap gap-1 bg-slate-200/70 p-0.5 rounded-lg text-[11px]">
+                            {[
+                              { id: 'all', label: 'সব', count: unbilledProductions.length },
+                              { id: 'dc', label: 'DC', count: dcCount },
+                              { id: 'dd', label: 'DD', count: ddCount },
+                              { id: 'cover', label: 'কভার', count: coverCount },
+                            ].map((tab) => (
+                              <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => setUnbilledCategoryFilter(tab.id as any)}
+                                className={`px-2 py-0.5 rounded font-bold transition ${
+                                  unbilledCategoryFilter === tab.id
+                                    ? 'bg-white text-slate-900 shadow-xs'
+                                    : 'text-slate-600 hover:text-slate-900'
+                                }`}
+                              >
+                                {tab.label} ({tab.count})
+                              </button>
+                            ))}
+                          </div>
+                          {modeBadgeText && (
+                            <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                              {modeBadgeText}
                             </span>
                           )}
-                        </h4>
-                        <span className="text-[11px] text-slate-500">
-                          আপনি চাইলে DC, DD ও কভার আলাদা বিল করতে পারবেন অথবা ইচ্ছা হলে একসাথে বিল করতে পারবেন
-                        </span>
-                      </div>
+                        </div>
 
-                      {/* Quick One-Click Filter & Select Buttons */}
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={dcCount === 0}
-                          onClick={handleSelectOnlyDc}
-                          className="px-2 py-1 text-[11px] font-bold rounded-lg border transition bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100 disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
-                          title="শুধু ২০*৩০ DC সাইজের সব কাজ নির্বাচন করুন"
-                        >
-                          ✓ শুধু DC বাছুন ({dcCount})
-                        </button>
-                        <button
-                          type="button"
-                          disabled={ddCount === 0}
-                          onClick={handleSelectOnlyDd}
-                          className="px-2 py-1 text-[11px] font-bold rounded-lg border transition bg-blue-50 text-blue-900 border-blue-300 hover:bg-blue-100 disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
-                          title="শুধু ২৩*৩৬ DD সাইজের সব কাজ নির্বাচন করুন"
-                        >
-                          ✓ শুধু DD বাছুন ({ddCount})
-                        </button>
-                        <button
-                          type="button"
-                          disabled={coverCount === 0}
-                          onClick={handleSelectOnlyCover}
-                          className="px-2 py-1 text-[11px] font-bold rounded-lg border transition bg-purple-50 text-purple-900 border-purple-300 hover:bg-purple-100 disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
-                          title="শুধু বইয়ের কভারের সব কাজ নির্বাচন করুন"
-                        >
-                          ✓ শুধু কভার ({coverCount})
-                        </button>
-                        <button
-                          type="button"
-                          disabled={unbilledProductions.length === 0}
-                          onClick={handleSelectAllCombined}
-                          className="px-2.5 py-1 text-[11px] font-bold rounded-lg border transition bg-emerald-700 text-white border-emerald-700 hover:bg-emerald-800 disabled:opacity-40 shadow-2xs"
-                          title="সব কাজ একসাথে বিল করতে নির্বাচন করুন"
-                        >
-                          ✓ সব একসাথে বাছুন
-                        </button>
-                        {selectedProdIds.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={handleClearAllSelected}
-                            className="px-2 py-1 text-[11px] font-bold rounded-lg border transition bg-white text-rose-600 border-rose-300 hover:bg-rose-50 shadow-2xs"
-                          >
-                            ✕ বাতিল
-                          </button>
+                        {unbilledProductions.length === 0 ? (
+                          <p className="text-xs text-amber-700 bg-amber-50 p-2.5 rounded text-center">
+                            এই পার্টির কোনো বকেয়া প্রডাকশন নেই।
+                          </p>
+                        ) : filteredUnbilled.length === 0 ? (
+                          <p className="text-xs text-slate-500 bg-white p-2.5 rounded border text-center">
+                            এই ক্যাটাগরিতে বকেয়া কাজ নেই।
+                          </p>
+                        ) : (
+                          <div className="max-h-40 overflow-y-auto divide-y divide-slate-200 border rounded-lg bg-white">
+                            {filteredUnbilled.map((p) => {
+                              const book = db.books.find((b) => b.id === p.bookId);
+                              const isSelected = selectedProdIds.includes(p.id);
+                              const isCover = p.itemType === 'cover';
+                              const cat = getProductionCategory(p, book);
+
+                              return (
+                                <label
+                                  key={p.id}
+                                  className={`flex items-center justify-between p-2 text-[11px] cursor-pointer hover:bg-emerald-50/50 transition ${
+                                    isSelected ? 'bg-emerald-50/90 font-bold border-l-4 border-l-emerald-600' : ''
+                                  }`}
+                                >
+                                  <div className="flex items-center space-x-1.5 min-w-0">
+                                    <input
+                                      type="checkbox"
+                                      checked={isSelected}
+                                      onChange={() => handleToggleProd(p.id)}
+                                      className="rounded text-emerald-600 focus:ring-emerald-500 w-3.5 h-3.5 cursor-pointer shrink-0"
+                                    />
+                                    <span className="tabular-nums text-slate-600 shrink-0">
+                                      {formatDate(p.date, lang, numFmt)}
+                                    </span>
+                                    <span className="font-bold text-slate-900 truncate">{book?.name || 'অজ্ঞাত বই'}</span>
+                                    {isCover ? (
+                                      <span className="text-[9.5px] bg-purple-100 text-purple-900 px-1 rounded font-bold shrink-0">
+                                        কভার
+                                      </span>
+                                    ) : cat === 'dc' ? (
+                                      <span className="text-[9.5px] bg-amber-100 text-amber-900 px-1 rounded font-bold shrink-0">
+                                        DC
+                                      </span>
+                                    ) : cat === 'dd' ? (
+                                      <span className="text-[9.5px] bg-blue-100 text-blue-900 px-1 rounded font-bold shrink-0">
+                                        DD
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                  <div className="text-slate-600 text-right tabular-nums text-[10.5px] shrink-0 ml-1">
+                                    {formatNumber(p.forma, lang, numFmt)} ফ | {formatNumber(p.copies, lang, numFmt)} ক | {formatNumber(p.reams, lang, numFmt)} রি
+                                  </div>
+                                </label>
+                              );
+                            })}
+                          </div>
                         )}
                       </div>
+                    );
+                  })()}
+
+                  {/* Book-Wise Billing Section */}
+                  <div className="border border-indigo-200 rounded-xl p-2.5 bg-indigo-50/40 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center space-x-1.5">
+                        <BookOpen className="w-4 h-4 text-indigo-700 shrink-0" />
+                        <h4 className="text-xs font-bold text-indigo-950">বই হিসেবে বিল যোগ (পিস × দর)</h4>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsBookBillExpanded((prev) => !prev)}
+                        className="px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-indigo-700 hover:bg-indigo-800 text-white transition shrink-0"
+                      >
+                        {isBookBillExpanded ? 'বন্ধ করুন' : '+ বই বিল যোগ করুন'}
+                      </button>
                     </div>
 
-                    {/* Mode Notice Banner */}
-                    {modeBadgeText && (
-                      <div className="p-2 bg-emerald-50 border border-emerald-300 rounded-lg text-[11px] font-bold text-emerald-900 flex items-center justify-between animate-in fade-in">
-                        <span>{modeBadgeText}</span>
-                        <span className="text-[10px] text-emerald-700 underline cursor-pointer" onClick={handleClearAllSelected}>
-                          পুনরায় বাছুন
-                        </span>
+                    {isBookBillExpanded && (
+                      <div className="bg-white p-2.5 rounded-xl border border-indigo-200 space-y-2 text-xs">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <select
+                            value={bookBillBookId}
+                            onChange={(e) => {
+                              const bId = e.target.value;
+                              setBookBillBookId(bId);
+                              const found = db.books.find((b) => b.id === bId);
+                              if (found) {
+                                setBookBillName(found.name);
+                                if (found.defaultRate && !bookBillRate) {
+                                  setBookBillRate(found.defaultRate);
+                                }
+                              }
+                            }}
+                            className="w-full border rounded-lg p-1.5 text-xs font-bold text-slate-800 bg-white"
+                          >
+                            <option value="">-- বই বাছুন --</option>
+                            {db.books
+                              .filter((b) => !selectedPartyId || !b.partyIds?.length || b.partyIds.includes(selectedPartyId))
+                              .map((b) => (
+                                <option key={b.id} value={b.id}>
+                                  {b.name}
+                                </option>
+                              ))}
+                          </select>
+                          <input
+                            type="text"
+                            value={bookBillName}
+                            onChange={(e) => setBookBillName(e.target.value)}
+                            placeholder="বইয়ের নাম *"
+                            className="w-full border rounded-lg p-1.5 text-xs font-bold text-slate-900"
+                          />
+                          <input
+                            type="date"
+                            value={bookBillDate}
+                            onChange={(e) => setBookBillDate(e.target.value)}
+                            className="w-full border rounded-lg p-1.5 text-xs"
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-5 gap-1.5">
+                          <div>
+                            <label className="block text-[9.5px] font-bold text-indigo-900 mb-0.5">মোট পিস *</label>
+                            <SmartNumberInput
+                              min={0}
+                              value={bookBillPieces}
+                              onValueChange={setBookBillPieces}
+                              className="w-full border border-indigo-300 rounded p-1 text-xs font-black text-indigo-950 bg-indigo-50/30 text-center"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[9.5px] font-bold text-slate-700 mb-0.5">মোট পৃষ্ঠা</label>
+                            <SmartNumberInput
+                              min={0}
+                              value={bookBillTotalPages}
+                              onValueChange={setBookBillTotalPages}
+                              className="w-full border rounded p-1 text-xs font-bold text-slate-900 text-center"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[9.5px] font-bold text-slate-700 mb-0.5">কালো</label>
+                            <SmartNumberInput
+                              min={0}
+                              value={bookBillBlackPages}
+                              onValueChange={setBookBillBlackPages}
+                              className="w-full border rounded p-1 text-xs font-bold text-slate-900 text-center"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[9.5px] font-bold text-rose-700 mb-0.5">রঙিন</label>
+                            <SmartNumberInput
+                              min={0}
+                              value={bookBillColorPages}
+                              onValueChange={setBookBillColorPages}
+                              className="w-full border rounded p-1 text-xs font-bold text-rose-700 text-center"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[9.5px] font-bold text-emerald-800 mb-0.5">দর/পিস *</label>
+                            <SmartNumberInput
+                              min={0}
+                              value={bookBillRate}
+                              onValueChange={setBookBillRate}
+                              className="w-full border border-emerald-300 rounded p-1 text-xs font-black text-emerald-900 bg-emerald-50/30 text-center"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-1">
+                          <input
+                            type="text"
+                            value={bookBillNotes}
+                            onChange={(e) => setBookBillNotes(e.target.value)}
+                            placeholder="বিবরণ (ঐচ্ছিক)"
+                            className="flex-1 border rounded-lg p-1.5 text-xs"
+                          />
+                          <span className="text-[11px] font-black text-indigo-800 shrink-0 tabular-nums">
+                            {formatCurrency((bookBillPieces || 0) * (bookBillRate || 0), lang)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={handleAddBookBillItem}
+                            className="px-2.5 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-lg text-[11px] font-bold flex items-center space-x-1 shrink-0"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>যোগ</span>
+                          </button>
+                        </div>
                       </div>
                     )}
+                  </div>
+                </div>
 
-                    {/* Category Tabs to filter the view */}
-                    <div className="flex flex-wrap gap-1 bg-slate-200/70 p-1 rounded-xl text-xs">
-                      {[
-                        { id: 'all', label: 'সব কাজ', count: unbilledProductions.length },
-                        { id: 'dc', label: '২০*৩০ DC', count: dcCount },
-                        { id: 'dd', label: '২৩*৩৬ DD', count: ddCount },
-                        { id: 'cover', label: 'বইয়ের কভার', count: coverCount },
-                      ].map((tab) => (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={() => setUnbilledCategoryFilter(tab.id as any)}
-                          className={`px-3 py-1 rounded-lg text-xs font-bold transition flex items-center space-x-1 ${
-                            unbilledCategoryFilter === tab.id
-                              ? 'bg-white text-slate-900 shadow-xs'
-                              : 'text-slate-600 hover:text-slate-900'
-                          }`}
-                        >
-                          <span>{tab.label}</span>
-                          <span className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded-full">
-                            {tab.count}
-                          </span>
-                        </button>
-                      ))}
+                {/* Right Side: Editable Rate Items + Financial Summary */}
+                <div className="lg:col-span-6 space-y-2.5">
+                  <div className="border rounded-xl p-2.5 bg-white space-y-2">
+                    <div className="flex items-center justify-between pb-1 border-b border-slate-100">
+                      <h4 className="text-xs font-bold text-slate-800">
+                        নির্বাচিত আইটেমের দর ও পরিমাণ ({customItems.length} টি)
+                      </h4>
+                      <span className="text-[9.5px] text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 font-bold">
+                        ≤২০০০ প্লেট / &gt;২০০০ রিম
+                      </span>
                     </div>
 
-                    {unbilledProductions.length === 0 ? (
-                      <p className="text-xs text-amber-700 bg-amber-50 p-3 rounded text-center">
-                        এই পার্টির জন্য কোনো বকেয়া প্রডাকশন নেই। দৈনিক প্রডাকশন থেকে আগে এন্ট্রি করুন অথবা পার্টি পরিবর্তন করুন।
-                      </p>
-                    ) : filteredUnbilled.length === 0 ? (
-                      <p className="text-xs text-slate-500 bg-white p-3 rounded border text-center">
-                        এই ক্যাটাগরির কোনো বকেয়া কাজ নেই। অন্য ক্যাটাগরি নির্বাচন করুন।
+                    {customItems.length === 0 ? (
+                      <p className="text-xs text-slate-400 py-5 text-center">
+                        বাম পাশের তালিকা থেকে কাজ নির্বাচন করুন বা বই হিসেবে বিল যোগ করুন
                       </p>
                     ) : (
-                      <div className="max-h-48 overflow-y-auto divide-y divide-slate-200 border rounded-lg bg-white">
-                        {filteredUnbilled.map((p) => {
-                          const book = db.books.find((b) => b.id === p.bookId);
-                          const isSelected = selectedProdIds.includes(p.id);
-                          const isCover = p.itemType === 'cover';
-                          const cat = getProductionCategory(p, book);
+                      <div className="max-h-48 overflow-y-auto space-y-2 pr-0.5">
+                        {customItems.map((item, idx) => {
+                          const resolvedBasis: BillingBasis =
+                            item.billingBasis || ((item.copies || 0) <= 2000 ? 'plate' : 'ream');
+                          const unitLabel =
+                            item.unit ||
+                            (resolvedBasis === 'book'
+                              ? 'পিস'
+                              : resolvedBasis === 'forma'
+                              ? 'ফর্মা'
+                              : resolvedBasis === 'plate'
+                              ? 'প্লেট'
+                              : 'রিম');
 
                           return (
-                            <label
-                              key={p.id}
-                              className={`flex items-center justify-between p-2.5 text-xs cursor-pointer hover:bg-emerald-50/50 transition ${
-                                isSelected ? 'bg-emerald-50/90 font-bold border-l-4 border-l-emerald-600' : ''
-                              }`}
-                            >
-                              <div className="flex items-center space-x-2">
-                                <input
-                                  type="checkbox"
-                                  checked={isSelected}
-                                  onChange={() => handleToggleProd(p.id)}
-                                  className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer"
-                                />
-                                <div className="flex items-center space-x-1.5">
-                                  <span className="tabular-nums font-semibold text-slate-700">
-                                    {formatDate(p.date, lang, numFmt)}
-                                  </span>
-                                  <span>—</span>
-                                  <span className="font-bold text-slate-900">{book?.name || 'অজ্ঞাত বই'}</span>
-                                  {isCover ? (
-                                    <span className="text-[10px] bg-purple-100 text-purple-900 px-1.5 py-0.2 rounded font-bold border border-purple-300">
-                                      📕 কভার
-                                    </span>
-                                  ) : cat === 'dc' ? (
-                                    <span className="text-[10px] bg-amber-100 text-amber-900 px-1.5 py-0.2 rounded font-bold border border-amber-300">
-                                      ২০*৩০ DC
-                                    </span>
-                                  ) : cat === 'dd' ? (
-                                    <span className="text-[10px] bg-blue-100 text-blue-900 px-1.5 py-0.2 rounded font-bold border border-blue-300">
-                                      ২৩*৩৬ DD
-                                    </span>
-                                  ) : (
-                                    <span className="text-[10px] bg-slate-100 text-slate-700 px-1.5 py-0.2 rounded font-bold border border-slate-300">
-                                      {p.paperSize || book?.size || 'বই'}
-                                    </span>
-                                  )}
+                            <div key={item.id} className="p-2 rounded-lg border border-slate-200 bg-slate-50 space-y-1.5 text-xs">
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="font-bold text-slate-900 truncate">{item.bookName}</span>
+                                <div className="flex items-center space-x-1 shrink-0">
+                                  <select
+                                    value={resolvedBasis}
+                                    onChange={(e) => handleBasisChange(idx, e.target.value as BillingBasis)}
+                                    className="text-[10.5px] font-bold border rounded px-1.5 py-0.5 bg-white text-slate-800 cursor-pointer"
+                                  >
+                                    <option value="plate">প্লেট</option>
+                                    <option value="ream">রিম</option>
+                                    <option value="forma">ফর্মা</option>
+                                    <option value="book">বই (পিস)</option>
+                                  </select>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveCustomItem(idx)}
+                                    className="p-0.5 text-slate-400 hover:text-rose-600 rounded"
+                                    title="আইটেম বাদ দিন"
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                  </button>
                                 </div>
                               </div>
-                              <div className="text-slate-600 text-right tabular-nums text-[11px]">
-                                <span>{formatNumber(p.forma, lang, numFmt)} ফর্মা</span> |{' '}
-                                <span>{formatNumber(p.copies, lang, numFmt)} কপি</span> |{' '}
-                                <span>{formatNumber(p.reams, lang, numFmt)} রিম</span>
+
+                              {resolvedBasis === 'book' && (
+                                <div className="grid grid-cols-3 gap-1.5 bg-indigo-50/50 p-1.5 rounded border border-indigo-100">
+                                  <div className="flex items-center space-x-1">
+                                    <span className="text-[9.5px] text-indigo-900 font-bold">পৃ:</span>
+                                    <SmartNumberInput
+                                      min={0}
+                                      value={item.totalPages ?? 0}
+                                      onValueChange={(v) => handleBookMetaChange(idx, 'totalPages', v)}
+                                      className="w-full border rounded p-0.5 text-center font-bold bg-white text-[11px]"
+                                    />
+                                  </div>
+                                  <div className="flex items-center space-x-1">
+                                    <span className="text-[9.5px] text-slate-700 font-bold">কালো:</span>
+                                    <SmartNumberInput
+                                      min={0}
+                                      value={item.blackPages ?? 0}
+                                      onValueChange={(v) => handleBookMetaChange(idx, 'blackPages', v)}
+                                      className="w-full border rounded p-0.5 text-center font-bold bg-white text-[11px]"
+                                    />
+                                  </div>
+                                  <div className="flex items-center space-x-1">
+                                    <span className="text-[9.5px] text-rose-700 font-bold">রঙিন:</span>
+                                    <SmartNumberInput
+                                      min={0}
+                                      value={item.colorPages ?? 0}
+                                      onValueChange={(v) => handleBookMetaChange(idx, 'colorPages', v)}
+                                      className="w-full border rounded p-0.5 text-center font-bold bg-white text-rose-700 text-[11px]"
+                                    />
+                                  </div>
+                                </div>
+                              )}
+
+                              <div className="grid grid-cols-12 gap-1.5 items-center">
+                                <div className="col-span-4">
+                                  <div className="relative">
+                                    <SmartNumberInput
+                                      min={0}
+                                      value={item.quantity}
+                                      onValueChange={(v) => handleQtyChange(idx, v)}
+                                      className="w-full border rounded p-1 text-center font-bold bg-white text-slate-900 text-xs"
+                                    />
+                                    <span className="absolute right-1.5 top-1 text-[9.5px] text-slate-400 pointer-events-none">
+                                      {unitLabel}
+                                    </span>
+                                  </div>
+                                </div>
+                                <div className="col-span-4">
+                                  <div className="relative">
+                                    <SmartNumberInput
+                                      min={0}
+                                      value={item.rate}
+                                      onValueChange={(v) => handleRateChange(idx, v)}
+                                      className="w-full border rounded p-1 text-center font-bold text-emerald-800 bg-white text-xs"
+                                    />
+                                    <span className="absolute right-1.5 top-1 text-[9.5px] text-slate-400 pointer-events-none">
+                                      ৳
+                                    </span>
+                                  </div>
+                                </div>
+                                <div className="col-span-4 text-right font-black text-slate-900 bg-white py-1 px-2 rounded border border-slate-200 tabular-nums text-xs">
+                                  {formatCurrency(item.amount, lang)}
+                                </div>
                               </div>
-                            </label>
+                            </div>
                           );
                         })}
                       </div>
                     )}
                   </div>
-                );
-              })()}
 
-              {/* Book-Wise Billing Section (বই হিসেবে বিল করার অপশন) */}
-              <div className="border border-indigo-200 rounded-xl p-3 bg-indigo-50/40 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center space-x-2">
-                    <BookOpen className="w-4 h-4 text-indigo-700 shrink-0" />
-                    <div>
-                      <h4 className="text-xs font-bold text-indigo-950">বই হিসেবে বিল যোগ করুন (পিস × দর)</h4>
-                      <p className="text-[10px] text-indigo-700">
-                        মোট বই (পিস), মোট পৃষ্ঠা, কালো পৃষ্ঠা, রঙিন পৃষ্ঠা ও প্রতি পিস বইয়ের দর দিয়ে সরাসরি বিল তৈরি করুন
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsBookBillExpanded((prev) => !prev)}
-                    className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-700 hover:bg-indigo-800 text-white transition shrink-0 shadow-2xs"
-                  >
-                    {isBookBillExpanded ? 'বন্ধ করুন' : '+ বই হিসেবে বিল যোগ করুন'}
-                  </button>
-                </div>
-
-                {isBookBillExpanded && (
-                  <div className="bg-white p-3 rounded-xl border border-indigo-200 space-y-3 text-xs animate-in fade-in duration-150">
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-700 mb-1">তালিকা থেকে বই বাছুন (ঐচ্ছিক)</label>
-                        <select
-                          value={bookBillBookId}
-                          onChange={(e) => {
-                            const bId = e.target.value;
-                            setBookBillBookId(bId);
-                            const found = db.books.find((b) => b.id === bId);
-                            if (found) {
-                              setBookBillName(found.name);
-                              if (found.defaultRate && !bookBillRate) {
-                                setBookBillRate(found.defaultRate);
-                              }
-                            }
-                          }}
-                          className="w-full border rounded-lg p-2 text-xs font-bold text-slate-800 bg-white"
-                        >
-                          <option value="">-- বই বাছুন বা পাশে নাম লিখুন --</option>
-                          {db.books
-                            .filter((b) => !selectedPartyId || !b.partyIds?.length || b.partyIds.includes(selectedPartyId))
-                            .map((b) => (
-                              <option key={b.id} value={b.id}>
-                                {b.name}
-                              </option>
-                            ))}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-700 mb-1">বইয়ের নাম *</label>
-                        <input
-                          type="text"
-                          value={bookBillName}
-                          onChange={(e) => setBookBillName(e.target.value)}
-                          placeholder="যেমন: আদর্শ বাংলা ব্যাকরণ"
-                          className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-700 mb-1">কাজের তারিখ</label>
-                        <input
-                          type="date"
-                          value={bookBillDate}
-                          onChange={(e) => setBookBillDate(e.target.value)}
-                          className="w-full border rounded-lg p-2 text-xs"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                      <div>
-                        <label className="block text-[11px] font-bold text-indigo-900 mb-1">মোট বই কতটি (পিস) *</label>
-                        <SmartNumberInput
-                          min={0}
-                          value={bookBillPieces}
-                          onValueChange={setBookBillPieces}
-                          className="w-full border border-indigo-300 rounded-lg p-2 text-xs font-black text-indigo-950 bg-indigo-50/30 text-center"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-700 mb-1">মোট পৃষ্ঠা কতটি</label>
-                        <SmartNumberInput
-                          min={0}
-                          value={bookBillTotalPages}
-                          onValueChange={setBookBillTotalPages}
-                          className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900 text-center"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-700 mb-1">কালো কতটি (পৃষ্ঠা)</label>
-                        <SmartNumberInput
-                          min={0}
-                          value={bookBillBlackPages}
-                          onValueChange={setBookBillBlackPages}
-                          className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900 text-center"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-700 mb-1">রঙিন কতটি (পৃষ্ঠা)</label>
-                        <SmartNumberInput
-                          min={0}
-                          value={bookBillColorPages}
-                          onValueChange={setBookBillColorPages}
-                          className="w-full border rounded-lg p-2 text-xs font-bold text-rose-700 text-center"
-                        />
-                      </div>
-                      <div className="col-span-2 sm:col-span-1">
-                        <label className="block text-[11px] font-bold text-emerald-800 mb-1">প্রতি পিস বইয়ের দর (৳) *</label>
-                        <SmartNumberInput
-                          min={0}
-                          value={bookBillRate}
-                          onValueChange={setBookBillRate}
-                          className="w-full border border-emerald-300 rounded-lg p-2 text-xs font-black text-emerald-900 bg-emerald-50/30 text-center"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                      <input
-                        type="text"
-                        value={bookBillNotes}
-                        onChange={(e) => setBookBillNotes(e.target.value)}
-                        placeholder="অতিরিক্ত বিবরণ (যেমন: বাইন্ডিং/মলাট সহ) - ঐচ্ছিক"
-                        className="flex-1 border rounded-lg p-1.5 text-xs"
-                      />
-                      <div className="flex items-center justify-between sm:justify-end gap-3">
-                        <span className="text-xs font-bold text-slate-700 tabular-nums">
-                          হিসাব: {formatNumber(bookBillPieces || 0, lang, numFmt)} পিস × {formatCurrency(bookBillRate || 0, lang)} ={' '}
-                          <b className="text-indigo-800">{formatCurrency((bookBillPieces || 0) * (bookBillRate || 0), lang)}</b>
-                        </span>
-                        <button
-                          type="button"
-                          onClick={handleAddBookBillItem}
-                          className="px-3.5 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-lg text-xs font-bold flex items-center space-x-1 shrink-0"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>বিলে যোগ করুন</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Editable Rate and Items */}
-              {customItems.length > 0 && (
-                <div className="border rounded-xl p-3 bg-white space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-1 pb-1">
-                    <h4 className="text-xs font-bold text-slate-800">নির্বাচিত আইটেমের দর ও পরিমাণ নির্ধারণ</h4>
-                    <span className="text-[10px] text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-bold">
-                      স্বয়ংক্রিয় নিয়ম: ২০০০ কপি বা নিচে = প্লেট, উপরে = রিম | অথবা ফর্মা / বই (পিস) হিসেবে বিল
-                    </span>
-                  </div>
-
-                  <div className="space-y-2.5">
-                    {customItems.map((item, idx) => {
-                      const resolvedBasis: BillingBasis =
-                        item.billingBasis || ((item.copies || 0) <= 2000 ? 'plate' : 'ream');
-                      const unitLabel =
-                        item.unit ||
-                        (resolvedBasis === 'book'
-                          ? 'পিস'
-                          : resolvedBasis === 'forma'
-                          ? 'ফর্মা'
-                          : resolvedBasis === 'plate'
-                          ? 'প্লেট'
-                          : 'রিম');
-
-                      return (
-                        <div key={item.id} className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2 text-xs">
-                          <div className="flex flex-wrap items-center justify-between gap-1.5 pb-1 border-b border-slate-200/60">
-                            <div className="flex items-center flex-wrap gap-1.5">
-                              <span className="font-bold text-slate-900">{item.bookName}</span>
-                              {resolvedBasis === 'book' ? (
-                                <span className="text-[10px] text-indigo-700 font-semibold tabular-nums">
-                                  (মোট বই: {formatNumber(item.quantity, lang, numFmt)} পিস | পৃষ্ঠা: {formatNumber(item.totalPages || 0, lang, numFmt)}, কালো: {formatNumber(item.blackPages || 0, lang, numFmt)}, রঙিন: {formatNumber(item.colorPages || 0, lang, numFmt)})
-                                </span>
-                              ) : (
-                                <span className="text-[10px] text-slate-500 tabular-nums">
-                                  (ছাপা: {formatNumber(item.copies, lang, numFmt)} কপি | {formatNumber(item.forma, lang, numFmt)} ফর্মা | {formatNumber(item.plates, lang, numFmt)} প্লেট | {formatNumber(item.reams, lang, numFmt)} রিম)
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="flex items-center space-x-1.5">
-                              <label className="text-[10px] font-bold text-slate-500">দর ধরার নিয়ম:</label>
-                              <select
-                                value={resolvedBasis}
-                                onChange={(e) => handleBasisChange(idx, e.target.value as BillingBasis)}
-                                className="text-[11px] font-bold border rounded-lg px-2 py-0.5 bg-white text-slate-800 cursor-pointer shadow-2xs"
-                              >
-                                <option value="plate">প্লেট হিসেবে (দর/প্লেট)</option>
-                                <option value="ream">রিম হিসেবে (দর/রিম)</option>
-                                <option value="forma">ফর্মা হিসেবে (দর/ফর্মা)</option>
-                                <option value="book">বই হিসেবে (দর/পিস বই)</option>
-                              </select>
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveCustomItem(idx)}
-                                className="p-1 text-slate-400 hover:text-rose-600 rounded"
-                                title="আইটেম বাদ দিন"
-                              >
-                                <X className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </div>
-
-                          {resolvedBasis === 'book' && (
-                            <div className="grid grid-cols-3 gap-2 bg-indigo-50/50 p-2 rounded-lg border border-indigo-100">
-                              <div>
-                                <label className="text-[10px] font-bold text-indigo-900 block mb-0.5">মোট পৃষ্ঠা কতটি:</label>
-                                <SmartNumberInput
-                                  min={0}
-                                  value={item.totalPages ?? 0}
-                                  onValueChange={(v) => handleBookMetaChange(idx, 'totalPages', v)}
-                                  className="w-full border rounded p-1 text-center font-bold bg-white text-slate-900 text-xs"
-                                />
-                              </div>
-                              <div>
-                                <label className="text-[10px] font-bold text-slate-700 block mb-0.5">কালো কতটি:</label>
-                                <SmartNumberInput
-                                  min={0}
-                                  value={item.blackPages ?? 0}
-                                  onValueChange={(v) => handleBookMetaChange(idx, 'blackPages', v)}
-                                  className="w-full border rounded p-1 text-center font-bold bg-white text-slate-900 text-xs"
-                                />
-                              </div>
-                              <div>
-                                <label className="text-[10px] font-bold text-rose-700 block mb-0.5">রঙিন কতটি:</label>
-                                <SmartNumberInput
-                                  min={0}
-                                  value={item.colorPages ?? 0}
-                                  onValueChange={(v) => handleBookMetaChange(idx, 'colorPages', v)}
-                                  className="w-full border rounded p-1 text-center font-bold bg-white text-rose-700 text-xs"
-                                />
-                              </div>
-                            </div>
-                          )}
-
-                          <div className="grid grid-cols-12 gap-2 items-center">
-                            <div className="col-span-4">
-                              <label className="text-[10px] text-slate-500 block mb-0.5">
-                                {resolvedBasis === 'book' ? 'মোট বই (পিস):' : `বিলিং পরিমাণ (${unitLabel}):`}
-                              </label>
-                              <div className="relative">
-                                <SmartNumberInput
-                                  min={0}
-                                  value={item.quantity}
-                                  onValueChange={(v) => handleQtyChange(idx, v)}
-                                  className="w-full border rounded-lg p-1.5 text-center font-bold bg-white text-slate-900"
-                                />
-                                <span className="absolute right-2 top-1.5 text-[10px] text-slate-400 font-semibold pointer-events-none">
-                                  {unitLabel}
-                                </span>
-                              </div>
-                            </div>
-
-                            <div className="col-span-4">
-                              <label className="text-[10px] text-slate-500 block mb-0.5">
-                                দর / রেট (৳ প্রতি {unitLabel}):
-                              </label>
-                              <div className="relative">
-                                <SmartNumberInput
-                                  min={0}
-                                  value={item.rate}
-                                  onValueChange={(v) => handleRateChange(idx, v)}
-                                  className="w-full border rounded-lg p-1.5 text-center font-bold text-emerald-800 bg-white"
-                                />
-                                <span className="absolute right-2 top-1.5 text-[10px] text-slate-400 font-semibold pointer-events-none">
-                                  ৳
-                                </span>
-                              </div>
-                            </div>
-
-                            <div className="col-span-4 text-right">
-                              <label className="text-[10px] text-slate-500 block mb-0.5">মোট আইটেম মূল্য:</label>
-                              <div className="text-sm font-black text-slate-900 bg-white py-1 px-2 rounded-lg border border-slate-200 tabular-nums">
-                                {formatCurrency(item.amount, lang)}
-                              </div>
-                            </div>
-                          </div>
+                  {/* Financial Calculation Summary */}
+                  <div className="bg-slate-50 p-2.5 rounded-xl border grid grid-cols-12 gap-2.5 text-xs">
+                    <div className="col-span-6 space-y-1.5">
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <div>
+                          <label className="block text-[10px] text-slate-600 mb-0.5">ছাড় (৳):</label>
+                          <SmartNumberInput
+                            min={0}
+                            value={discount}
+                            onValueChange={setDiscount}
+                            className="w-full border rounded p-1 bg-white text-xs"
+                          />
                         </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+                        <div>
+                          <label className="block text-[10px] text-slate-600 mb-0.5">অতিরিক্ত চার্জ:</label>
+                          <SmartNumberInput
+                            min={0}
+                            value={extraCharges}
+                            onValueChange={setExtraCharges}
+                            className="w-full border rounded p-1 bg-white text-xs"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-emerald-800 mb-0.5">নগদ প্রাপ্ত টাকা (জমা):</label>
+                        <SmartNumberInput
+                          min={0}
+                          value={paidAmount}
+                          onValueChange={setPaidAmount}
+                          className="w-full border border-emerald-300 rounded p-1 font-bold text-emerald-700 bg-white text-xs"
+                        />
+                      </div>
+                    </div>
 
-              {/* Financial Calculation Summary */}
-              <div className="bg-slate-50 p-4 rounded-xl border grid grid-cols-2 gap-4 text-xs">
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-slate-600 mb-1">ছাড় / Discount (৳):</label>
-                    <SmartNumberInput
-                      min={0}
-                      value={discount}
-                      onValueChange={setDiscount}
-                      className="w-full border rounded p-1.5"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-slate-600 mb-1">অতিরিক্ত চার্জ (৳):</label>
-                    <SmartNumberInput
-                      min={0}
-                      value={extraCharges}
-                      onValueChange={setExtraCharges}
-                      className="w-full border rounded p-1.5"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-slate-600 mb-1">নগদ প্রাপ্ত টাকা (কালেকশন জমা):</label>
-                    <SmartNumberInput
-                      min={0}
-                      value={paidAmount}
-                      onValueChange={setPaidAmount}
-                      className="w-full border rounded p-1.5 font-bold text-emerald-700 bg-white"
-                    />
-                  </div>
-                </div>
-
-                <div className="bg-white p-3 rounded-lg border space-y-2 text-right">
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">উপ-মোট:</span>
-                    <span className="font-bold">{formatCurrency(subtotal, lang)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">চলতি বিল সর্বমোট:</span>
-                    <span className="font-bold text-emerald-700">{formatCurrency(grandTotal, lang)}</span>
-                  </div>
-                  <div className="flex justify-between border-t pt-1">
-                    <span className="text-slate-500">পূর্বের বকেয়া:</span>
-                    <span className={`font-semibold ${includePreviousDue ? 'text-slate-800' : 'text-slate-400'}`}>
-                      {includePreviousDue ? formatCurrency(previousDue, lang) : '০ (যুক্ত করা হয়নি)'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-emerald-700 font-semibold">
-                    <span>জমা প্রাপ্তি:</span>
-                    <span>- {formatCurrency(paidAmount, lang)}</span>
-                  </div>
-                  <div className="flex justify-between border-t pt-1 text-sm font-black text-amber-700">
-                    <span>বর্তমান বকেয়া:</span>
-                    <span>{formatCurrency(netDueAfterBill, lang)}</span>
+                    <div className="col-span-6 bg-white p-2 rounded-lg border space-y-1 text-right text-[11px]">
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">উপ-মোট:</span>
+                        <span className="font-bold">{formatCurrency(subtotal, lang)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">চলতি বিল:</span>
+                        <span className="font-bold text-emerald-700">{formatCurrency(grandTotal, lang)}</span>
+                      </div>
+                      <div className="flex justify-between border-t pt-0.5">
+                        <span className="text-slate-500">পূর্বের বকেয়া:</span>
+                        <span className={`font-semibold ${includePreviousDue ? 'text-slate-800' : 'text-slate-400'}`}>
+                          {includePreviousDue ? formatCurrency(previousDue, lang) : '০'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-emerald-700 font-semibold">
+                        <span>জমা প্রাপ্তি:</span>
+                        <span>- {formatCurrency(paidAmount, lang)}</span>
+                      </div>
+                      <div className="flex justify-between border-t pt-0.5 text-xs font-black text-amber-700">
+                        <span>বর্তমান বকেয়া:</span>
+                        <span>{formatCurrency(netDueAfterBill, lang)}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">মন্তব্য / শর্তাবলী</label>
+              {/* Bottom Notes + Footer Actions */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2 border-t">
                 <input
                   type="text"
                   value={invoiceNotes}
                   onChange={(e) => setInvoiceNotes(e.target.value)}
-                  placeholder="যেমন: দ্রুত ডেলিভারি সম্পন্ন"
-                  className="w-full border rounded-lg p-2 text-xs"
+                  placeholder="মন্তব্য / শর্তাবলী (যেমন: দ্রুত ডেলিভারি সম্পন্ন)"
+                  className="flex-1 border rounded-lg px-2.5 py-1.5 text-xs bg-white"
                 />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-3 border-t">
-                <button
-                  type="button"
-                  onClick={() => setIsCreateModalOpen(false)}
-                  className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600"
-                >
-                  বাতিল
-                </button>
-                <button
-                  type="submit"
-                  disabled={customItems.length === 0}
-                  className="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white rounded-lg text-xs font-bold"
-                >
-                  ইনভয়েস তৈরি ও সংরক্ষণ করুন
-                </button>
+                <div className="flex justify-end space-x-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsCreateModalOpen(false)}
+                    className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100"
+                  >
+                    বাতিল
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={customItems.length === 0}
+                    className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white rounded-lg text-xs font-bold"
+                  >
+                    ইনভয়েস তৈরি ও সংরক্ষণ করুন
+                  </button>
+                </div>
               </div>
             </form>
           </div>

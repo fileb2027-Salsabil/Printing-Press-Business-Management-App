@@ -275,47 +275,51 @@ export const CombinedAttendanceReport: React.FC = () => {
       {/* Master Combined Table */}
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
+          <table className="w-full text-[11px] sm:text-xs text-left">
             <thead className="bg-slate-100 text-slate-700 font-bold border-b">
               <tr>
-                <th className="p-3">কর্মচারীর নাম</th>
-                <th className="p-3">পদবি</th>
-                <th className="p-3 text-right">মূল বেতন (৳)</th>
-                <th className="p-3 text-center">উপস্থিতি (A)</th>
-                <th className="p-3 text-center">অনুপস্থিতি (D)</th>
-                <th className="p-3 text-right">দৈনিক হার (R)</th>
-                <th className="p-3 text-right">হাজিরা বেতন</th>
-                <th className="p-3 text-right">বোনাস (২ দিন)</th>
-                <th className="p-3 text-center">OT ঘণ্টা</th>
-                <th className="p-3 text-right">OT রেট (৭০%)</th>
-                <th className="p-3 text-right">OT টাকা</th>
-                <th className="p-3 text-right">অগ্রিম কর্তন</th>
-                <th className="p-3 text-right font-black text-slate-900">নিট প্রদেয় বেতন</th>
+                <th className="px-2 py-2.5">কর্মচারী ও পদবি</th>
+                <th className="px-2 py-2.5 text-right">মূল ও দৈনিক হার</th>
+                <th className="px-2 py-2.5 text-center">উপস্থিতি / অনুপস্থিতি</th>
+                <th className="px-2 py-2.5 text-right">হাজিরা বেতন</th>
+                <th className="px-2 py-2.5 text-right">বোনাস (২ দিন)</th>
+                <th className="px-2 py-2.5 text-right">OT (ঘণ্টা ও টাকা)</th>
+                <th className="px-2 py-2.5 text-right">অগ্রিম কর্তন</th>
+                <th className="px-2 py-2.5 text-right font-black text-slate-900">নিট প্রদেয় বেতন</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium">
               {filteredData.length === 0 ? (
                 <tr>
-                  <td colSpan={13} className="p-8 text-center text-slate-400">
+                  <td colSpan={8} className="p-8 text-center text-slate-400">
                     কোনো কর্মচারী পাওয়া যায়নি।
                   </td>
                 </tr>
               ) : (
                 filteredData.map(({ emp, calc, otHours, advanceDue }) => (
                   <tr key={emp.id} className="hover:bg-slate-50 transition">
-                    <td className="p-3 font-bold text-slate-900">
-                      <div>{emp.name}</div>
-                      <div className="text-[10px] text-slate-400 font-mono">{emp.employeeId}</div>
+                    <td className="px-2 py-2.5">
+                      <div className="font-bold text-slate-900">{emp.name}</div>
+                      <div className="text-[10px] text-slate-500">
+                        {emp.designation} {emp.employeeId ? `• ${emp.employeeId}` : ''}
+                      </div>
                     </td>
-                    <td className="p-3 text-slate-600">{emp.designation}</td>
-                    <td className="p-3 text-right font-semibold">{formatCurrency(emp.monthlyBasicSalary, lang)}</td>
-                    <td className="p-3 text-center font-bold text-emerald-700">
-                      {calc.presentDays} <span className="text-[10px] text-slate-400">/ {daysInMonth}</span>
+                    <td className="px-2 py-2.5 text-right whitespace-nowrap">
+                      <div className="font-semibold text-slate-900">{formatCurrency(emp.monthlyBasicSalary, lang)}</div>
+                      <div className="text-[10px] text-slate-500 font-mono">দৈনিক ৳{calc.dailyRate}</div>
                     </td>
-                    <td className="p-3 text-center font-bold text-rose-600">{calc.absentDays}</td>
-                    <td className="p-3 text-right text-slate-500 font-mono">৳{calc.dailyRate}</td>
-                    <td className="p-3 text-right font-semibold">{formatCurrency(calc.attendanceSalary, lang)}</td>
-                    <td className="p-3 text-right font-bold text-emerald-700">
+                    <td className="px-2 py-2.5 text-center whitespace-nowrap">
+                      <div className="font-bold text-emerald-700">
+                        {calc.presentDays} <span className="text-[10px] text-slate-400">/ {daysInMonth} দিন</span>
+                      </div>
+                      <div className="text-[10px] font-bold text-rose-600">
+                        অনু: {calc.absentDays} দিন
+                      </div>
+                    </td>
+                    <td className="px-2 py-2.5 text-right font-semibold whitespace-nowrap">
+                      {formatCurrency(calc.attendanceSalary, lang)}
+                    </td>
+                    <td className="px-2 py-2.5 text-right font-bold text-emerald-700 whitespace-nowrap">
                       {calc.attendanceBonus > 0 ? (
                         <span className="bg-emerald-50 text-emerald-800 px-1.5 py-0.5 rounded border border-emerald-200">
                           +{formatCurrency(calc.attendanceBonus, lang)}
@@ -324,15 +328,16 @@ export const CombinedAttendanceReport: React.FC = () => {
                         '-'
                       )}
                     </td>
-                    <td className="p-3 text-center font-mono font-bold text-amber-800">
-                      {`${Math.round(otHours || 0)}h`}
+                    <td className="px-2 py-2.5 text-right whitespace-nowrap">
+                      <div className="font-semibold text-amber-700">{formatCurrency(calc.otPay, lang)}</div>
+                      <div className="text-[10px] text-slate-500 font-mono">
+                        {`${Math.round(otHours || 0)}h`} × ৳{calc.hourlyOtRate}/h
+                      </div>
                     </td>
-                    <td className="p-3 text-right text-slate-500 font-mono">৳{calc.hourlyOtRate}/h</td>
-                    <td className="p-3 text-right font-semibold text-amber-700">{formatCurrency(calc.otPay, lang)}</td>
-                    <td className="p-3 text-right font-bold text-purple-700">
+                    <td className="px-2 py-2.5 text-right font-bold text-purple-700 whitespace-nowrap">
                       {advanceDue > 0 ? `- ${formatCurrency(advanceDue, lang)}` : '-'}
                     </td>
-                    <td className="p-3 text-right font-black text-slate-900 text-sm bg-slate-50/50">
+                    <td className="px-2 py-2.5 text-right font-black text-slate-900 text-sm bg-slate-50/50 whitespace-nowrap">
                       {formatCurrency(calc.netPayable, lang)}
                     </td>
                   </tr>
@@ -341,15 +346,14 @@ export const CombinedAttendanceReport: React.FC = () => {
             </tbody>
             <tfoot className="bg-slate-100 font-bold border-t text-slate-900">
               <tr>
-                <td colSpan={2} className="p-3 text-right">সর্বমোট:</td>
-                <td className="p-3 text-right">{formatCurrency(totalBasic, lang)}</td>
-                <td colSpan={3}></td>
-                <td className="p-3 text-right">{formatCurrency(totalAttendancePay, lang)}</td>
-                <td className="p-3 text-right text-emerald-800">{formatCurrency(totalBonus, lang)}</td>
-                <td colSpan={2}></td>
-                <td className="p-3 text-right text-amber-800">{formatCurrency(totalOtPay, lang)}</td>
-                <td className="p-3 text-right text-purple-800">- {formatCurrency(totalAdvances, lang)}</td>
-                <td className="p-3 text-right text-emerald-900 text-sm">{formatCurrency(totalNetPayable, lang)}</td>
+                <td className="px-2 py-2.5 text-right">সর্বমোট:</td>
+                <td className="px-2 py-2.5 text-right whitespace-nowrap">{formatCurrency(totalBasic, lang)}</td>
+                <td></td>
+                <td className="px-2 py-2.5 text-right whitespace-nowrap">{formatCurrency(totalAttendancePay, lang)}</td>
+                <td className="px-2 py-2.5 text-right text-emerald-800 whitespace-nowrap">{formatCurrency(totalBonus, lang)}</td>
+                <td className="px-2 py-2.5 text-right text-amber-800 whitespace-nowrap">{formatCurrency(totalOtPay, lang)}</td>
+                <td className="px-2 py-2.5 text-right text-purple-800 whitespace-nowrap">- {formatCurrency(totalAdvances, lang)}</td>
+                <td className="px-2 py-2.5 text-right text-emerald-900 text-sm whitespace-nowrap">{formatCurrency(totalNetPayable, lang)}</td>
               </tr>
             </tfoot>
           </table>

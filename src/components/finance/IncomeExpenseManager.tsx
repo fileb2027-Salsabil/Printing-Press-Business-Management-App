@@ -481,16 +481,16 @@ export const IncomeExpenseManager: React.FC = () => {
       {/* Transactions Table */}
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
+          <table className="w-full text-[11px] sm:text-xs text-left">
             <thead className="bg-slate-100 text-slate-700 font-bold border-b">
               <tr>
-                <th className="p-3">তারিখ</th>
-                <th className="p-3">ধরন</th>
-                <th className="p-3">খাত / ক্যাটাগরি</th>
-                <th className="p-3">বিবরণ / নোট</th>
-                <th className="p-3">পেমেন্ট মাধ্যম</th>
-                <th className="p-3 text-right">পরিমাণ (৳)</th>
-                <th className="p-3 text-right no-print">অ্যাকশন</th>
+                <th className="px-2 py-2.5">তারিখ</th>
+                <th className="px-2 py-2.5">ধরন</th>
+                <th className="px-2 py-2.5">খাত / ক্যাটাগরি</th>
+                <th className="px-2 py-2.5">বিবরণ / নোট</th>
+                <th className="px-2 py-2.5">মাধ্যম</th>
+                <th className="px-2 py-2.5 text-right">পরিমাণ (৳)</th>
+                <th className="px-2 py-2.5 text-right no-print">অ্যাকশন</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium">
@@ -503,8 +503,8 @@ export const IncomeExpenseManager: React.FC = () => {
               ) : (
                 filteredTransactions.map((tx) => (
                   <tr key={tx.id} className="hover:bg-slate-50 transition">
-                    <td className="p-3 whitespace-nowrap">{formatDate(tx.date, lang)}</td>
-                    <td className="p-3">
+                    <td className="px-2 py-2.5 whitespace-nowrap">{formatDate(tx.date, lang)}</td>
+                    <td className="px-2 py-2.5">
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                           tx.type === 'income'
@@ -515,18 +515,18 @@ export const IncomeExpenseManager: React.FC = () => {
                         {tx.type === 'income' ? 'আয়' : 'ব্যয়'}
                       </span>
                     </td>
-                    <td className="p-3 font-bold text-slate-800">{tx.category}</td>
-                    <td className="p-3 text-slate-600">{tx.description}</td>
-                    <td className="p-3 uppercase text-[10px] font-bold text-slate-500">{tx.paymentMethod}</td>
+                    <td className="px-2 py-2.5 font-bold text-slate-800">{tx.category}</td>
+                    <td className="px-2 py-2.5 text-slate-600 max-w-[180px] truncate" title={tx.description}>{tx.description}</td>
+                    <td className="px-2 py-2.5 uppercase text-[10px] font-bold text-slate-500">{tx.paymentMethod}</td>
                     <td
-                      className={`p-3 text-right font-black text-sm ${
+                      className={`px-2 py-2.5 text-right font-black text-sm whitespace-nowrap ${
                         tx.type === 'income' ? 'text-emerald-700' : 'text-rose-600'
                       }`}
                     >
                       {tx.type === 'income' ? '+' : '-'} {formatCurrency(tx.amount, lang)}
                     </td>
-                    <td className="p-3 text-right no-print">
-                      <div className="flex justify-end space-x-1">
+                    <td className="px-2 py-2.5 text-right no-print">
+                      <div className="flex justify-end space-x-0.5">
                         <button
                           onClick={() => setSelectedTxSlip(tx)}
                           className="p-1.5 text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50 rounded"
@@ -551,11 +551,11 @@ export const IncomeExpenseManager: React.FC = () => {
             </tbody>
             <tfoot className="bg-slate-100 font-bold border-t text-slate-900">
               <tr>
-                <td colSpan={5} className="p-3 text-right">নিট ব্যালেন্স:</td>
-                <td className="p-3 text-right font-black text-sm">
+                <td colSpan={5} className="px-2 py-2.5 text-right">নিট ব্যালেন্স:</td>
+                <td className="px-2 py-2.5 text-right font-black text-sm whitespace-nowrap">
                   {formatCurrency(netBalance, lang)}
                 </td>
-                <td className="p-3 no-print"></td>
+                <td className="px-2 py-2.5 no-print"></td>
               </tr>
             </tfoot>
           </table>
@@ -568,13 +568,25 @@ export const IncomeExpenseManager: React.FC = () => {
 
       {/* Modal: Add Income or Expense */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-slate-900 mb-3">
-              {modalType === 'income' ? 'নতুন আয় এন্ট্রি' : 'নতুন ব্যয় এন্ট্রি'}
-            </h3>
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 mb-2.5 border-b">
+              <h3 className="text-sm font-bold text-slate-900">
+                {modalType === 'income' ? 'নতুন আয় এন্ট্রি' : 'নতুন ব্যয় এন্ট্রি'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsModalOpen(false);
+                  setSuccessMessage('');
+                }}
+                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
             {successMessage && (
-              <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold rounded-xl flex items-center justify-between mb-3 shadow-2xs animate-fade-in">
+              <div className="p-2 bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold rounded-xl flex items-center justify-between mb-2.5">
                 <div className="flex items-center space-x-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>{successMessage}</span>
@@ -585,178 +597,177 @@ export const IncomeExpenseManager: React.FC = () => {
               </div>
             )}
             {errorMessage && (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold rounded-xl flex items-center space-x-2 mb-3">
+              <div className="p-2 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold rounded-xl flex items-center space-x-2 mb-2.5">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{errorMessage}</span>
               </div>
             )}
-            <form onSubmit={handleSave} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">টাকার পরিমাণ (৳) *</label>
-                <SmartNumberInput
-                  required
-                  min={0}
-                  fallbackOnBlur={0}
-                  value={form.amount}
-                  onValueChange={(val) => setForm({ ...form, amount: val })}
-                  className={`w-full border rounded-lg p-2.5 text-base font-bold ${
-                    modalType === 'income' ? 'text-emerald-800' : 'text-rose-700'
-                  }`}
-                  placeholder="৳ 0.00"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleSave} className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">তারিখ</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">টাকার পরিমাণ (৳) *</label>
+                  <SmartNumberInput
+                    required
+                    min={0}
+                    fallbackOnBlur={0}
+                    value={form.amount}
+                    onValueChange={(val) => setForm({ ...form, amount: val })}
+                    className={`w-full border rounded-lg p-1.5 text-sm font-bold bg-white ${
+                      modalType === 'income' ? 'text-emerald-800' : 'text-rose-700'
+                    }`}
+                    placeholder="৳ 0.00"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">তারিখ</label>
                   <input
                     type="date"
                     value={form.date}
                     onChange={(e) => setForm({ ...form, date: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs"
+                    className="w-full border rounded-lg p-1.5 text-xs bg-white"
                   />
                 </div>
-                <div className="relative">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">খাত / ক্যাটাগরি *</label>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">পেমেন্ট মাধ্যম</label>
+                  <select
+                    value={form.paymentMethod}
+                    onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })}
+                    className="w-full border rounded-lg p-1.5 text-xs bg-white"
+                  >
+                    <option value="cash">নগদ (Cash)</option>
+                    <option value="bank">ব্যাংক (Bank)</option>
+                    <option value="bkash">বিকাশ (bKash)</option>
+                    <option value="nagad">নগদ (Nagad)</option>
+                    <option value="rocket">রকেট (Rocket)</option>
+                    <option value="other">অন্যান্য</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
+                <div className="sm:col-span-5">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">খাত / ক্যাটাগরি *</label>
                   <select
                     value={form.category}
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs font-semibold text-slate-800 bg-white"
+                    className="w-full border rounded-lg p-1.5 text-xs font-semibold text-slate-800 bg-white"
                   >
                     {activeCategoryList.map((cat) => (
                       <option key={cat} value={cat}>{cat}</option>
                     ))}
                   </select>
                 </div>
-              </div>
 
-              {/* Search & Add New Custom Category */}
-              <div className="relative bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
-                <label className="block text-[11px] font-bold text-slate-700">
-                  খাত সার্চ করুন বা তালিকায় না থাকলে নতুন খাত যোগ করুন
-                </label>
-                <div className="relative flex items-center gap-1.5">
-                  <div className="relative flex-1">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
-                    <input
-                      type="text"
-                      autoComplete="off"
-                      value={categorySearch}
-                      onChange={(e) => {
-                        setCategorySearch(e.target.value);
-                        setIsCatDropdownOpen(true);
-                      }}
-                      onFocus={() => setIsCatDropdownOpen(true)}
-                      placeholder="খাতের নাম লিখে খুঁজুন বা নতুন লিখুন..."
-                      className="w-full border border-slate-300 rounded-lg pl-8 pr-7 py-1.5 text-xs bg-white font-semibold text-slate-900"
-                    />
-                    {categorySearch && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCategorySearch('');
-                          setIsCatDropdownOpen(false);
+                {/* Search & Add New Custom Category */}
+                <div className="sm:col-span-7 relative bg-slate-50 border border-slate-200 rounded-xl p-2 space-y-1">
+                  <label className="block text-[10px] font-bold text-slate-700">
+                    খাত সার্চ করুন বা নতুন খাত যোগ করুন
+                  </label>
+                  <div className="relative flex items-center gap-1.5">
+                    <div className="relative flex-1">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2 pointer-events-none" />
+                      <input
+                        type="text"
+                        autoComplete="off"
+                        value={categorySearch}
+                        onChange={(e) => {
+                          setCategorySearch(e.target.value);
+                          setIsCatDropdownOpen(true);
                         }}
-                        className="absolute right-2 top-2 text-slate-400 hover:text-slate-700"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                  {trimmedCatSearch && !hasExactCategoryMatch && (
-                    <button
-                      type="button"
-                      onClick={() => handleAddCustomCategory(trimmedCatSearch)}
-                      className="px-2.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[11px] font-bold flex items-center space-x-1 shrink-0"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>যোগ করুন</span>
-                    </button>
-                  )}
-                </div>
-
-                {isCatDropdownOpen && trimmedCatSearch.length > 0 && (
-                  <div className="border border-slate-200 bg-white rounded-lg shadow-lg max-h-40 overflow-y-auto divide-y divide-slate-100">
-                    {matchingCategories.map((cat) => (
-                      <button
-                        type="button"
-                        key={cat}
-                        onClick={() => {
-                          setForm({ ...form, category: cat });
-                          setCategorySearch('');
-                          setIsCatDropdownOpen(false);
-                        }}
-                        className="w-full text-left px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-emerald-50 flex items-center justify-between"
-                      >
-                        <span>{cat}</span>
-                        {form.category === cat && (
-                          <span className="text-[10px] text-emerald-700 font-bold">✓ নির্বাচিত</span>
-                        )}
-                      </button>
-                    ))}
-                    {!hasExactCategoryMatch && (
+                        onFocus={() => setIsCatDropdownOpen(true)}
+                        placeholder="খাতের নাম লিখুন..."
+                        className="w-full border border-slate-300 rounded-lg pl-8 pr-7 py-1 text-xs bg-white font-semibold text-slate-900"
+                      />
+                      {categorySearch && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCategorySearch('');
+                            setIsCatDropdownOpen(false);
+                          }}
+                          className="absolute right-2 top-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    {trimmedCatSearch && !hasExactCategoryMatch && (
                       <button
                         type="button"
                         onClick={() => handleAddCustomCategory(trimmedCatSearch)}
-                        className="w-full text-left px-3 py-2 text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 flex items-center space-x-1.5"
+                        className="px-2 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[11px] font-bold flex items-center space-x-1 shrink-0 cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5 shrink-0" />
-                        <span>+ নতুন খাত যোগ ও নির্বাচন করুন: "{trimmedCatSearch}"</span>
+                        <Plus className="w-3 h-3" />
+                        <span>যোগ</span>
                       </button>
                     )}
                   </div>
-                )}
+
+                  {isCatDropdownOpen && trimmedCatSearch.length > 0 && (
+                    <div className="border border-slate-200 bg-white rounded-lg shadow-lg max-h-32 overflow-y-auto divide-y divide-slate-100">
+                      {matchingCategories.map((cat) => (
+                        <button
+                          type="button"
+                          key={cat}
+                          onClick={() => {
+                            setForm({ ...form, category: cat });
+                            setCategorySearch('');
+                            setIsCatDropdownOpen(false);
+                          }}
+                          className="w-full text-left px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-emerald-50 flex items-center justify-between cursor-pointer"
+                        >
+                          <span>{cat}</span>
+                          {form.category === cat && (
+                            <span className="text-[10px] text-emerald-700 font-bold">✓ নির্বাচিত</span>
+                          )}
+                        </button>
+                      ))}
+                      {!hasExactCategoryMatch && (
+                        <button
+                          type="button"
+                          onClick={() => handleAddCustomCategory(trimmedCatSearch)}
+                          className="w-full text-left px-3 py-1.5 text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 flex items-center space-x-1.5 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5 shrink-0" />
+                          <span>+ নতুন খাত যোগ: "{trimmedCatSearch}"</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">পেমেন্ট মাধ্যম</label>
-                <select
-                  value={form.paymentMethod}
-                  onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })}
-                  className="w-full border rounded-lg p-2 text-xs"
-                >
-                  <option value="cash">নগদ (Cash)</option>
-                  <option value="bank">ব্যাংক (Bank)</option>
-                  <option value="bkash">বিকাশ (bKash)</option>
-                  <option value="nagad">নগদ (Nagad)</option>
-                  <option value="rocket">রকেট (Rocket)</option>
-                  <option value="other">অন্যান্য</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">বিবরণ / রসিদ রেফারেন্স</label>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2.5 border-t">
                 <input
                   type="text"
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  placeholder="খরচের বিবরণ বা ভাউচার নম্বর"
-                  className="w-full border rounded-lg p-2 text-xs"
+                  placeholder="বিবরণ / রসিদ রেফারেন্স (যেমন: ভাউচার নম্বর)"
+                  className="flex-1 border rounded-lg p-1.5 text-xs bg-white"
                 />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-3 border-t">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsModalOpen(false);
-                    setSuccessMessage('');
-                  }}
-                  className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition"
-                >
-                  সম্পন্ন / বন্ধ করুন
-                </button>
-                <button
-                  type="submit"
-                  className={`px-5 py-2 text-white rounded-lg text-xs font-bold flex items-center space-x-1.5 shadow-xs transition ${
-                    modalType === 'income'
-                      ? 'bg-emerald-700 hover:bg-emerald-800'
-                      : 'bg-rose-600 hover:bg-rose-700'
-                  }`}
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>সংরক্ষণ (নতুন এন্ট্রি চালু থাকবে)</span>
-                </button>
+                <div className="flex justify-end space-x-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsModalOpen(false);
+                      setSuccessMessage('');
+                    }}
+                    className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                  >
+                    সম্পন্ন / বন্ধ করুন
+                  </button>
+                  <button
+                    type="submit"
+                    className={`px-4 py-1.5 text-white rounded-lg text-xs font-bold flex items-center space-x-1.5 shadow-xs transition cursor-pointer ${
+                      modalType === 'income'
+                        ? 'bg-emerald-700 hover:bg-emerald-800'
+                        : 'bg-rose-600 hover:bg-rose-700'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>সংরক্ষণ (নতুন এন্ট্রি চালু থাকবে)</span>
+                  </button>
+                </div>
               </div>
             </form>
           </div>

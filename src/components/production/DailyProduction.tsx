@@ -24,6 +24,7 @@ import {
   Layers,
   Box,
   Bookmark,
+  X,
 } from 'lucide-react';
 import { PhoneLink } from '../common/PhoneLink';
 import {
@@ -62,6 +63,20 @@ export const DailyProduction: React.FC = () => {
   const [isPartyDropdownOpen, setIsPartyDropdownOpen] = useState(false);
   const [isBookDropdownOpen, setIsBookDropdownOpen] = useState(false);
   const [isOperatorDropdownOpen, setIsOperatorDropdownOpen] = useState(false);
+  const [selectedOperators, setSelectedOperators] = useState<string[]>([]);
+  const [operatorSearch, setOperatorSearch] = useState('');
+
+  const parseOperatorsList = (opName?: string, opNames?: string[]): string[] => {
+    const raw = opNames && opNames.length > 0 ? opNames : (opName || '').split(',');
+    const unique: string[] = [];
+    raw.forEach((item) => {
+      const cleaned = item.trim();
+      if (cleaned && !unique.includes(cleaned)) {
+        unique.push(cleaned);
+      }
+    });
+    return unique;
+  };
 
   const [form, setForm] = useState({
     date: today,
@@ -239,12 +254,15 @@ export const DailyProduction: React.FC = () => {
       const existingBook = db.books.find((b) => b.id === prod.bookId);
       setPartySearch(existingParty?.name || '');
       setBookSearch(existingBook?.name || '');
+      const initialOps = parseOperatorsList(prod.operatorName, prod.operatorNames);
+      setSelectedOperators(initialOps);
+      setOperatorSearch('');
       setForm({
         date: prod.date,
         partyId: prod.partyId,
         bookId: prod.bookId,
         itemType: prod.itemType || 'book',
-        operatorName: prod.operatorName || '',
+        operatorName: initialOps.join(', '),
         forma: prod.forma,
         plates: prod.plates,
         chhapa: prod.chhapa,
@@ -263,6 +281,8 @@ export const DailyProduction: React.FC = () => {
       setEditingProd(null);
       setPartySearch('');
       setBookSearch('');
+      setSelectedOperators([]);
+      setOperatorSearch('');
       setForm({
         date: today,
         partyId: '',
@@ -343,10 +363,21 @@ export const DailyProduction: React.FC = () => {
       return;
     }
 
+    const finalOps = [...selectedOperators];
+    if (operatorSearch.trim()) {
+      const matchedEmp = db.employees.find(
+        (emp) => emp.isActive && emp.name.trim().toLowerCase() === operatorSearch.trim().toLowerCase()
+      );
+      if (matchedEmp && !finalOps.includes(matchedEmp.name)) {
+        finalOps.push(matchedEmp.name);
+      }
+    }
+
     const payload = {
       ...form,
       itemType: form.itemType || 'book',
-      operatorName: form.operatorName.trim(),
+      operatorName: finalOps.join(', '),
+      operatorNames: finalOps,
       partyId: finalPartyId,
       bookId: finalBookId,
     };
@@ -717,30 +748,24 @@ export const DailyProduction: React.FC = () => {
       {/* Productions Table */}
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
+          <table className="w-full text-[11px] sm:text-xs text-left">
             <thead className="bg-slate-100 text-slate-700 font-bold border-b">
               <tr>
-                <th className="p-3">তারিখ</th>
-                <th className="p-3">পার্টির নাম</th>
-                <th className="p-3">বইয়ের নাম</th>
-                <th className="p-3">মেশিনম্যান</th>
-                <th className="p-3 text-center">আইটেম</th>
-                <th className="p-3">সাইজ ও গ্রাম</th>
-                <th className="p-3 text-center">কালার</th>
-                <th className="p-3 text-center">ফর্মা</th>
-                <th className="p-3 text-center">প্লেট</th>
-                <th className="p-3 text-center">ছাপা (ইমপ্রেশন)</th>
-                <th className="p-3 text-center">কপি</th>
-                <th className="p-3 text-center">মোট শিট</th>
-                <th className="p-3 text-center">মোট রিম</th>
-                <th className="p-3 text-center">বিলের অবস্থা</th>
-                <th className="p-3 text-right no-print">অ্যাকশন</th>
+                <th className="px-2 py-2.5">তারিখ</th>
+                <th className="px-2 py-2.5">পার্টি ও বই</th>
+                <th className="px-2 py-2.5">মেশিনম্যান</th>
+                <th className="px-2 py-2.5">কাগজ ও কালার</th>
+                <th className="px-2 py-2.5 text-center">ফর্মা / প্লেট</th>
+                <th className="px-2 py-2.5 text-center">ছাপা / কপি</th>
+                <th className="px-2 py-2.5 text-center">শিট ও রিম</th>
+                <th className="px-2 py-2.5 text-center">বিলের অবস্থা</th>
+                <th className="px-2 py-2.5 text-right no-print">অ্যাকশন</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium">
               {filteredProductions.length === 0 ? (
                 <tr>
-                  <td colSpan={15} className="p-8 text-center text-slate-400">
+                  <td colSpan={9} className="p-8 text-center text-slate-400">
                     কোনো প্রডাকশন রেকর্ড পাওয়া যায়নি।
                   </td>
                 </tr>
@@ -751,53 +776,79 @@ export const DailyProduction: React.FC = () => {
 
                   return (
                     <tr key={p.id} className="hover:bg-slate-50 transition">
-                      <td className="p-3 whitespace-nowrap tabular-nums">{formatDate(p.date, lang, numFmt)}</td>
-                      <td className="p-3 font-bold text-slate-900">{party?.name || 'অজ্ঞাত'}</td>
-                      <td className="p-3 font-semibold text-slate-700">{book?.name || 'অজ্ঞাত বই'}</td>
-                      <td className="p-3 font-medium text-slate-800 whitespace-nowrap">{p.operatorName || '-'}</td>
-                      <td className="p-3 text-center whitespace-nowrap">
-                        {p.itemType === 'cover' ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">
-                            📕 কভার
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
-                            📖 বই
-                          </span>
-                        )}
+                      <td className="px-2 py-2.5 whitespace-nowrap tabular-nums text-slate-600">
+                        {formatDate(p.date, lang, numFmt)}
                       </td>
-                      <td className="p-3 whitespace-nowrap">
+                      <td className="px-2 py-2.5 min-w-[130px]">
+                        <div className="font-bold text-slate-900 leading-snug">{party?.name || 'অজ্ঞাত'}</div>
+                        <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                          <span className="font-semibold text-slate-700 leading-snug">
+                            {book?.name || 'অজ্ঞাত বই'}
+                          </span>
+                          {p.itemType === 'cover' ? (
+                            <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">
+                              📕 কভার
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                              📖 বই
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-2 py-2.5 font-medium text-slate-800">
+                        {p.operatorName || '-'}
+                      </td>
+                      <td className="px-2 py-2.5">
                         <span className="font-bold text-slate-900 block">{p.paperSize || '২৩×৩৬'}</span>
-                        <span className="text-[10px] text-slate-500 font-medium">
+                        <span className="text-[10px] text-slate-500 font-medium block">
                           {p.paperGsm || '৭০ গ্রাম'}{p.paperType ? ` | ${p.paperType}` : ''}
                         </span>
+                        <span className="inline-block mt-0.5">
+                          {p.colorCount === 1 ? (
+                            <span
+                              className={`inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold ${
+                                p.singleColorType === 'color'
+                                  ? 'bg-pink-100 text-pink-800 border border-pink-200'
+                                  : 'bg-slate-200 text-slate-800 border border-slate-300'
+                              }`}
+                            >
+                              {p.singleColorType === 'color' ? '🎨 ১ (রঙিন)' : '⚫ ১ (কালো)'}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                              {p.colorCount ? `${formatNumber(p.colorCount, lang, numFmt)} কালার` : '৪ কালার'}
+                            </span>
+                          )}
+                        </span>
                       </td>
-                      <td className="p-3 text-center whitespace-nowrap">
-                        {p.colorCount === 1 ? (
-                          <span
-                            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                              p.singleColorType === 'color'
-                                ? 'bg-pink-100 text-pink-800 border border-pink-200'
-                                : 'bg-slate-200 text-slate-800 border border-slate-300'
-                            }`}
-                          >
-                            {p.singleColorType === 'color' ? '🎨 ১ (রঙিন)' : '⚫ ১ (কালো)'}
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
-                            {p.colorCount ? `${formatNumber(p.colorCount, lang, numFmt)} কালার` : '৪ কালার'}
-                          </span>
-                        )}
+                      <td className="px-2 py-2.5 text-center tabular-nums">
+                        <span className="font-semibold text-slate-900 block">
+                          {formatNumber(p.forma, lang, numFmt)} ফর্মা
+                        </span>
+                        <span className="text-[10px] text-slate-500 font-semibold block">
+                          {formatNumber(p.plates, lang, numFmt)} প্লেট
+                        </span>
                       </td>
-                      <td className="p-3 text-center tabular-nums font-semibold">{formatNumber(p.forma, lang, numFmt)}</td>
-                      <td className="p-3 text-center tabular-nums font-semibold">{formatNumber(p.plates, lang, numFmt)}</td>
-                      <td className="p-3 text-center font-mono tabular-nums font-semibold">{formatNumber(p.chhapa, lang, numFmt)}</td>
-                      <td className="p-3 text-center tabular-nums font-semibold">{formatNumber(p.copies, lang, numFmt)}</td>
-                      <td className="p-3 text-center tabular-nums font-semibold">{formatNumber(p.sheets, lang, numFmt)}</td>
-                      <td className="p-3 text-center font-bold text-emerald-700 tabular-nums">{formatNumber(p.reams, lang, numFmt)}</td>
-                      <td className="p-3 text-center">
+                      <td className="px-2 py-2.5 text-center tabular-nums">
+                        <span className="font-mono font-semibold text-slate-900 block">
+                          {formatNumber(p.chhapa, lang, numFmt)}
+                        </span>
+                        <span className="text-[10px] text-slate-500 font-semibold block">
+                          {formatNumber(p.copies, lang, numFmt)} কপি
+                        </span>
+                      </td>
+                      <td className="px-2 py-2.5 text-center tabular-nums">
+                        <span className="font-bold text-emerald-700 block">
+                          {formatNumber(p.reams, lang, numFmt)} রিম
+                        </span>
+                        <span className="text-[10px] text-slate-500 font-semibold block">
+                          {formatNumber(p.sheets, lang, numFmt)} শিট
+                        </span>
+                      </td>
+                      <td className="px-2 py-2.5 text-center">
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold ${
                             p.isBilled
                               ? 'bg-emerald-100 text-emerald-800'
                               : 'bg-amber-100 text-amber-800'
@@ -806,8 +857,8 @@ export const DailyProduction: React.FC = () => {
                           {p.isBilled ? 'বিল হয়েছে' : 'বকেয়া বিল'}
                         </span>
                       </td>
-                      <td className="p-3 text-right no-print">
-                        <div className="flex justify-end space-x-1">
+                      <td className="px-2 py-2.5 text-right no-print">
+                        <div className="flex justify-end items-center space-x-0.5">
                           <button
                             onClick={() => setSelectedProdSlip(p)}
                             className="p-1.5 text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50 rounded"
@@ -819,7 +870,7 @@ export const DailyProduction: React.FC = () => {
                             <>
                               <button
                                 onClick={() => handleOpenModal(p)}
-                                className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded"
+                                className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded"
                                 title="সম্পাদনা"
                               >
                                 <Edit2 className="w-3.5 h-3.5" />
@@ -842,12 +893,18 @@ export const DailyProduction: React.FC = () => {
             </tbody>
             <tfoot className="bg-slate-100 font-bold border-t text-slate-900">
               <tr>
-                <td colSpan={11} className="p-3 text-right">
+                <td colSpan={6} className="px-2 py-2.5 text-right">
                   সর্বমোট (বই: {formatNumber(totalBookReams, lang, numFmt)} রিম, কভার: {formatNumber(totalCoverReams, lang, numFmt)} রিম):
                 </td>
-                <td className="p-3 text-center tabular-nums">{formatNumber(totalSheets, lang, numFmt)}</td>
-                <td className="p-3 text-center text-emerald-800 tabular-nums">{formatNumber(totalReams, lang, numFmt)} রিম</td>
-                <td colSpan={2} className="p-3"></td>
+                <td className="px-2 py-2.5 text-center tabular-nums">
+                  <span className="text-emerald-800 font-black block">
+                    {formatNumber(totalReams, lang, numFmt)} রিম
+                  </span>
+                  <span className="text-[10px] text-slate-600 font-semibold block">
+                    {formatNumber(totalSheets, lang, numFmt)} শিট
+                  </span>
+                </td>
+                <td colSpan={2} className="px-2 py-2.5"></td>
               </tr>
             </tfoot>
           </table>
@@ -858,16 +915,105 @@ export const DailyProduction: React.FC = () => {
         </div>
       </div>
 
-      {/* Modal: Add/Edit Production with Direct Party & Book Typing */}
+      {/* Modal: Add/Edit Production — 1-Page Compact Grid Layout with Multi Machine Men */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-slate-900 mb-4">
-              {editingProd ? 'প্রডাকশন রেকর্ড সংশোধন' : 'নতুন দৈনিক প্রডাকশন এন্ট্রি'}
-            </h3>
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-4xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2.5 border-b border-slate-200">
+              <div className="flex items-center space-x-2">
+                <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                  {editingProd ? 'প্রডাকশন রেকর্ড সংশোধন' : 'নতুন দৈনিক প্রডাকশন এন্ট্রি'}
+                </h3>
+                <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded border">
+                  {form.itemType === 'cover' ? '📕 কভার মোড' : '📖 বই মোড'}
+                </span>
+              </div>
+
+              <div className="flex items-center space-x-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm((prev) => {
+                      const selectedBook = db.books.find((b) => b.id === prev.bookId);
+                      const nextForma = selectedBook ? selectedBook.forma : prev.forma;
+                      const nextPlates = selectedBook ? selectedBook.plates : prev.plates;
+                      const metrics = calculateProductionMetrics(
+                        nextForma,
+                        prev.chhapa,
+                        prev.copies,
+                        db.settings.sheetsPerReam || 500,
+                        prev.calculationMethod as any
+                      );
+                      return {
+                        ...prev,
+                        itemType: 'book',
+                        forma: nextForma,
+                        plates: nextPlates,
+                        paperType: prev.paperType === 'আর্ট পেপার' ? 'অফসেট পেপার' : prev.paperType,
+                        sheets: metrics.calculatedSheets,
+                        reams: metrics.calculatedReams,
+                      };
+                    });
+                  }}
+                  className={`py-1 px-2.5 rounded-lg text-xs font-bold border transition ${
+                    form.itemType === 'book'
+                      ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                  }`}
+                >
+                  📖 বই (ফর্মা)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm((prev) => {
+                      const selectedBook = db.books.find((b) => b.id === prev.bookId);
+                      const coverPlateVal =
+                        selectedBook && (selectedBook.coverPlates || 0) > 0
+                          ? (selectedBook.coverPlates as number)
+                          : 4;
+                      const metrics = calculateProductionMetrics(
+                        1,
+                        prev.chhapa,
+                        prev.copies,
+                        db.settings.sheetsPerReam || 500,
+                        prev.calculationMethod as any
+                      );
+                      return {
+                        ...prev,
+                        itemType: 'cover',
+                        forma: 1,
+                        plates: coverPlateVal,
+                        colorCount: 4,
+                        paperType: prev.paperType === 'অফসেট পেপার' ? 'আর্ট পেপার' : prev.paperType,
+                        sheets: metrics.calculatedSheets,
+                        reams: metrics.calculatedReams,
+                      };
+                    });
+                  }}
+                  className={`py-1 px-2.5 rounded-lg text-xs font-bold border transition ${
+                    form.itemType === 'cover'
+                      ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                  }`}
+                >
+                  📕 কভার
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsModalOpen(false);
+                    setSuccessMessage('');
+                  }}
+                  className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
 
             {successMessage && (
-              <div className="mb-4 p-3 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center justify-between shadow-2xs animate-fade-in">
+              <div className="mb-2.5 px-3 py-1.5 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center justify-between">
                 <div className="flex items-center space-x-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>{successMessage}</span>
@@ -879,114 +1025,28 @@ export const DailyProduction: React.FC = () => {
             )}
 
             {errorMessage && (
-              <div className="mb-4 p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-bold flex items-center space-x-2">
+              <div className="mb-2.5 px-3 py-1.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-bold flex items-center space-x-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{errorMessage}</span>
               </div>
             )}
 
-            <form onSubmit={handleSave} className="space-y-4">
-              {/* Item Type Selector: Book vs Cover */}
-              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="block text-xs font-bold text-slate-800">
-                    ছাপার আইটেম / ধরন নির্বাচন করুন *
-                  </label>
-                  <span className="text-[10px] font-bold text-slate-500 bg-white px-2 py-0.5 rounded border">
-                    {form.itemType === 'cover' ? '📕 কভার মোড' : '📖 বই মোড'}
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setForm((prev) => {
-                        const selectedBook = db.books.find((b) => b.id === prev.bookId);
-                        const nextForma = selectedBook ? selectedBook.forma : prev.forma;
-                        const nextPlates = selectedBook ? selectedBook.plates : prev.plates;
-                        const metrics = calculateProductionMetrics(
-                          nextForma,
-                          prev.chhapa,
-                          prev.copies,
-                          db.settings.sheetsPerReam || 500,
-                          prev.calculationMethod as any
-                        );
-                        return {
-                          ...prev,
-                          itemType: 'book',
-                          forma: nextForma,
-                          plates: nextPlates,
-                          paperType: prev.paperType === 'আর্ট পেপার' ? 'অফসেট পেপার' : prev.paperType,
-                          sheets: metrics.calculatedSheets,
-                          reams: metrics.calculatedReams,
-                        };
-                      });
-                    }}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold border flex items-center justify-center space-x-2 transition ${
-                      form.itemType === 'book'
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
-                    }`}
-                  >
-                    <span>📖 বই (ভেতরের ফর্মা)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setForm((prev) => {
-                        const selectedBook = db.books.find((b) => b.id === prev.bookId);
-                        const coverPlateVal =
-                          selectedBook && (selectedBook.coverPlates || 0) > 0
-                            ? (selectedBook.coverPlates as number)
-                            : 4;
-                        const metrics = calculateProductionMetrics(
-                          1,
-                          prev.chhapa,
-                          prev.copies,
-                          db.settings.sheetsPerReam || 500,
-                          prev.calculationMethod as any
-                        );
-                        return {
-                          ...prev,
-                          itemType: 'cover',
-                          forma: 1,
-                          plates: coverPlateVal,
-                          colorCount: 4,
-                          paperType: prev.paperType === 'অফসেট পেপার' ? 'আর্ট পেপার' : prev.paperType,
-                          sheets: metrics.calculatedSheets,
-                          reams: metrics.calculatedReams,
-                        };
-                      });
-                    }}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold border flex items-center justify-center space-x-2 transition ${
-                      form.itemType === 'cover'
-                        ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
-                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
-                    }`}
-                  >
-                    <span>📕 কভার (বইয়ের কভার)</span>
-                  </button>
-                </div>
-                <p className="text-[11px] text-slate-500">
-                  {form.itemType === 'cover'
-                    ? '💡 কভার মোড: শুধুমাত্র কভার প্লেট হিসাব ও প্রদর্শিত হবে; ফর্মা প্লেট আলাদা থাকবে।'
-                    : '💡 বই (ফর্মা) মোড: শুধুমাত্র ভেতরের ফর্মার প্লেট হিসাব ও প্রদর্শিত হবে।'}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">তারিখ *</label>
+            <form onSubmit={handleSave} className="space-y-2.5">
+              {/* Row 1: Date, Calc Method, Party Search, Book Search */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
+                <div className="lg:col-span-2">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">তারিখ *</label>
                   <input
                     type="date"
                     required
                     value={form.date}
                     onChange={(e) => setForm({ ...form, date: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs"
+                    className="w-full border rounded-lg px-2 py-1.5 text-xs font-semibold"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">হিসাব পদ্ধতি</label>
+
+                <div className="lg:col-span-2">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">হিসাব পদ্ধতি</label>
                   <select
                     value={form.calculationMethod}
                     onChange={(e) => {
@@ -1007,30 +1067,27 @@ export const DailyProduction: React.FC = () => {
                         };
                       });
                     }}
-                    className="w-full border rounded-lg p-2 text-xs"
+                    className="w-full border rounded-lg px-2 py-1.5 text-xs"
                   >
-                    <option value="forma_impression">ফর্মা ও ইমপ্রেশন পদ্ধতি (Forma × Chhapa)</option>
-                    <option value="copies_direct">কপি সরাসরি পদ্ধতি (Direct Copies)</option>
+                    <option value="forma_impression">ফর্মা × ছাপা</option>
+                    <option value="copies_direct">কপি সরাসরি</option>
                   </select>
                 </div>
-              </div>
 
-              {/* Party & Book Search Bars with Autocomplete & Quick Add */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Party Search Bar */}
-                <div className="relative">
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block text-xs font-semibold text-slate-700">
-                      পার্টি অনুসন্ধান বা যোগ করুন *
+                <div className="relative lg:col-span-4">
+                  <div className="flex items-center justify-between mb-0.5">
+                    <label className="block text-[11px] font-semibold text-slate-700">
+                      পার্টি অনুসন্ধান / যোগ *
                     </label>
                     {form.partyId && (
-                      <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                      <span className="text-[9.5px] text-emerald-700 font-bold bg-emerald-50 px-1.5 rounded border border-emerald-200">
                         ✓ নির্বাচিত
                       </span>
                     )}
                   </div>
                   <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-3 pointer-events-none" />
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2 pointer-events-none" />
                     <input
                       ref={partyInputRef}
                       type="text"
@@ -1043,21 +1100,20 @@ export const DailyProduction: React.FC = () => {
                         setIsPartyDropdownOpen(true);
                       }}
                       onFocus={() => setIsPartyDropdownOpen(true)}
-                      placeholder="পার্টির নাম বা ফোন দিয়ে সার্চ করুন..."
-                      className="w-full border rounded-lg pl-8 pr-2 py-2 text-xs font-bold text-slate-900 bg-white"
+                      placeholder="পার্টির নাম বা ফোন লিখে সার্চ..."
+                      className="w-full border rounded-lg pl-8 pr-2 py-1.5 text-xs font-bold text-slate-900 bg-white"
                     />
                   </div>
 
-                  {/* Party Dropdown */}
                   {isPartyDropdownOpen && partySearch.trim().length > 0 && (
-                    <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-52 overflow-y-auto">
+                    <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-48 overflow-y-auto">
                       {db.parties
                         .filter((p) => matchesAnyField([p.name, p.phone], partySearch))
                         .map((p) => (
                           <div
                             key={p.id}
                             onClick={() => handlePartyChange(p.id)}
-                            className="p-2.5 hover:bg-emerald-50 cursor-pointer text-xs border-b border-slate-100 flex justify-between items-center transition"
+                            className="p-2 hover:bg-emerald-50 cursor-pointer text-xs border-b border-slate-100 flex justify-between items-center transition"
                           >
                             <div>
                               <span className="font-bold text-slate-900 block">{p.name}</span>
@@ -1070,10 +1126,10 @@ export const DailyProduction: React.FC = () => {
                       {partySearch.trim() && (
                         <div
                           onClick={() => handleQuickAddParty(partySearch)}
-                          className="p-2.5 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-800 text-xs font-bold cursor-pointer flex items-center space-x-1.5 transition"
+                          className="p-2 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-800 text-xs font-bold cursor-pointer flex items-center space-x-1.5 transition"
                         >
                           <Plus className="w-4 h-4 text-emerald-700 shrink-0" />
-                          <span>+ নতুন পার্টি হিসাবে যোগ করুন: "{partySearch}"</span>
+                          <span>+ নতুন পার্টি যোগ: &quot;{partySearch}&quot;</span>
                         </div>
                       )}
                     </div>
@@ -1081,19 +1137,19 @@ export const DailyProduction: React.FC = () => {
                 </div>
 
                 {/* Book Search Bar */}
-                <div className="relative">
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block text-xs font-semibold text-slate-700">
-                      বইয়ের নাম অনুসন্ধান বা যোগ করুন *
+                <div className="relative lg:col-span-4">
+                  <div className="flex items-center justify-between mb-0.5">
+                    <label className="block text-[11px] font-semibold text-slate-700">
+                      বইয়ের নাম অনুসন্ধান / যোগ *
                     </label>
                     {form.bookId && (
-                      <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                      <span className="text-[9.5px] text-emerald-700 font-bold bg-emerald-50 px-1.5 rounded border border-emerald-200">
                         ✓ নির্বাচিত
                       </span>
                     )}
                   </div>
                   <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-3 pointer-events-none" />
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2 pointer-events-none" />
                     <input
                       type="text"
                       required
@@ -1105,14 +1161,13 @@ export const DailyProduction: React.FC = () => {
                         setIsBookDropdownOpen(true);
                       }}
                       onFocus={() => setIsBookDropdownOpen(true)}
-                      placeholder="বইয়ের নাম বা কোড দিয়ে সার্চ করুন..."
-                      className="w-full border rounded-lg pl-8 pr-2 py-2 text-xs font-bold text-slate-900 bg-white"
+                      placeholder="বইয়ের নাম বা কোড লিখে সার্চ..."
+                      className="w-full border rounded-lg pl-8 pr-2 py-1.5 text-xs font-bold text-slate-900 bg-white"
                     />
                   </div>
 
-                  {/* Book Dropdown */}
                   {isBookDropdownOpen && bookSearch.trim().length > 0 && (
-                    <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-52 overflow-y-auto">
+                    <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-48 overflow-y-auto">
                       {db.books
                         .filter((b) => matchesAnyField([b.name, b.code], bookSearch))
                         .map((b) => {
@@ -1121,20 +1176,19 @@ export const DailyProduction: React.FC = () => {
                             <div
                               key={b.id}
                               onClick={() => handleBookChange(b.id)}
-                              className="p-2.5 hover:bg-emerald-50 cursor-pointer text-xs border-b border-slate-100 flex justify-between items-center transition"
+                              className="p-2 hover:bg-emerald-50 cursor-pointer text-xs border-b border-slate-100 flex justify-between items-center transition"
                             >
                               <div>
                                 <div className="flex items-center space-x-1.5">
                                   <span className="font-bold text-slate-900">{b.name}</span>
                                   {isPartyBook && (
-                                    <span className="text-[9px] bg-blue-100 text-blue-800 px-1 py-0.2 rounded font-bold">
+                                    <span className="text-[9px] bg-blue-100 text-blue-800 px-1 rounded font-bold">
                                       এই পার্টির বই
                                     </span>
                                   )}
                                 </div>
                                 <span className="text-[10px] text-slate-400 font-mono">
-                                  {b.code} | {b.forma} ফর্মা | ফর্মা প্লেট: {b.plates}
-                                  {(b.coverPlates || 0) > 0 ? ` | কভার প্লেট: ${b.coverPlates}` : ''}
+                                  {b.code} | {b.forma} ফর্মা | প্লেট: {b.plates}
                                 </span>
                               </div>
                               <span className="text-[10px] font-bold text-slate-500">নির্বাচন</span>
@@ -1145,10 +1199,10 @@ export const DailyProduction: React.FC = () => {
                       {bookSearch.trim() && (
                         <div
                           onClick={() => handleQuickAddBook(bookSearch)}
-                          className="p-2.5 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-800 text-xs font-bold cursor-pointer flex items-center space-x-1.5 transition"
+                          className="p-2 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-800 text-xs font-bold cursor-pointer flex items-center space-x-1.5 transition"
                         >
                           <Plus className="w-4 h-4 text-emerald-700 shrink-0" />
-                          <span>+ নতুন বই হিসাবে যোগ করুন: "{bookSearch}"</span>
+                          <span>+ নতুন বই যোগ: &quot;{bookSearch}&quot;</span>
                         </div>
                       )}
                     </div>
@@ -1156,7 +1210,7 @@ export const DailyProduction: React.FC = () => {
                 </div>
               </div>
 
-              {/* Category-Filtered Live Plate Inventory Notice (Cover vs Forma strictly separated) */}
+              {/* Compact Category-Filtered Plate Inventory Strip */}
               {form.partyId && (() => {
                 const targetCategory = form.itemType === 'cover' ? 'cover' : 'book';
                 const matchingCategoryPlates = (db.plates || []).filter(
@@ -1168,21 +1222,19 @@ export const DailyProduction: React.FC = () => {
                 const totalMatchedPlates = matchingCategoryPlates.reduce((s, p) => s + (p.plateCount || 0), 0);
                 return (
                   <div
-                    className={`p-2.5 rounded-xl border text-[11px] flex flex-wrap items-center justify-between gap-2 ${
+                    className={`px-2.5 py-1.5 rounded-xl border text-[11px] flex flex-wrap items-center justify-between gap-1.5 ${
                       targetCategory === 'cover'
                         ? 'bg-purple-50/70 border-purple-200 text-purple-900'
                         : 'bg-blue-50/70 border-blue-200 text-blue-900'
                     }`}
                   >
                     <span className="font-bold">
-                      {targetCategory === 'cover'
-                        ? '📕 কভার প্লেট খাতা (শুধুমাত্র কভার প্লেট):'
-                        : '📖 বই (ফর্মা) প্লেট খাতা (শুধুমাত্র ফর্মা প্লেট):'}
+                      {targetCategory === 'cover' ? '📕 কভার প্লেট খাতা:' : '📖 ফর্মা প্লেট খাতা:'}
                     </span>
                     {matchingCategoryPlates.length > 0 ? (
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1">
                         <span className="font-black bg-white px-2 py-0.5 rounded border border-current/20">
-                          মোট: {totalMatchedPlates} টি প্লেট
+                          মোট: {totalMatchedPlates} টি
                         </span>
                         {matchingCategoryPlates.slice(0, 3).map((mp) => (
                           <button
@@ -1192,237 +1244,23 @@ export const DailyProduction: React.FC = () => {
                             className="bg-white/90 hover:bg-white px-2 py-0.5 rounded border border-slate-300 font-semibold transition cursor-pointer"
                             title="ক্লিক করলে প্লেট সংখ্যা বসবে"
                           >
-                            {mp.bookName}: {mp.plateCount} টি ({mp.location === 'press' ? 'প্রেস' : mp.godownName || 'গোডাউন'})
+                            {mp.bookName}: {mp.plateCount} ({mp.location === 'press' ? 'প্রেস' : mp.godownName || 'গোডাউন'})
                           </button>
                         ))}
                       </div>
                     ) : (
                       <span className="font-semibold opacity-80">
-                        {targetCategory === 'cover'
-                          ? 'এখনো কভার প্লেট রেকর্ড নেই — সেভ করলে কভার প্লেট হিসেবে যুক্ত হবে।'
-                          : 'এখনো ফর্মা প্লেট রেকর্ড নেই — সেভ করলে ফর্মা প্লেট হিসেবে যুক্ত হবে।'}
+                        রেকর্ড নেই — সেভ করলে নতুন প্লেট হিসেবে যুক্ত হবে।
                       </span>
                     )}
                   </div>
                 );
               })()}
 
-              {/* Paper Custom Size, GSM & Type with specific Party Stock Deduction */}
-              <div className="bg-amber-50/50 p-3.5 rounded-xl border border-amber-200 space-y-3">
-                <div className="flex items-center justify-between border-b border-amber-200 pb-2">
-                  <span className="text-xs font-bold text-amber-950 flex items-center space-x-1.5">
-                    <Box className="w-4 h-4 text-amber-700" />
-                    <span>কাগজের সাইজ, গ্রাম (GSM) ও ধরন (পার্টির নিজস্ব স্টক থেকে খরচ হবে)</span>
-                  </span>
-                  <span className="text-[10px] text-amber-800 font-bold bg-amber-100 px-2 py-0.5 rounded-full">
-                    প্লেট ও কাগজ খাতা লিংক
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {/* Paper Size: 100% Custom writable */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-800 mb-1">
-                      কাগজের সাইজ (ইচ্ছামত লিখুন)
-                    </label>
-                    <input
-                      type="text"
-                      value={form.paperSize}
-                      onChange={(e) => setForm({ ...form, paperSize: e.target.value })}
-                      placeholder="যেমন: ২৩×৩৬, ২০×৩০, ২৪×৩৬"
-                      className="w-full border rounded-lg p-2 text-xs font-bold bg-white text-slate-900 border-amber-300 focus:ring-1 focus:ring-amber-500"
-                    />
-                    <div className="flex flex-wrap gap-1 mt-1.5">
-                      {['20*30 DC', '23*36 DD', '২৩×৩৬', '২০×৩০', '২৫×৩৭', '১৮×২৮', '২৪×৩৬'].map((s) => (
-                        <button
-                          type="button"
-                          key={s}
-                          onClick={() => setForm({ ...form, paperSize: s })}
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition ${
-                            form.paperSize === s ||
-                            (s === '20*30 DC' && (form.paperSize === '২০×৩০' || form.paperSize === '20*30')) ||
-                            (s === '23*36 DD' && (form.paperSize === '২৩×৩৬' || form.paperSize === '23*36'))
-                              ? 'bg-amber-600 text-white border-amber-600'
-                              : 'bg-white text-slate-700 border-slate-200 hover:bg-amber-50'
-                          }`}
-                        >
-                          {s}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Paper GSM: Custom writable with chips */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-800 mb-1">
-                      কাগজের গ্রাম (GSM)
-                    </label>
-                    <input
-                      type="text"
-                      value={form.paperGsm}
-                      onChange={(e) => setForm({ ...form, paperGsm: e.target.value })}
-                      placeholder="যেমন: ৭০ গ্রাম, ৬৫ গ্রাম, ৮০ গ্রাম"
-                      className="w-full border rounded-lg p-2 text-xs font-bold bg-white text-slate-900 border-amber-300 focus:ring-1 focus:ring-amber-500"
-                    />
-                    <div className="flex flex-wrap gap-1 mt-1.5">
-                      {['৫৫ গ্রাম', '৬৫ গ্রাম', '৭০ গ্রাম', '৭৫ গ্রাম', '৮০ গ্রাম', '১০০ গ্রাম'].map((g) => (
-                        <button
-                          type="button"
-                          key={g}
-                          onClick={() => setForm({ ...form, paperGsm: g })}
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition ${
-                            form.paperGsm === g
-                              ? 'bg-amber-600 text-white border-amber-600'
-                              : 'bg-white text-slate-700 border-slate-200 hover:bg-amber-50'
-                          }`}
-                        >
-                          {g}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Paper Type */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-800 mb-1">
-                      কাগজের ধরন
-                    </label>
-                    <input
-                      type="text"
-                      value={form.paperType}
-                      onChange={(e) => setForm({ ...form, paperType: e.target.value })}
-                      placeholder="যেমন: অফসেট পেপার, আর্ট পেপার"
-                      className="w-full border rounded-lg p-2 text-xs font-bold bg-white text-slate-900 border-amber-300 focus:ring-1 focus:ring-amber-500"
-                    />
-                    <div className="flex flex-wrap gap-1 mt-1.5">
-                      {['অফসেট পেপার', 'হোয়াইট পেপার', 'অফহোয়াইট পেপার', 'আর্ট পেপার', 'নিউজপ্রিন্ট'].map((pt) => (
-                        <button
-                          type="button"
-                          key={pt}
-                          onClick={() => setForm({ ...form, paperType: pt })}
-                          className={`px-1.5 py-0.5 rounded text-[10px] border transition ${
-                            form.paperType === pt
-                              ? 'bg-amber-600 text-white border-amber-600 font-bold'
-                              : 'bg-white text-slate-700 border-slate-200 hover:bg-amber-50'
-                          }`}
-                        >
-                          {pt}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Live Party Stock Balance Indicator */}
-                {form.partyId && (
-                  <div className="bg-white p-2.5 rounded-lg border border-amber-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-1 shadow-2xs">
-                    <div className="flex items-center space-x-2">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                      <span className="text-slate-600 font-medium">
-                        নির্বাচিত পার্টির বর্তমান স্টক ব্যালেন্স:
-                      </span>
-                      <span
-                        className={`font-black font-mono text-sm ${
-                          getPaperStockBalance(form.paperSize, form.paperType, form.partyId, form.paperGsm) <= 0
-                            ? 'text-rose-600'
-                            : 'text-emerald-700'
-                        }`}
-                      >
-                        {formatNumber(roundToPrecision(getPaperStockBalance(form.paperSize, form.paperType, form.partyId, form.paperGsm), 4), lang, numFmt)} রিম
-                      </span>
-                    </div>
-                    <span className="text-[10px] text-amber-900 font-semibold bg-amber-100/70 px-2 py-0.5 rounded">
-                      প্রডাকশন সেভ করলে শুধুমাত্র এই পার্টির স্টক থেকেই {formatNumber(form.reams, lang, numFmt)} রিম খরচ হবে
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Printing Color Selection (কয় কালার ছাপা & ১ কালার হলে কালো না রঙিন) */}
-              <div className="bg-indigo-50/60 p-3.5 rounded-xl border border-indigo-200 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
-                    <Palette className="w-4 h-4 text-indigo-700" />
-                    <span>কয় কালার ছাপা হবে?</span>
-                  </label>
-                  <span className="text-[10px] text-indigo-700 font-bold bg-indigo-100 px-2 py-0.5 rounded-full">
-                    কালার সিলেকশন
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-4 gap-2">
-                  {[1, 2, 3, 4].map((num) => (
-                    <button
-                      type="button"
-                      key={num}
-                      onClick={() => {
-                        setForm((prev) => ({
-                          ...prev,
-                          colorCount: num,
-                          plates: num === 1 ? (prev.plates > 2 ? 1 : prev.plates) : roundToPrecision(num * (prev.forma || 0), 4),
-                        }));
-                      }}
-                      className={`py-2 rounded-lg text-xs font-bold border transition ${
-                        form.colorCount === num
-                          ? 'bg-indigo-700 text-white border-indigo-700 shadow-xs'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                      }`}
-                    >
-                      {num === 4 ? '৪ কালার (চার কালার)' : `${num} কালার`}
-                    </button>
-                  ))}
-                </div>
-
-                {/* If 1 Color: Explicitly select whether it is Black or Color/Spot */}
-                {form.colorCount === 1 && (
-                  <div className="pt-2 border-t border-indigo-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-indigo-950">
-                      ১ কালার এর ধরন নির্বাচন করুন:
-                    </span>
-                    <div className="flex space-x-2">
-                      <label
-                        className={`cursor-pointer px-3 py-1.5 rounded-lg text-xs font-bold border flex items-center space-x-1.5 transition ${
-                          form.singleColorType === 'black'
-                            ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
-                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="singleColorType"
-                          value="black"
-                          checked={form.singleColorType === 'black'}
-                          onChange={() => setForm((prev) => ({ ...prev, singleColorType: 'black' }))}
-                          className="hidden"
-                        />
-                        <span>⚫ কালো কালার (Black)</span>
-                      </label>
-
-                      <label
-                        className={`cursor-pointer px-3 py-1.5 rounded-lg text-xs font-bold border flex items-center space-x-1.5 transition ${
-                          form.singleColorType === 'color'
-                            ? 'bg-pink-600 text-white border-pink-600 shadow-xs'
-                            : 'bg-white text-pink-700 border-pink-200 hover:bg-pink-50'
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="singleColorType"
-                          value="color"
-                          checked={form.singleColorType === 'color'}
-                          onChange={() => setForm((prev) => ({ ...prev, singleColorType: 'color' }))}
-                          className="hidden"
-                        />
-                        <span>🎨 রঙিন / স্পট কালার (Spot Color)</span>
-                      </label>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="grid grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border">
+              {/* Row 2: Numeric Fields (Forma, Plates, Chhapa, Copies, Sheets, Reams) */}
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">ফর্মা (ঐচ্ছিক)</label>
+                  <label className="block text-[10.5px] font-bold text-slate-700 mb-0.5">ফর্মা (ঐচ্ছিক)</label>
                   <SmartNumberInput
                     min={0}
                     fallbackOnBlur={0}
@@ -1444,21 +1282,21 @@ export const DailyProduction: React.FC = () => {
                         };
                       });
                     }}
-                    className="w-full border rounded p-1.5 text-xs text-center font-bold"
+                    className="w-full border rounded-lg p-1.5 text-xs text-center font-bold bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">প্লেট (ঐচ্ছিক)</label>
+                  <label className="block text-[10.5px] font-bold text-slate-700 mb-0.5">প্লেট (ঐচ্ছিক)</label>
                   <SmartNumberInput
                     min={0}
                     fallbackOnBlur={0}
                     value={form.plates}
                     onValueChange={(val) => setForm((prev) => ({ ...prev, plates: val }))}
-                    className="w-full border rounded p-1.5 text-xs text-center font-bold"
+                    className="w-full border rounded-lg p-1.5 text-xs text-center font-bold bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">ছাপা (ঐচ্ছিক)</label>
+                  <label className="block text-[10.5px] font-bold text-slate-700 mb-0.5">ছাপা (ঐচ্ছিক)</label>
                   <SmartNumberInput
                     min={0}
                     fallbackOnBlur={0}
@@ -1480,11 +1318,11 @@ export const DailyProduction: React.FC = () => {
                         };
                       });
                     }}
-                    className="w-full border rounded p-1.5 text-xs text-center font-bold font-mono"
+                    className="w-full border rounded-lg p-1.5 text-xs text-center font-bold font-mono bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">কপি (ঐচ্ছিক)</label>
+                  <label className="block text-[10.5px] font-bold text-slate-700 mb-0.5">কপি (ঐচ্ছিক)</label>
                   <SmartNumberInput
                     min={0}
                     fallbackOnBlur={0}
@@ -1506,14 +1344,11 @@ export const DailyProduction: React.FC = () => {
                         };
                       });
                     }}
-                    className="w-full border rounded p-1.5 text-xs text-center font-bold"
+                    className="w-full border rounded-lg p-1.5 text-xs text-center font-bold bg-white"
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 bg-emerald-50 p-3 rounded-xl border border-emerald-200">
                 <div>
-                  <span className="block text-[11px] font-bold text-emerald-800">মোট শিট (Sheets)</span>
+                  <label className="block text-[10.5px] font-bold text-emerald-800 mb-0.5">মোট শিট</label>
                   <SmartNumberInput
                     min={0}
                     fallbackOnBlur={0}
@@ -1525,13 +1360,11 @@ export const DailyProduction: React.FC = () => {
                         reams: roundToPrecision(sh / (db.settings.sheetsPerReam || 500), 6),
                       }));
                     }}
-                    className="w-full border border-emerald-300 rounded p-1.5 text-sm font-bold bg-white text-emerald-900"
+                    className="w-full border border-emerald-300 rounded-lg p-1.5 text-xs text-center font-bold bg-emerald-50 text-emerald-900"
                   />
                 </div>
                 <div>
-                  <span className="block text-[11px] font-bold text-emerald-800">
-                    মোট রিম (১ রিম = ৫০০ শিট / ১০০০ কপি)
-                  </span>
+                  <label className="block text-[10.5px] font-bold text-emerald-800 mb-0.5">মোট রিম</label>
                   <SmartNumberInput
                     min={0}
                     fallbackOnBlur={0}
@@ -1543,125 +1376,365 @@ export const DailyProduction: React.FC = () => {
                         sheets: roundToPrecision(rm * (db.settings.sheetsPerReam || 500), 6),
                       }));
                     }}
-                    className="w-full border border-emerald-300 rounded p-1.5 text-sm font-bold bg-white text-emerald-900"
+                    className="w-full border border-emerald-300 rounded-lg p-1.5 text-xs text-center font-bold bg-emerald-50 text-emerald-900"
                   />
                 </div>
               </div>
 
-              {/* Machine Man / Operator Selection (Searchable — only shows matching machine men) */}
-              {(() => {
-                const activeOperators = db.employees.filter((e) => e.isActive);
-                const trimmedOp = form.operatorName.trim();
-                const matchingOperators = trimmedOp
-                  ? activeOperators.filter((emp) =>
-                      matchesAnyField([emp.name, emp.designation, emp.employeeId], trimmedOp)
-                    )
-                  : [];
-
-                return (
-                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 relative">
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="block text-xs font-bold text-slate-800">
-                        মেশিনম্যান / অপারেটরের নাম (কে ছাপাইছে)
-                      </label>
-                      <span className="text-[10px] text-slate-500 font-medium">
-                        (অভ্যন্তরীণ রেকর্ড — বিলে প্রদর্শিত হবে না)
+              {/* Row 3: Paper Box (Compact 3-Col + Balance strip) */}
+              <div className="bg-amber-50/50 p-2.5 rounded-xl border border-amber-200 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-amber-950 flex items-center space-x-1">
+                    <Box className="w-3.5 h-3.5 text-amber-700" />
+                    <span>কাগজের সাইজ, গ্রাম ও ধরন (পার্টির স্টক থেকে খরচ হবে)</span>
+                  </span>
+                  {form.partyId && (
+                    <div className="flex items-center space-x-2 text-[11px]">
+                      <span className="text-slate-600 font-semibold">স্টক ব্যালেন্স:</span>
+                      <span
+                        className={`font-black font-mono ${
+                          getPaperStockBalance(form.paperSize, form.paperType, form.partyId, form.paperGsm) <= 0
+                            ? 'text-rose-600'
+                            : 'text-emerald-700'
+                        }`}
+                      >
+                        {formatNumber(roundToPrecision(getPaperStockBalance(form.paperSize, form.paperType, form.partyId, form.paperGsm), 4), lang, numFmt)} রিম
+                      </span>
+                      <span className="text-[10px] text-amber-900 font-semibold bg-amber-100/80 px-1.5 py-0.5 rounded">
+                        খরচ: {formatNumber(form.reams, lang, numFmt)} রিম
                       </span>
                     </div>
-                    <div className="relative">
-                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
-                      <input
-                        type="text"
-                        autoComplete="off"
-                        value={form.operatorName}
-                        onChange={(e) => {
-                          setForm({ ...form, operatorName: e.target.value });
-                          setIsOperatorDropdownOpen(true);
-                        }}
-                        onFocus={() => {
-                          if (form.operatorName.trim().length > 0) {
-                            setIsOperatorDropdownOpen(true);
-                          }
-                        }}
-                        onBlur={() => setTimeout(() => setIsOperatorDropdownOpen(false), 150)}
-                        placeholder="মেশিনম্যানের নাম লিখে সার্চ করুন..."
-                        className="w-full border rounded-lg pl-8 pr-2 py-2 text-xs font-semibold bg-white text-slate-900 border-slate-300 focus:ring-1 focus:ring-emerald-500"
-                      />
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div>
+                    <input
+                      type="text"
+                      value={form.paperSize}
+                      onChange={(e) => setForm({ ...form, paperSize: e.target.value })}
+                      placeholder="সাইজ (যেমন: ২৩×৩৬)"
+                      className="w-full border rounded-lg px-2 py-1 text-xs font-bold bg-white text-slate-900 border-amber-300"
+                    />
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {['20*30 DC', '23*36 DD', '২৩×৩৬', '২০×৩০', '২৫×৩৭'].map((s) => (
+                        <button
+                          type="button"
+                          key={s}
+                          onClick={() => setForm({ ...form, paperSize: s })}
+                          className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold border transition ${
+                            form.paperSize === s ||
+                            (s === '20*30 DC' && (form.paperSize === '২০×৩০' || form.paperSize === '20*30')) ||
+                            (s === '23*36 DD' && (form.paperSize === '২৩×৩৬' || form.paperSize === '23*36'))
+                              ? 'bg-amber-600 text-white border-amber-600'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-amber-50'
+                          }`}
+                        >
+                          {s}
+                        </button>
+                      ))}
                     </div>
-
-                    {isOperatorDropdownOpen && trimmedOp.length > 0 && matchingOperators.length > 0 && (
-                      <div className="absolute left-3 right-3 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-44 overflow-y-auto">
-                        {matchingOperators.map((emp) => (
-                          <button
-                            type="button"
-                            key={emp.id}
-                            onMouseDown={(e) => {
-                              e.preventDefault();
-                              setForm((prev) => ({ ...prev, operatorName: emp.name }));
-                              setIsOperatorDropdownOpen(false);
-                            }}
-                            className="w-full text-left px-3 py-2 hover:bg-emerald-50 border-b border-slate-100 last:border-b-0 flex items-center justify-between text-xs transition"
-                          >
-                            <div>
-                              <span className="font-bold text-slate-900 block">{emp.name}</span>
-                              <span className="text-[10px] text-slate-500">{emp.designation}</span>
-                            </div>
-                            <span className="text-[10px] font-bold text-emerald-700">নির্বাচন</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    {trimmedOp.length === 0 && activeOperators.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mt-1.5">
-                        {activeOperators.slice(0, 6).map((emp) => (
-                          <button
-                            type="button"
-                            key={emp.id}
-                            onClick={() => {
-                              setForm({ ...form, operatorName: emp.name });
-                              setIsOperatorDropdownOpen(false);
-                            }}
-                            className="px-2 py-0.5 rounded text-[10px] border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
-                          >
-                            {emp.name} ({emp.designation})
-                          </button>
-                        ))}
-                      </div>
-                    )}
                   </div>
-                );
-              })()}
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">মন্তব্য</label>
+                  <div>
+                    <input
+                      type="text"
+                      value={form.paperGsm}
+                      onChange={(e) => setForm({ ...form, paperGsm: e.target.value })}
+                      placeholder="গ্রাম (যেমন: ৭০ গ্রাম)"
+                      className="w-full border rounded-lg px-2 py-1 text-xs font-bold bg-white text-slate-900 border-amber-300"
+                    />
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {['৫৫ গ্রাম', '৬৫ গ্রাম', '৭০ গ্রাম', '৮০ গ্রাম', '১০০ গ্রাম'].map((g) => (
+                        <button
+                          type="button"
+                          key={g}
+                          onClick={() => setForm({ ...form, paperGsm: g })}
+                          className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold border transition ${
+                            form.paperGsm === g
+                              ? 'bg-amber-600 text-white border-amber-600'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-amber-50'
+                          }`}
+                        >
+                          {g}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <input
+                      type="text"
+                      value={form.paperType}
+                      onChange={(e) => setForm({ ...form, paperType: e.target.value })}
+                      placeholder="কাগজের ধরন"
+                      className="w-full border rounded-lg px-2 py-1 text-xs font-bold bg-white text-slate-900 border-amber-300"
+                    />
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {['অফসেট পেপার', 'হোয়াইট পেপার', 'আর্ট পেপার', 'নিউজপ্রিন্ট'].map((pt) => (
+                        <button
+                          type="button"
+                          key={pt}
+                          onClick={() => setForm({ ...form, paperType: pt })}
+                          className={`px-1.5 py-0.5 rounded text-[9.5px] border transition ${
+                            form.paperType === pt
+                              ? 'bg-amber-600 text-white border-amber-600 font-bold'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-amber-50'
+                          }`}
+                        >
+                          {pt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Row 4: Side-by-Side Color Selection & Multi Machine Men */}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+                {/* Printing Color Selection */}
+                <div className="md:col-span-5 bg-indigo-50/60 p-2.5 rounded-xl border border-indigo-200 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[11px] font-bold text-slate-800 flex items-center space-x-1">
+                      <Palette className="w-3.5 h-3.5 text-indigo-700" />
+                      <span>কয় কালার ছাপা?</span>
+                    </label>
+                    <span className="text-[9.5px] text-indigo-700 font-bold bg-indigo-100 px-1.5 py-0.5 rounded-full">
+                      কালার
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {[1, 2, 3, 4].map((num) => (
+                      <button
+                        type="button"
+                        key={num}
+                        onClick={() => {
+                          setForm((prev) => ({
+                            ...prev,
+                            colorCount: num,
+                            plates: num === 1 ? (prev.plates > 2 ? 1 : prev.plates) : roundToPrecision(num * (prev.forma || 0), 4),
+                          }));
+                        }}
+                        className={`py-1.5 rounded-lg text-[11px] font-bold border transition ${
+                          form.colorCount === num
+                            ? 'bg-indigo-700 text-white border-indigo-700 shadow-xs'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        {num} কালার
+                      </button>
+                    ))}
+                  </div>
+
+                  {form.colorCount === 1 && (
+                    <div className="flex gap-1.5 pt-1">
+                      <label
+                        className={`flex-1 cursor-pointer px-2 py-1 rounded-lg text-[10.5px] font-bold border flex items-center justify-center transition ${
+                          form.singleColorType === 'black'
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="singleColorType"
+                          value="black"
+                          checked={form.singleColorType === 'black'}
+                          onChange={() => setForm((prev) => ({ ...prev, singleColorType: 'black' }))}
+                          className="hidden"
+                        />
+                        <span>⚫ কালো</span>
+                      </label>
+
+                      <label
+                        className={`flex-1 cursor-pointer px-2 py-1 rounded-lg text-[10.5px] font-bold border flex items-center justify-center transition ${
+                          form.singleColorType === 'color'
+                            ? 'bg-pink-600 text-white border-pink-600'
+                            : 'bg-white text-pink-700 border-pink-200 hover:bg-pink-50'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="singleColorType"
+                          value="color"
+                          checked={form.singleColorType === 'color'}
+                          onChange={() => setForm((prev) => ({ ...prev, singleColorType: 'color' }))}
+                          className="hidden"
+                        />
+                        <span>🎨 রঙিন / স্পট</span>
+                      </label>
+                    </div>
+                  )}
+                </div>
+
+                {/* Multiple Machine Men / Operators (Searchable + Multi Select) */}
+                {(() => {
+                  const activeOperators = db.employees.filter((e) => e.isActive);
+                  const trimmedOp = operatorSearch.trim();
+                  const matchingOperators = trimmedOp
+                    ? activeOperators.filter((emp) =>
+                        matchesAnyField([emp.name, emp.designation, emp.employeeId], trimmedOp)
+                      )
+                    : [];
+
+                  const toggleOperator = (name: string) => {
+                    setSelectedOperators((prev) => {
+                      const next = prev.includes(name)
+                        ? prev.filter((item) => item !== name)
+                        : [...prev, name];
+                      setForm((f) => ({ ...f, operatorName: next.join(', ') }));
+                      return next;
+                    });
+                  };
+
+                  return (
+                    <div className="md:col-span-7 bg-slate-50 p-2.5 rounded-xl border border-slate-200 relative space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[11px] font-bold text-slate-800">
+                          মেশিনম্যান / অপারেটর (একাধিক যোগ করা যাবে)
+                        </label>
+                        <span className="text-[9.5px] text-slate-500 font-medium">
+                          {selectedOperators.length > 0
+                            ? `${formatNumber(selectedOperators.length, lang, numFmt)} জন নির্বাচিত`
+                            : 'বিলে দেখাবে না'}
+                        </span>
+                      </div>
+
+                      {selectedOperators.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {selectedOperators.map((op) => (
+                            <span
+                              key={op}
+                              className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[10.5px] font-bold"
+                            >
+                              <span>{op}</span>
+                              <button
+                                type="button"
+                                onClick={() => toggleOperator(op)}
+                                className="hover:text-rose-200 ml-0.5"
+                                title="বাদ দিন"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="relative">
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2 pointer-events-none" />
+                        <input
+                          type="text"
+                          autoComplete="off"
+                          value={operatorSearch}
+                          onChange={(e) => {
+                            setOperatorSearch(e.target.value);
+                            setIsOperatorDropdownOpen(true);
+                          }}
+                          onFocus={() => {
+                            if (operatorSearch.trim().length > 0) {
+                              setIsOperatorDropdownOpen(true);
+                            }
+                          }}
+                          onBlur={() => setTimeout(() => setIsOperatorDropdownOpen(false), 150)}
+                          placeholder="মেশিনম্যানের নাম লিখে সার্চ করুন..."
+                          className="w-full border rounded-lg pl-8 pr-2 py-1.5 text-xs font-semibold bg-white text-slate-900 border-slate-300 focus:ring-1 focus:ring-emerald-500"
+                        />
+                      </div>
+
+                      {isOperatorDropdownOpen && trimmedOp.length > 0 && matchingOperators.length > 0 && (
+                        <div className="absolute left-2.5 right-2.5 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-40 overflow-y-auto">
+                          {matchingOperators.map((emp) => {
+                            const isAdded = selectedOperators.includes(emp.name);
+                            return (
+                              <button
+                                type="button"
+                                key={emp.id}
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  if (!isAdded) {
+                                    toggleOperator(emp.name);
+                                  } else {
+                                    toggleOperator(emp.name);
+                                  }
+                                  setOperatorSearch('');
+                                  setIsOperatorDropdownOpen(false);
+                                }}
+                                className={`w-full text-left px-3 py-1.5 hover:bg-emerald-50 border-b border-slate-100 last:border-b-0 flex items-center justify-between text-xs transition ${
+                                  isAdded ? 'bg-emerald-50/70' : ''
+                                }`}
+                              >
+                                <div>
+                                  <span className="font-bold text-slate-900 block">{emp.name}</span>
+                                  <span className="text-[10px] text-slate-500">{emp.designation}</span>
+                                </div>
+                                <span className={`text-[10px] font-bold ${isAdded ? 'text-rose-600' : 'text-emerald-700'}`}>
+                                  {isAdded ? '✓ নির্বাচিত (বাদ দিন)' : '+ যোগ করুন'}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {trimmedOp.length === 0 && activeOperators.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {activeOperators.slice(0, 6).map((emp) => {
+                            const isAdded = selectedOperators.includes(emp.name);
+                            return (
+                              <button
+                                type="button"
+                                key={emp.id}
+                                onClick={() => {
+                                  toggleOperator(emp.name);
+                                  setIsOperatorDropdownOpen(false);
+                                }}
+                                className={`px-2 py-0.5 rounded text-[10px] border transition ${
+                                  isAdded
+                                    ? 'bg-emerald-100 text-emerald-900 border-emerald-400 font-bold'
+                                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                                }`}
+                              >
+                                {isAdded ? `✓ ${emp.name}` : `+ ${emp.name}`}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {/* Row 5: Notes & Footer in Single Compact Bar */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2 border-t border-slate-200">
                 <input
                   type="text"
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  placeholder="কাগজের সাইজ বা বিশেষ কাজের বিবরণ"
-                  className="w-full border rounded-lg p-2 text-xs"
+                  placeholder="মন্তব্য (ঐচ্ছিক — বিশেষ বিবরণ বা কাজের নোট)"
+                  className="flex-1 border rounded-lg px-2.5 py-1.5 text-xs bg-white"
                 />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-3 border-t">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsModalOpen(false);
-                    setSuccessMessage('');
-                  }}
-                  className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition"
-                >
-                  সম্পন্ন / বন্ধ করুন
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold flex items-center space-x-1.5 shadow-xs transition"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>{editingProd ? 'আপডেট করুন' : 'সেভ করুন (নতুন এন্ট্রি চালু থাকবে)'}</span>
-                </button>
+                <div className="flex justify-end space-x-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsModalOpen(false);
+                      setSuccessMessage('');
+                    }}
+                    className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition"
+                  >
+                    বন্ধ করুন
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold flex items-center space-x-1.5 shadow-xs transition"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>{editingProd ? 'আপডেট করুন' : 'সেভ করুন (নতুন এন্ট্রি চালু)'}</span>
+                  </button>
+                </div>
               </div>
             </form>
           </div>
@@ -1670,8 +1743,8 @@ export const DailyProduction: React.FC = () => {
 
       {/* Warning Dialog */}
       {warningMessage && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border text-center space-y-3 my-auto max-h-[92vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl border text-center space-y-2.5 my-auto max-h-[95vh] overflow-y-auto">
             <AlertCircle className="w-10 h-10 text-amber-500 mx-auto" />
             <h4 className="font-bold text-slate-900 text-sm">সতর্কতা</h4>
             <p className="text-xs text-slate-600 leading-relaxed">{warningMessage}</p>

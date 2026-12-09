@@ -23,6 +23,7 @@ import {
   ArrowLeft,
   AlertCircle,
   CheckCircle2,
+  X,
 } from 'lucide-react';
 
 export const DailyCollections: React.FC = () => {
@@ -322,16 +323,16 @@ export const DailyCollections: React.FC = () => {
       {/* Collections Table */}
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
+          <table className="w-full text-[11px] sm:text-xs text-left">
             <thead className="bg-slate-100 text-slate-700 font-bold border-b">
               <tr>
-                <th className="p-3">তারিখ</th>
-                <th className="p-3">রসিদ নম্বর</th>
-                <th className="p-3">পার্টির নাম</th>
-                <th className="p-3">পেমেন্ট মাধ্যম</th>
-                <th className="p-3">মন্তব্য</th>
-                <th className="p-3 text-right">আদায়ের পরিমাণ (৳)</th>
-                <th className="p-3 text-right no-print">অ্যাকশন</th>
+                <th className="px-2 py-2.5">তারিখ</th>
+                <th className="px-2 py-2.5">রসিদ নম্বর</th>
+                <th className="px-2 py-2.5">পার্টির নাম</th>
+                <th className="px-2 py-2.5">মাধ্যম</th>
+                <th className="px-2 py-2.5">মন্তব্য</th>
+                <th className="px-2 py-2.5 text-right">আদায় (৳)</th>
+                <th className="px-2 py-2.5 text-right no-print">অ্যাকশন</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium">
@@ -344,16 +345,16 @@ export const DailyCollections: React.FC = () => {
               ) : (
                 filteredCollections.map((col) => (
                   <tr key={col.id} className="hover:bg-slate-50 transition">
-                    <td className="p-3 whitespace-nowrap">{formatDate(col.date, lang)}</td>
-                    <td className="p-3 font-mono font-bold text-slate-900">{col.receiptNo}</td>
-                    <td className="p-3 font-bold text-slate-900">{col.partyName}</td>
-                    <td className="p-3 uppercase text-[10px] font-bold text-slate-600">{col.paymentMethod}</td>
-                    <td className="p-3 text-slate-500">{col.notes || '-'}</td>
-                    <td className="p-3 text-right font-black text-emerald-700">
+                    <td className="px-2 py-2.5 whitespace-nowrap">{formatDate(col.date, lang)}</td>
+                    <td className="px-2 py-2.5 font-mono font-bold text-slate-900">{col.receiptNo}</td>
+                    <td className="px-2 py-2.5 font-bold text-slate-900">{col.partyName}</td>
+                    <td className="px-2 py-2.5 uppercase text-[10px] font-bold text-slate-600">{col.paymentMethod}</td>
+                    <td className="px-2 py-2.5 text-slate-500 max-w-[160px] truncate" title={col.notes || ''}>{col.notes || '-'}</td>
+                    <td className="px-2 py-2.5 text-right font-black text-emerald-700 whitespace-nowrap">
                       {formatCurrency(col.amount, lang)}
                     </td>
-                    <td className="p-3 text-right no-print">
-                      <div className="flex justify-end space-x-1">
+                    <td className="px-2 py-2.5 text-right no-print">
+                      <div className="flex justify-end space-x-0.5">
                         <button
                           onClick={() => setSelectedReceipt(col)}
                           className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded"
@@ -378,11 +379,11 @@ export const DailyCollections: React.FC = () => {
             </tbody>
             <tfoot className="bg-slate-100 font-bold border-t text-slate-900">
               <tr>
-                <td colSpan={5} className="p-3 text-right">সর্বমোট আদায়:</td>
-                <td className="p-3 text-right text-emerald-800 text-sm">
+                <td colSpan={5} className="px-2 py-2.5 text-right">সর্বমোট আদায়:</td>
+                <td className="px-2 py-2.5 text-right text-emerald-800 text-sm whitespace-nowrap">
                   {formatCurrency(totalCollected, lang)}
                 </td>
-                <td className="p-3 no-print"></td>
+                <td className="px-2 py-2.5 no-print"></td>
               </tr>
             </tfoot>
           </table>
@@ -395,13 +396,25 @@ export const DailyCollections: React.FC = () => {
 
       {/* Modal: Add Collection */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-slate-900 mb-3">
-              নতুন কালেকশন জমা এন্ট্রি
-            </h3>
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 mb-2.5 border-b">
+              <h3 className="text-sm font-bold text-slate-900">
+                নতুন কালেকশন জমা এন্ট্রি
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsModalOpen(false);
+                  setSuccessMessage('');
+                }}
+                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
             {successMessage && (
-              <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold rounded-xl flex items-center justify-between mb-3 shadow-2xs animate-fade-in">
+              <div className="p-2 bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold rounded-xl flex items-center justify-between mb-2.5">
                 <div className="flex items-center space-x-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>{successMessage}</span>
@@ -412,91 +425,93 @@ export const DailyCollections: React.FC = () => {
               </div>
             )}
             {errorMessage && (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold rounded-xl flex items-center space-x-2 mb-3">
+              <div className="p-2 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold rounded-xl flex items-center space-x-2 mb-2.5">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{errorMessage}</span>
               </div>
             )}
-            <form onSubmit={handleSave} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">পার্টি / কাস্টমার *</label>
-                <select
-                  required
-                  value={form.partyId}
-                  onChange={(e) => setForm({ ...form, partyId: e.target.value })}
-                  className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900"
-                >
-                  <option value="">পার্টি নির্বাচন করুন</option>
-                  {db.parties.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} (বকেয়া: ৳{getPartyBalance(p.id)})
-                    </option>
-                  ))}
-                </select>
-                {selectedParty && (
-                  <p className="text-[11px] text-amber-700 mt-1 font-semibold">
-                    বর্তমান মোট বকেয়া: {formatCurrency(partyDue, lang)}
-                  </p>
-                )}
+            <form onSubmit={handleSave} className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                <div className="sm:col-span-7">
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-[11px] font-semibold text-slate-700">পার্টি / কাস্টমার *</label>
+                    {selectedParty && (
+                      <span className="text-[10px] text-amber-700 font-bold">
+                        বকেয়া: {formatCurrency(partyDue, lang)}
+                      </span>
+                    )}
+                  </div>
+                  <select
+                    required
+                    value={form.partyId}
+                    onChange={(e) => setForm({ ...form, partyId: e.target.value })}
+                    className="w-full border rounded-lg p-1.5 text-xs font-bold text-slate-900 bg-white"
+                  >
+                    <option value="">পার্টি নির্বাচন করুন</option>
+                    {db.parties.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} (বকেয়া: ৳{getPartyBalance(p.id)})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="sm:col-span-5">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">জমার পরিমাণ (টাকা) *</label>
+                  <SmartNumberInput
+                    required
+                    min={0}
+                    fallbackOnBlur={0}
+                    value={form.amount}
+                    onValueChange={(val) => setForm({ ...form, amount: val })}
+                    className="w-full border rounded-lg p-1.5 text-sm font-black text-emerald-800 bg-white"
+                    placeholder="৳ 0.00"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">জমার পরিমাণ (টাকা) *</label>
-                <SmartNumberInput
-                  required
-                  min={0}
-                  fallbackOnBlur={0}
-                  value={form.amount}
-                  onValueChange={(val) => setForm({ ...form, amount: val })}
-                  className="w-full border rounded-lg p-2.5 text-base font-black text-emerald-800"
-                  placeholder="৳ 0.00"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">তারিখ</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">তারিখ</label>
                   <input
                     type="date"
                     value={form.date}
                     onChange={(e) => setForm({ ...form, date: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs"
+                    className="w-full border rounded-lg p-1.5 text-xs bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">রসিদ নম্বর</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">রসিদ নম্বর</label>
                   <input
                     type="text"
                     value={form.receiptNo}
                     onChange={(e) => setForm({ ...form, receiptNo: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs font-mono"
+                    className="w-full border rounded-lg p-1.5 text-xs font-mono bg-white"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">পেমেন্ট মাধ্যম</label>
-                <select
-                  value={form.paymentMethod}
-                  onChange={(e) => setForm({ ...form, paymentMethod: e.target.value as any })}
-                  className="w-full border rounded-lg p-2 text-xs"
-                >
-                  <option value="cash">নগদ (Cash)</option>
-                  <option value="bank">ব্যাংক (Bank Deposit / Cheque)</option>
-                  <option value="bkash">বিকাশ (bKash)</option>
-                  <option value="nagad">নগদ (Nagad)</option>
-                  <option value="rocket">রকেট (Rocket)</option>
-                  <option value="other">অন্যান্য</option>
-                </select>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">পেমেন্ট মাধ্যম</label>
+                  <select
+                    value={form.paymentMethod}
+                    onChange={(e) => setForm({ ...form, paymentMethod: e.target.value as any })}
+                    className="w-full border rounded-lg p-1.5 text-xs bg-white"
+                  >
+                    <option value="cash">নগদ (Cash)</option>
+                    <option value="bank">ব্যাংক (Bank / Cheque)</option>
+                    <option value="bkash">বিকাশ (bKash)</option>
+                    <option value="nagad">নগদ (Nagad)</option>
+                    <option value="rocket">রকেট (Rocket)</option>
+                    <option value="other">অন্যান্য</option>
+                  </select>
+                </div>
               </div>
 
               {partyInvoices.length > 0 && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">নির্দিষ্ট ইনভয়েসের বিপরীতে (ঐচ্ছিক)</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">নির্দিষ্ট ইনভয়েসের বিপরীতে (ঐচ্ছিক)</label>
                   <select
                     value={form.invoiceId}
                     onChange={(e) => setForm({ ...form, invoiceId: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs"
+                    className="w-full border rounded-lg p-1.5 text-xs bg-white"
                   >
                     <option value="">সাধারণ খাতা জমা (Unallocated)</option>
                     {partyInvoices.map((inv) => (
@@ -508,35 +523,33 @@ export const DailyCollections: React.FC = () => {
                 </div>
               )}
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">মন্তব্য</label>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2.5 border-t">
                 <input
                   type="text"
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  placeholder="চেক নম্বর বা ডিপোজিট স্লিপ"
-                  className="w-full border rounded-lg p-2 text-xs"
+                  placeholder="মন্তব্য: চেক নম্বর বা ডিপোজিট স্লিপ (ঐচ্ছিক)"
+                  className="flex-1 border rounded-lg p-1.5 text-xs bg-white"
                 />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-3 border-t">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsModalOpen(false);
-                    setSuccessMessage('');
-                  }}
-                  className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition"
-                >
-                  সম্পন্ন / বন্ধ করুন
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold flex items-center space-x-1.5 shadow-xs transition"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>কালেকশন সংরক্ষণ (নতুন এন্ট্রি চালু থাকবে)</span>
-                </button>
+                <div className="flex justify-end space-x-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsModalOpen(false);
+                      setSuccessMessage('');
+                    }}
+                    className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                  >
+                    সম্পন্ন / বন্ধ করুন
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold flex items-center space-x-1.5 shadow-xs transition cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>কালেকশন সংরক্ষণ (নতুন এন্ট্রি চালু থাকবে)</span>
+                  </button>
+                </div>
               </div>
             </form>
           </div>

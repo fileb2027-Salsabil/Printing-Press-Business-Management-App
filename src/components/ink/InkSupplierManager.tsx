@@ -785,19 +785,16 @@ export const InkSupplierManager: React.FC = () => {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border border-slate-200 rounded-xl">
+              <table className="w-full text-left text-[11px] sm:text-xs border border-slate-200 rounded-xl">
                 <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
                   <tr>
-                    <th className="py-3 px-3">তারিখ</th>
-                    <th className="py-3 px-3">দোকানের নাম</th>
-                    <th className="py-3 px-3">মালামালের নাম ও বিবরণ</th>
-                    <th className="py-3 px-3 text-right">পরিমাণ</th>
-                    <th className="py-3 px-3 text-right">দর (প্রতি একক)</th>
-                    <th className="py-3 px-3 text-right">মোট টাকা</th>
-                    <th className="py-3 px-3 text-center">পরিশোধের ধরন</th>
-                    <th className="py-3 px-3 text-right">বাকি টাকা</th>
-                    <th className="py-3 px-3">বাহক / মেমো নং</th>
-                    {!isReadOnly && <th className="py-3 px-3 text-right">অ্যাকশন</th>}
+                    <th className="py-2.5 px-2">তারিখ ও দোকান</th>
+                    <th className="py-2.5 px-2">মালামাল ও বিবরণ</th>
+                    <th className="py-2.5 px-2 text-right">পরিমাণ ও দর</th>
+                    <th className="py-2.5 px-2 text-right">মোট টাকা</th>
+                    <th className="py-2.5 px-2 text-center">পরিশোধ ও বাকি</th>
+                    <th className="py-2.5 px-2">বাহক / মেমো</th>
+                    {!isReadOnly && <th className="py-2.5 px-2 text-right">অ্যাকশন</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -810,50 +807,46 @@ export const InkSupplierManager: React.FC = () => {
 
                     return (
                       <tr key={purchase.id} className="hover:bg-slate-50 transition">
-                        <td className="py-2.5 px-3 font-medium text-slate-600 whitespace-nowrap">
-                          {formatDate(purchase.date)}
+                        <td className="py-2 px-2">
+                          <div className="font-bold text-slate-800">{purchase.supplierName}</div>
+                          <div className="text-[10px] font-medium text-slate-500">
+                            {formatDate(purchase.date)}
+                          </div>
                         </td>
-                        <td className="py-2.5 px-3 font-bold text-slate-800">
-                          {purchase.supplierName}
-                        </td>
-                        <td className="py-2.5 px-3 font-semibold text-slate-900">
+                        <td className="py-2 px-2 font-semibold text-slate-900">
                           <div>{purchase.itemName}</div>
                           {purchase.notes && (
-                            <div className="text-[11px] text-slate-400 font-normal">{purchase.notes}</div>
+                            <div className="text-[10px] text-slate-400 font-normal">{purchase.notes}</div>
                           )}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-medium text-slate-700 whitespace-nowrap">
-                          {formatNumber(purchase.quantity)} {purchase.unit}
+                        <td className="py-2 px-2 text-right font-medium text-slate-700 whitespace-nowrap">
+                          <div>{formatNumber(purchase.quantity)} {purchase.unit}</div>
+                          <div className="text-[10px] text-slate-500">৳{formatNumber(purchase.unitPrice)}</div>
                         </td>
-                        <td className="py-2.5 px-3 text-right font-medium text-slate-700 whitespace-nowrap">
-                          ৳{formatNumber(purchase.unitPrice)}
-                        </td>
-                        <td className="py-2.5 px-3 text-right font-bold text-slate-900 whitespace-nowrap">
+                        <td className="py-2 px-2 text-right font-bold text-slate-900 whitespace-nowrap">
                           {formatCurrency(purchase.totalAmount)}
                         </td>
-                        <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                        <td className="py-2 px-2 text-center">
                           {purchase.paymentType === 'cash' ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
                               নগদ পরিশোধ
                             </span>
                           ) : purchase.paymentType === 'due' ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">
                               পুরো বাকি
                             </span>
                           ) : (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
-                              আংশিক পরিশোধ (৳{formatNumber(paid)})
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                              আংশিক (৳{formatNumber(paid)})
                             </span>
                           )}
-                        </td>
-                        <td className="py-2.5 px-3 text-right font-bold whitespace-nowrap">
-                          {due > 0 ? (
-                            <span className="text-rose-600">{formatCurrency(due)}</span>
-                          ) : (
-                            <span className="text-slate-400">০</span>
+                          {due > 0 && (
+                            <div className="text-[11px] font-bold text-rose-600 mt-0.5">
+                              বাকি: {formatCurrency(due)}
+                            </div>
                           )}
                         </td>
-                        <td className="py-2.5 px-3 text-slate-600 text-[11px]">
+                        <td className="py-2 px-2 text-slate-600 text-[11px]">
                           {purchase.carrierName && <div>বাহক: {purchase.carrierName}</div>}
                           {purchase.invoiceOrChallanNo && (
                             <div className="text-slate-400">মেমো: {purchase.invoiceOrChallanNo}</div>
@@ -861,11 +854,11 @@ export const InkSupplierManager: React.FC = () => {
                           {!purchase.carrierName && !purchase.invoiceOrChallanNo && '-'}
                         </td>
                         {!isReadOnly && (
-                          <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                            <div className="flex items-center justify-end space-x-1">
+                          <td className="py-2 px-2 text-right">
+                            <div className="flex items-center justify-end space-x-0.5">
                               <button
                                 onClick={() => openPurchaseModal(purchase)}
-                                className="p-1 hover:bg-slate-200 rounded text-slate-600"
+                                className="p-1.5 hover:bg-blue-50 rounded text-blue-600"
                                 title="সম্পাদনা"
                               >
                                 <Edit2 className="w-3.5 h-3.5" />
@@ -880,7 +873,7 @@ export const InkSupplierManager: React.FC = () => {
                                     message: `আপনি কি "${purchase.itemName}" (${formatCurrency(purchase.totalAmount)}) এর ক্রয় রেকর্ড মুছে ফেলতে চান?`,
                                   })
                                 }
-                                className="p-1 hover:bg-rose-100 rounded text-rose-600"
+                                className="p-1.5 hover:bg-rose-100 rounded text-rose-600"
                                 title="মুছে ফেলুন"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1074,35 +1067,39 @@ export const InkSupplierManager: React.FC = () => {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border border-slate-200 rounded-xl">
+              <table className="w-full text-left text-[11px] sm:text-xs border border-slate-200 rounded-xl">
                 <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
                   <tr>
-                    <th className="py-3 px-3">তারিখ</th>
-                    <th className="py-3 px-3">দোকানের নাম</th>
-                    <th className="py-3 px-3 text-right">পরিশোধের পরিমাণ</th>
-                    <th className="py-3 px-3">পরিশোধের মাধ্যম</th>
-                    <th className="py-3 px-3">কার মাধ্যমে পাঠানো হলো</th>
-                    <th className="py-3 px-3">রসিদ / মেমো রেফারেন্স</th>
-                    <th className="py-3 px-3">মন্তব্য</th>
-                    {!isReadOnly && <th className="py-3 px-3 text-right">অ্যাকশন</th>}
+                    <th className="py-2.5 px-2">তারিখ ও দোকান</th>
+                    <th className="py-2.5 px-2 text-right">পরিমাণ</th>
+                    <th className="py-2.5 px-2">মাধ্যম ও বাহক</th>
+                    <th className="py-2.5 px-2">রসিদ / মেমো</th>
+                    <th className="py-2.5 px-2">মন্তব্য</th>
+                    {!isReadOnly && <th className="py-2.5 px-2 text-right">অ্যাকশন</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {(db.inkSupplierPayments || []).map((pay) => (
                     <tr key={pay.id} className="hover:bg-slate-50 transition">
-                      <td className="py-2.5 px-3 font-medium text-slate-600 whitespace-nowrap">
-                        {formatDate(pay.date)}
+                      <td className="py-2 px-2">
+                        <div className="font-bold text-slate-900">{pay.supplierName}</div>
+                        <div className="text-[10px] font-medium text-slate-500">
+                          {formatDate(pay.date)}
+                        </div>
                       </td>
-                      <td className="py-2.5 px-3 font-bold text-slate-900">{pay.supplierName}</td>
-                      <td className="py-2.5 px-3 text-right font-bold text-emerald-700 whitespace-nowrap">
+                      <td className="py-2 px-2 text-right font-bold text-emerald-700 whitespace-nowrap">
                         {formatCurrency(pay.amount)}
                       </td>
-                      <td className="py-2.5 px-3 text-slate-700">{pay.paymentMethod}</td>
-                      <td className="py-2.5 px-3 text-slate-700">{pay.carrierName || '-'}</td>
-                      <td className="py-2.5 px-3 text-slate-500 font-mono">{pay.receiptNo || '-'}</td>
-                      <td className="py-2.5 px-3 text-slate-500">{pay.notes || '-'}</td>
+                      <td className="py-2 px-2 text-slate-700">
+                        <div className="font-semibold">{pay.paymentMethod}</div>
+                        {pay.carrierName && (
+                          <div className="text-[10px] text-slate-500">বাহক: {pay.carrierName}</div>
+                        )}
+                      </td>
+                      <td className="py-2 px-2 text-slate-500 font-mono">{pay.receiptNo || '-'}</td>
+                      <td className="py-2 px-2 text-slate-500 max-w-[160px] truncate" title={pay.notes || ''}>{pay.notes || '-'}</td>
                       {!isReadOnly && (
-                        <td className="py-2.5 px-3 text-right">
+                        <td className="py-2 px-2 text-right">
                           <button
                             onClick={() =>
                               setDeleteConfirm({
@@ -1113,7 +1110,7 @@ export const InkSupplierManager: React.FC = () => {
                                 message: `আপনি কি ${pay.supplierName} এর ${formatCurrency(pay.amount)} পরিশোধের রেকর্ড মুছে ফেলতে চান?`,
                               })
                             }
-                            className="p-1 hover:bg-rose-100 rounded text-rose-600"
+                            className="p-1.5 hover:bg-rose-100 rounded text-rose-600"
                             title="মুছে ফেলুন"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1216,29 +1213,29 @@ export const InkSupplierManager: React.FC = () => {
 
               {/* Ledger Table */}
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border border-slate-200 rounded-xl">
+                <table className="w-full text-left text-[11px] sm:text-xs border border-slate-200 rounded-xl">
                   <thead className="bg-slate-100 text-slate-800 font-bold border-b border-slate-200">
                     <tr>
-                      <th className="py-2.5 px-3">তারিখ</th>
-                      <th className="py-2.5 px-3">বিবরণ (মালামাল / ট্রানজেকশন)</th>
-                      <th className="py-2.5 px-3">বাহক / মেমো নং</th>
-                      <th className="py-2.5 px-3 text-right">ক্রয় (ডেবিট)</th>
-                      <th className="py-2.5 px-3 text-right">পরিশোধ (ক্রেডিট)</th>
-                      <th className="py-2.5 px-3 text-right font-bold">চলতি বকেয়া (Balance Due)</th>
+                      <th className="py-2 px-2">তারিখ</th>
+                      <th className="py-2 px-2">বিবরণ (মালামাল / ট্রানজেকশন)</th>
+                      <th className="py-2 px-2">বাহক / মেমো নং</th>
+                      <th className="py-2 px-2 text-right">ক্রয় (ডেবিট)</th>
+                      <th className="py-2 px-2 text-right">পরিশোধ (ক্রেডিট)</th>
+                      <th className="py-2 px-2 text-right font-bold">চলতি বকেয়া</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {ledgerData.openingDue > 0 && (
                       <tr className="bg-amber-50/50">
-                        <td className="py-2 px-3 font-medium text-slate-500">-</td>
-                        <td className="py-2 px-3 font-bold text-slate-700" colSpan={2}>
+                        <td className="py-2 px-2 font-medium text-slate-500">-</td>
+                        <td className="py-2 px-2 font-bold text-slate-700" colSpan={2}>
                           পূর্বের প্রারম্ভিক বাকি (Opening Due)
                         </td>
-                        <td className="py-2 px-3 text-right font-bold text-slate-700">
+                        <td className="py-2 px-2 text-right font-bold text-slate-700">
                           {formatCurrency(ledgerData.openingDue)}
                         </td>
-                        <td className="py-2 px-3 text-right text-slate-400">০</td>
-                        <td className="py-2 px-3 text-right font-bold text-rose-600">
+                        <td className="py-2 px-2 text-right text-slate-400">০</td>
+                        <td className="py-2 px-2 text-right font-bold text-rose-600">
                           {formatCurrency(ledgerData.openingDue)}
                         </td>
                       </tr>
@@ -1253,23 +1250,23 @@ export const InkSupplierManager: React.FC = () => {
                     ) : (
                       ledgerData.rows.map((row) => (
                         <tr key={row.id} className="hover:bg-slate-50">
-                          <td className="py-2.5 px-3 font-medium text-slate-600 whitespace-nowrap">
+                          <td className="py-2 px-2 font-medium text-slate-600 whitespace-nowrap">
                             {formatDate(row.date)}
                           </td>
-                          <td className="py-2.5 px-3 font-medium text-slate-900">
+                          <td className="py-2 px-2 font-medium text-slate-900">
                             {row.description}
                           </td>
-                          <td className="py-2.5 px-3 text-slate-600">
+                          <td className="py-2 px-2 text-slate-600">
                             {row.carrier && <span className="mr-1">বাহক: {row.carrier}</span>}
                             {row.ref && <span className="text-slate-400">({row.ref})</span>}
                           </td>
-                          <td className="py-2.5 px-3 text-right font-semibold text-slate-900 whitespace-nowrap">
+                          <td className="py-2 px-2 text-right font-semibold text-slate-900 whitespace-nowrap">
                             {row.debitPurchase > 0 ? formatCurrency(row.debitPurchase) : '-'}
                           </td>
-                          <td className="py-2.5 px-3 text-right font-semibold text-emerald-700 whitespace-nowrap">
+                          <td className="py-2 px-2 text-right font-semibold text-emerald-700 whitespace-nowrap">
                             {row.creditPaid > 0 ? formatCurrency(row.creditPaid) : '-'}
                           </td>
-                          <td className="py-2.5 px-3 text-right font-bold text-slate-900 whitespace-nowrap">
+                          <td className="py-2 px-2 text-right font-bold text-slate-900 whitespace-nowrap">
                             {formatCurrency(row.currentDue)}
                           </td>
                         </tr>
@@ -1278,16 +1275,16 @@ export const InkSupplierManager: React.FC = () => {
                   </tbody>
                   <tfoot className="bg-slate-50 font-bold border-t border-slate-200">
                     <tr>
-                      <td colSpan={3} className="py-3 px-3 text-right">
+                      <td colSpan={3} className="py-2.5 px-2 text-right">
                         সর্বমোট যোগফল:
                       </td>
-                      <td className="py-3 px-3 text-right text-slate-900">
+                      <td className="py-2.5 px-2 text-right text-slate-900 whitespace-nowrap">
                         {formatCurrency(ledgerData.totalDebit + ledgerData.openingDue)}
                       </td>
-                      <td className="py-3 px-3 text-right text-emerald-700">
+                      <td className="py-2.5 px-2 text-right text-emerald-700 whitespace-nowrap">
                         {formatCurrency(ledgerData.totalCredit)}
                       </td>
-                      <td className="py-3 px-3 text-right text-rose-700 text-sm">
+                      <td className="py-2.5 px-2 text-right text-rose-700 text-sm whitespace-nowrap">
                         {formatCurrency(ledgerData.netBalanceDue)}
                       </td>
                     </tr>
@@ -1306,14 +1303,14 @@ export const InkSupplierManager: React.FC = () => {
       {/* MODAL 1: ADD / EDIT INK PURCHASE (WITH AUTOCOMPLETE) */}
       {/* ==================================================== */}
       {isPurchaseModalOpen && (
-        <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-4 shadow-2xl border border-slate-200 space-y-2.5 my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <div className="flex items-center space-x-2">
-                <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
-                  <Droplet className="w-5 h-5" />
+                <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
+                  <Droplet className="w-4 h-4" />
                 </div>
-                <h3 className="text-base font-bold text-slate-800">
+                <h3 className="text-sm sm:text-base font-bold text-slate-800">
                   {editingPurchase ? 'মালামাল ক্রয় এন্ট্রি সম্পাদনা' : 'নতুন কালি ও প্রেস মালামাল ক্রয় এন্ট্রি'}
                 </h3>
               </div>
@@ -1321,14 +1318,13 @@ export const InkSupplierManager: React.FC = () => {
                 onClick={() => setIsPurchaseModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSavePurchase} className="space-y-4 text-xs">
-              {/* Notice for continuous entries */}
+            <form onSubmit={handleSavePurchase} className="space-y-2.5 text-xs">
               {lastSavedNotice && (
-                <div className="bg-emerald-50 border border-emerald-300 text-emerald-800 px-3.5 py-2.5 rounded-xl flex items-center justify-between text-xs animate-in fade-in">
+                <div className="bg-emerald-50 border border-emerald-300 text-emerald-800 px-3 py-1.5 rounded-xl flex items-center justify-between text-xs animate-in fade-in">
                   <div className="flex items-center space-x-2">
                     <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
                     <span className="font-bold">{lastSavedNotice}</span>
@@ -1343,281 +1339,266 @@ export const InkSupplierManager: React.FC = () => {
                 </div>
               )}
 
-              {/* Row 1: Supplier & Date */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">কালির দোকান / সরবরাহকারী *</label>
-                  <select
-                    value={purchaseForm.supplierId}
-                    onChange={(e) => setPurchaseForm({ ...purchaseForm, supplierId: e.target.value })}
-                    required
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl font-medium focus:outline-emerald-500"
-                  >
-                    <option value="">-- দোকান নির্বাচন করুন --</option>
-                    {(db.inkSuppliers || []).map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">তারিখ *</label>
-                  <input
-                    type="date"
-                    value={purchaseForm.date}
-                    onChange={(e) => setPurchaseForm({ ...purchaseForm, date: e.target.value })}
-                    required
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-emerald-500"
-                  />
-                </div>
-              </div>
-
-              {/* Row 2: Item Name with Autocomplete */}
-              <div className="relative" ref={autocompleteRef}>
-                <label className="block text-slate-700 font-bold mb-1">
-                  মালামালের বিবরণ / কালির নাম *
-                  <span className="text-[11px] font-normal text-slate-400 ml-1">
-                    (লিখলে পূর্বের বা স্ট্যান্ডার্ড নাম স্বয়ংক্রিয় ভেসে উঠবে)
-                  </span>
-                </label>
-                <input
-                  ref={itemNameInputRef}
-                  type="text"
-                  placeholder="যেমন: সান ব্ল্যাক কালি, ডিসি ওয়াশ, আইপিএ, রেড রিডিউসার..."
-                  value={purchaseForm.itemName}
-                  onChange={(e) => {
-                    setPurchaseForm({ ...purchaseForm, itemName: e.target.value });
-                    setShowItemSuggestions(true);
-                  }}
-                  onFocus={() => setShowItemSuggestions(true)}
-                  required
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl font-semibold text-slate-900 focus:outline-emerald-500"
-                />
-
-                {/* Autocomplete Dropdown */}
-                {showItemSuggestions && filteredSuggestions.length > 0 && (
-                  <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-50 max-h-48 overflow-y-auto divide-y divide-slate-100">
-                    <div className="p-1.5 text-[10px] uppercase tracking-wider text-slate-400 font-bold bg-slate-50">
-                      সাজেশন (ক্লিক করে নির্বাচন করুন):
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                {/* Left Column: Supplier, Date, Item, Qty/Rate/Total */}
+                <div className="md:col-span-6 space-y-2.5">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] text-slate-700 font-bold mb-0.5">কালির দোকান *</label>
+                      <select
+                        value={purchaseForm.supplierId}
+                        onChange={(e) => setPurchaseForm({ ...purchaseForm, supplierId: e.target.value })}
+                        required
+                        className="w-full px-2 py-1.5 border border-slate-300 rounded-lg font-medium focus:outline-emerald-500 bg-white"
+                      >
+                        <option value="">-- দোকান নির্বাচন --</option>
+                        {(db.inkSuppliers || []).map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name}
+                          </option>
+                        ))}
+                      </select>
                     </div>
-                    {filteredSuggestions.map((item) => (
+                    <div>
+                      <label className="block text-[11px] text-slate-700 font-bold mb-0.5">তারিখ *</label>
+                      <input
+                        type="date"
+                        value={purchaseForm.date}
+                        onChange={(e) => setPurchaseForm({ ...purchaseForm, date: e.target.value })}
+                        required
+                        className="w-full px-2 py-1.5 border border-slate-300 rounded-lg focus:outline-emerald-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="relative" ref={autocompleteRef}>
+                    <label className="block text-[11px] text-slate-700 font-bold mb-0.5">
+                      মালামালের বিবরণ / কালির নাম *
+                    </label>
+                    <input
+                      ref={itemNameInputRef}
+                      type="text"
+                      placeholder="যেমন: সান ব্ল্যাক কালি, ডিসি ওয়াশ, আইপিএ..."
+                      value={purchaseForm.itemName}
+                      onChange={(e) => {
+                        setPurchaseForm({ ...purchaseForm, itemName: e.target.value });
+                        setShowItemSuggestions(true);
+                      }}
+                      onFocus={() => setShowItemSuggestions(true)}
+                      required
+                      className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-semibold text-slate-900 focus:outline-emerald-500"
+                    />
+
+                    {showItemSuggestions && filteredSuggestions.length > 0 && (
+                      <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-50 max-h-40 overflow-y-auto divide-y divide-slate-100">
+                        <div className="p-1.5 text-[10px] uppercase tracking-wider text-slate-400 font-bold bg-slate-50">
+                          সাজেশন (ক্লিক করে নির্বাচন করুন):
+                        </div>
+                        {filteredSuggestions.map((item) => (
+                          <button
+                            type="button"
+                            key={item}
+                            onClick={() => {
+                              setPurchaseForm({ ...purchaseForm, itemName: item });
+                              setShowItemSuggestions(false);
+                            }}
+                            className="w-full text-left px-3 py-1.5 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-medium text-slate-700 transition flex items-center justify-between"
+                          >
+                            <span>{item}</span>
+                            <ArrowRight className="w-3.5 h-3.5 text-slate-300" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <label className="block text-[11px] text-slate-700 font-bold mb-0.5">একক *</label>
+                      <select
+                        value={purchaseForm.unit}
+                        onChange={(e) =>
+                          setPurchaseForm({ ...purchaseForm, unit: e.target.value as PurchaseUnit })
+                        }
+                        className="w-full px-2 py-1.5 border border-slate-300 rounded-lg bg-white font-medium focus:outline-emerald-500"
+                      >
+                        {UNIT_OPTIONS.map((u) => (
+                          <option key={u.value} value={u.value}>
+                            {u.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-700 font-bold mb-0.5">পরিমাণ *</label>
+                      <SmartNumberInput
+                        min={0}
+                        value={purchaseForm.quantity}
+                        onValueChange={(v) => setPurchaseForm({ ...purchaseForm, quantity: v })}
+                        required
+                        className="w-full px-2 py-1.5 border border-slate-300 rounded-lg font-bold text-right focus:outline-emerald-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-700 font-bold mb-0.5">দর (একক) *</label>
+                      <SmartNumberInput
+                        min={0}
+                        value={purchaseForm.unitPrice}
+                        onValueChange={(v) => setPurchaseForm({ ...purchaseForm, unitPrice: v })}
+                        required
+                        className="w-full px-2 py-1.5 border border-slate-300 rounded-lg font-bold text-right focus:outline-emerald-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 flex items-center justify-between">
+                    <span className="text-emerald-900 font-bold text-[11px]">
+                      মোট ({formatNumber(purchaseForm.quantity)} {purchaseForm.unit} × ৳{formatNumber(purchaseForm.unitPrice)}):
+                    </span>
+                    <span className="text-sm font-black text-emerald-800">
+                      {formatCurrency(Math.round(purchaseForm.quantity * purchaseForm.unitPrice))}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Right Column: Payment Status, Carrier, Memo, Notes */}
+                <div className="md:col-span-6 space-y-2.5">
+                  <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                    <label className="block text-[11px] text-slate-700 font-bold">পরিশোধের অবস্থা *</label>
+                    <div className="grid grid-cols-3 gap-1.5">
                       <button
                         type="button"
-                        key={item}
-                        onClick={() => {
-                          setPurchaseForm({ ...purchaseForm, itemName: item });
-                          setShowItemSuggestions(false);
-                        }}
-                        className="w-full text-left px-3 py-2 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-medium text-slate-700 transition flex items-center justify-between"
+                        onClick={() => setPurchaseForm({ ...purchaseForm, paymentType: 'due', paidAmount: 0 })}
+                        className={`py-1.5 px-1.5 text-center rounded-lg font-bold border text-[11px] transition ${
+                          purchaseForm.paymentType === 'due'
+                            ? 'bg-rose-50 border-rose-500 text-rose-700'
+                            : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-600'
+                        }`}
                       >
-                        <span>{item}</span>
-                        <ArrowRight className="w-3.5 h-3.5 text-slate-300" />
+                        পুরো বাকি
                       </button>
-                    ))}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const total = Math.round(purchaseForm.quantity * purchaseForm.unitPrice);
+                          setPurchaseForm({ ...purchaseForm, paymentType: 'cash', paidAmount: total });
+                        }}
+                        className={`py-1.5 px-1.5 text-center rounded-lg font-bold border text-[11px] transition ${
+                          purchaseForm.paymentType === 'cash'
+                            ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
+                            : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-600'
+                        }`}
+                      >
+                        নগদ (Cash)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPurchaseForm({ ...purchaseForm, paymentType: 'partial' })}
+                        className={`py-1.5 px-1.5 text-center rounded-lg font-bold border text-[11px] transition ${
+                          purchaseForm.paymentType === 'partial'
+                            ? 'bg-amber-50 border-amber-500 text-amber-700'
+                            : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-600'
+                        }`}
+                      >
+                        আংশিক নগদ
+                      </button>
+                    </div>
+
+                    {purchaseForm.paymentType === 'partial' && (
+                      <div className="grid grid-cols-2 gap-2 bg-amber-50 p-2 rounded-lg border border-amber-200 mt-1.5">
+                        <div>
+                          <label className="block text-[10px] text-amber-900 font-bold mb-0.5">নগদ পরিশোধ (৳)</label>
+                          <SmartNumberInput
+                            min={0}
+                            max={Math.round(purchaseForm.quantity * purchaseForm.unitPrice)}
+                            value={purchaseForm.paidAmount}
+                            onValueChange={(v) => setPurchaseForm({ ...purchaseForm, paidAmount: v })}
+                            required
+                            className="w-full px-2 py-1 border border-amber-300 rounded-lg font-bold text-right bg-white"
+                          />
+                        </div>
+                        <div className="flex flex-col justify-end text-right">
+                          <span className="text-[10px] text-slate-500">বাকি থাকবে:</span>
+                          <span className="text-xs font-bold text-rose-600">
+                            {formatCurrency(
+                              Math.max(
+                                0,
+                                Math.round(purchaseForm.quantity * purchaseForm.unitPrice) -
+                                  (purchaseForm.paidAmount || 0)
+                              )
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
 
-              {/* Row 3: Unit, Quantity, Rate */}
-              <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">একক / পরিমাপ *</label>
-                  <select
-                    value={purchaseForm.unit}
-                    onChange={(e) =>
-                      setPurchaseForm({ ...purchaseForm, unit: e.target.value as PurchaseUnit })
-                    }
-                    className="w-full px-2.5 py-2 border border-slate-300 rounded-xl bg-white font-medium focus:outline-emerald-500"
-                  >
-                    {UNIT_OPTIONS.map((u) => (
-                      <option key={u.value} value={u.value}>
-                        {u.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] text-slate-700 font-semibold mb-0.5">
+                        বাহকের নাম (ঐচ্ছিক)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="যেমন: হেলপার রফিক"
+                        value={purchaseForm.carrierName}
+                        onChange={(e) => setPurchaseForm({ ...purchaseForm, carrierName: e.target.value })}
+                        className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:outline-emerald-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-700 font-semibold mb-0.5">
+                        চালান / মেমো নং
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="MEMO-1029"
+                        value={purchaseForm.invoiceOrChallanNo}
+                        onChange={(e) =>
+                          setPurchaseForm({ ...purchaseForm, invoiceOrChallanNo: e.target.value })
+                        }
+                        className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:outline-emerald-500"
+                      />
+                    </div>
+                  </div>
 
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">পরিমাণ *</label>
-                  <SmartNumberInput
-                    min={0}
-                    value={purchaseForm.quantity}
-                    onValueChange={(v) => setPurchaseForm({ ...purchaseForm, quantity: v })}
-                    required
-                    className="w-full px-2.5 py-2 border border-slate-300 rounded-xl font-bold text-right focus:outline-emerald-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">দর (প্রতি একক) *</label>
-                  <SmartNumberInput
-                    min={0}
-                    value={purchaseForm.unitPrice}
-                    onValueChange={(v) => setPurchaseForm({ ...purchaseForm, unitPrice: v })}
-                    required
-                    className="w-full px-2.5 py-2 border border-slate-300 rounded-xl font-bold text-right focus:outline-emerald-500"
-                  />
-                </div>
-              </div>
-
-              {/* Calculated Total Bar */}
-              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-center justify-between">
-                <span className="text-emerald-900 font-bold">
-                  মোট ক্রয় মূল্য ({formatNumber(purchaseForm.quantity)} {purchaseForm.unit} × ৳{formatNumber(purchaseForm.unitPrice)}):
-                </span>
-                <span className="text-base sm:text-lg font-bold text-emerald-800">
-                  {formatCurrency(Math.round(purchaseForm.quantity * purchaseForm.unitPrice))}
-                </span>
-              </div>
-
-              {/* Row 4: Payment Type (নগদ না বাকি) */}
-              <div className="space-y-2 border-t border-slate-100 pt-3">
-                <label className="block text-slate-700 font-bold">পরিশোধের অবস্থা (বাকি না নগদ) *</label>
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPurchaseForm({ ...purchaseForm, paymentType: 'due', paidAmount: 0 })}
-                    className={`py-2 px-2 text-center rounded-xl font-bold border transition ${
-                      purchaseForm.paymentType === 'due'
-                        ? 'bg-rose-50 border-rose-500 text-rose-700'
-                        : 'border-slate-200 hover:bg-slate-50 text-slate-600'
-                    }`}
-                  >
-                    পুরো বাকি (Due)
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const total = Math.round(purchaseForm.quantity * purchaseForm.unitPrice);
-                      setPurchaseForm({ ...purchaseForm, paymentType: 'cash', paidAmount: total });
-                    }}
-                    className={`py-2 px-2 text-center rounded-xl font-bold border transition ${
-                      purchaseForm.paymentType === 'cash'
-                        ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
-                        : 'border-slate-200 hover:bg-slate-50 text-slate-600'
-                    }`}
-                  >
-                    নগদ পরিশোধ (Cash)
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setPurchaseForm({ ...purchaseForm, paymentType: 'partial' })}
-                    className={`py-2 px-2 text-center rounded-xl font-bold border transition ${
-                      purchaseForm.paymentType === 'partial'
-                        ? 'bg-amber-50 border-amber-500 text-amber-700'
-                        : 'border-slate-200 hover:bg-slate-50 text-slate-600'
-                    }`}
-                  >
-                    আংশিক নগদ (Partial)
-                  </button>
-                </div>
-              </div>
-
-              {/* If Partial, enter paid amount */}
-              {purchaseForm.paymentType === 'partial' && (
-                <div className="grid grid-cols-2 gap-3 bg-amber-50/50 p-3 rounded-xl border border-amber-200">
                   <div>
-                    <label className="block text-amber-900 font-bold mb-1">এখন কত টাকা পরিশোধ করলেন?</label>
-                    <SmartNumberInput
-                      min={0}
-                      max={Math.round(purchaseForm.quantity * purchaseForm.unitPrice)}
-                      value={purchaseForm.paidAmount}
-                      onValueChange={(v) => setPurchaseForm({ ...purchaseForm, paidAmount: v })}
-                      required
-                      className="w-full px-3 py-2 border border-amber-300 rounded-xl font-bold text-right bg-white"
-                    />
-                  </div>
-                  <div className="flex flex-col justify-end">
-                    <span className="text-[11px] text-slate-500">বাকি থাকবে:</span>
-                    <span className="text-sm font-bold text-rose-600">
-                      {formatCurrency(
-                        Math.max(
-                          0,
-                          Math.round(purchaseForm.quantity * purchaseForm.unitPrice) -
-                            (purchaseForm.paidAmount || 0)
-                        )
-                      )}
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {/* Row 5: Carrier (কালি কে নিয়ে আসলো) & Invoice/Challan */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-slate-100 pt-3">
-                <div>
-                  <label className="block text-slate-700 font-semibold mb-1">
-                    কালি কে নিয়ে আসলো / বাহকের নাম (ঐচ্ছিক)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="যেমন: হেলপার রফিক, কর্মচারী সুমন, স্বয়ং..."
-                    value={purchaseForm.carrierName}
-                    onChange={(e) => setPurchaseForm({ ...purchaseForm, carrierName: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-emerald-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 font-semibold mb-1">
-                    চালান / ইনভয়েস / মেমো নম্বর (ঐচ্ছিক)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="যেমন: MEMO-1029"
-                    value={purchaseForm.invoiceOrChallanNo}
-                    onChange={(e) =>
-                      setPurchaseForm({ ...purchaseForm, invoiceOrChallanNo: e.target.value })
-                    }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-emerald-500"
-                  />
-                </div>
-              </div>
-
-              {/* Notes */}
-              <div>
-                <label className="block text-slate-700 font-semibold mb-1">মন্তব্য (ঐচ্ছিক)</label>
-                <input
-                  type="text"
-                  placeholder="অন্য কোনো তথ্য বা বিবরণ..."
-                  value={purchaseForm.notes}
-                  onChange={(e) => setPurchaseForm({ ...purchaseForm, notes: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-emerald-500"
-                />
-              </div>
-
-              {/* Continuous Entry Toggle */}
-              {!editingPurchase && (
-                <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5 flex items-center justify-between">
-                  <label className="flex items-center space-x-2 cursor-pointer select-none">
+                    <label className="block text-[11px] text-slate-700 font-semibold mb-0.5">মন্তব্য (ঐচ্ছিক)</label>
                     <input
-                      type="checkbox"
-                      checked={keepDialogOpen}
-                      onChange={(e) => setKeepDialogOpen(e.target.checked)}
-                      className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
+                      type="text"
+                      placeholder="অন্য কোনো তথ্য বা বিবরণ..."
+                      value={purchaseForm.notes}
+                      onChange={(e) => setPurchaseForm({ ...purchaseForm, notes: e.target.value })}
+                      className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:outline-emerald-500"
                     />
-                    <span className="text-xs font-bold text-slate-800">
-                      পরপর একাধিক মালামাল এন্ট্রি করতে ডায়ালগ বক্স খোলা রাখুন
-                    </span>
-                  </label>
-                  <span className="text-[11px] text-slate-500 hidden sm:inline">
-                    (দোকান, তারিখ ও মেমো অপরিবর্তিত থাকবে)
-                  </span>
-                </div>
-              )}
+                  </div>
 
-              {/* Buttons */}
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                  {!editingPurchase && (
+                    <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2 flex items-center justify-between">
+                      <label className="flex items-center space-x-2 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={keepDialogOpen}
+                          onChange={(e) => setKeepDialogOpen(e.target.checked)}
+                          className="w-3.5 h-3.5 rounded text-emerald-600 focus:ring-emerald-500"
+                        />
+                        <span className="text-[11px] font-bold text-slate-800">
+                          একাধিক এন্ট্রির জন্য ডায়ালগ খোলা রাখুন
+                        </span>
+                      </label>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => {
                     setIsPurchaseModalOpen(false);
                     setLastSavedNotice(null);
                   }}
-                  className="px-4 py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl font-bold"
+                  className="px-4 py-1.5 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl font-bold"
                 >
                   {editingPurchase ? 'বাতিল' : 'বন্ধ করুন'}
                 </button>
@@ -1626,16 +1607,15 @@ export const InkSupplierManager: React.FC = () => {
                     <button
                       type="button"
                       onClick={(e) => handleSavePurchase(e, false)}
-                      className="px-4 py-2 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 rounded-xl font-bold transition flex items-center space-x-1"
-                      title="এই মালামাল সেভ করে পরেরটি লিখতে ডায়ালগ খোলা থাকবে"
+                      className="px-3.5 py-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 rounded-xl font-bold transition flex items-center space-x-1"
                     >
-                      <Plus className="w-4 h-4" />
-                      <span>সংরক্ষণ ও আরও যোগ করুন</span>
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>সংরক্ষণ ও আরও যোগ</span>
                     </button>
                   )}
                   <button
                     type="submit"
-                    className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-md shadow-emerald-600/20 transition"
+                    className="px-5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-md shadow-emerald-600/20 transition"
                   >
                     {editingPurchase ? 'আপডেট করুন' : 'সংরক্ষণ ও শেষ করুন'}
                   </button>
@@ -1650,14 +1630,14 @@ export const InkSupplierManager: React.FC = () => {
       {/* MODAL 2: ADD / EDIT INK SUPPLIER                     */}
       {/* ==================================================== */}
       {isSupplierModalOpen && (
-        <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-4 shadow-2xl border border-slate-200 space-y-2.5 my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <div className="flex items-center space-x-2">
-                <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
-                  <Store className="w-5 h-5" />
+                <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
+                  <Store className="w-4 h-4" />
                 </div>
-                <h3 className="text-base font-bold text-slate-800">
+                <h3 className="text-sm sm:text-base font-bold text-slate-800">
                   {editingSupplier ? 'কালির দোকান তথ্য সম্পাদনা' : 'নতুন কালির দোকান যুক্ত করুন'}
                 </h3>
               </div>
@@ -1665,48 +1645,49 @@ export const InkSupplierManager: React.FC = () => {
                 onClick={() => setIsSupplierModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveSupplier} className="space-y-3.5 text-xs">
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">কালির দোকানের নাম *</label>
-                <input
-                  type="text"
-                  placeholder="যেমন: নিউ ঢাকা কালির ঘর, ভাই ভাই কালির দোকান..."
-                  value={supplierForm.name}
-                  onChange={(e) => setSupplierForm({ ...supplierForm, name: e.target.value })}
-                  required
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl font-semibold text-slate-900 focus:outline-emerald-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-semibold mb-1">স্বত্বাধিকারী / ব্যক্তির নাম</label>
-                <input
-                  type="text"
-                  placeholder="যেমন: হাজী মো. আনোয়ার হোসেন"
-                  value={supplierForm.proprietor}
-                  onChange={(e) => setSupplierForm({ ...supplierForm, proprietor: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-emerald-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleSaveSupplier} className="space-y-2.5 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-slate-700 font-semibold mb-1">মোবাইল নম্বর</label>
+                  <label className="block text-[11px] text-slate-700 font-bold mb-0.5">কালির দোকানের নাম *</label>
+                  <input
+                    type="text"
+                    placeholder="যেমন: নিউ ঢাকা কালির ঘর"
+                    value={supplierForm.name}
+                    onChange={(e) => setSupplierForm({ ...supplierForm, name: e.target.value })}
+                    required
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-semibold text-slate-900 focus:outline-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-700 font-semibold mb-0.5">স্বত্বাধিকারী / ব্যক্তির নাম</label>
+                  <input
+                    type="text"
+                    placeholder="যেমন: হাজী মো. আনোয়ার হোসেন"
+                    value={supplierForm.proprietor}
+                    onChange={(e) => setSupplierForm({ ...supplierForm, proprietor: e.target.value })}
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:outline-emerald-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] text-slate-700 font-semibold mb-0.5">মোবাইল নম্বর</label>
                   <input
                     type="text"
                     placeholder="০১৭xxxxxxxx"
                     value={supplierForm.phone}
                     onChange={(e) => setSupplierForm({ ...supplierForm, phone: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-emerald-500"
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:outline-emerald-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">
+                  <label className="block text-[11px] text-slate-700 font-bold mb-0.5">
                     পূর্বের বাকি (Opening Due)
                   </label>
                   <SmartNumberInput
@@ -1714,44 +1695,45 @@ export const InkSupplierManager: React.FC = () => {
                     placeholder="০"
                     value={supplierForm.openingDue}
                     onValueChange={(v) => setSupplierForm({ ...supplierForm, openingDue: v })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl font-bold text-right focus:outline-emerald-500"
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-bold text-right focus:outline-emerald-500"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-slate-700 font-semibold mb-1">ঠিকানা</label>
-                <input
-                  type="text"
-                  placeholder="যেমন: ৩৭/২ বাংলাবাজার রোড, ঢাকা"
-                  value={supplierForm.address}
-                  onChange={(e) => setSupplierForm({ ...supplierForm, address: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-emerald-500"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] text-slate-700 font-semibold mb-0.5">ঠিকানা</label>
+                  <input
+                    type="text"
+                    placeholder="যেমন: ৩৭/২ বাংলাবাজার রোড, ঢাকা"
+                    value={supplierForm.address}
+                    onChange={(e) => setSupplierForm({ ...supplierForm, address: e.target.value })}
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:outline-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-700 font-semibold mb-0.5">মন্তব্য</label>
+                  <input
+                    type="text"
+                    placeholder="অন্য কোনো তথ্য..."
+                    value={supplierForm.notes}
+                    onChange={(e) => setSupplierForm({ ...supplierForm, notes: e.target.value })}
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:outline-emerald-500"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block text-slate-700 font-semibold mb-1">মন্তব্য</label>
-                <input
-                  type="text"
-                  placeholder="অন্য কোনো তথ্য..."
-                  value={supplierForm.notes}
-                  onChange={(e) => setSupplierForm({ ...supplierForm, notes: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-emerald-500"
-                />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-3 border-t border-slate-100">
+              <div className="flex justify-end space-x-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsSupplierModalOpen(false)}
-                  className="px-4 py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl font-bold"
+                  className="px-4 py-1.5 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl font-bold"
                 >
                   বাতিল
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-md shadow-emerald-600/20"
+                  className="px-5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-md shadow-emerald-600/20"
                 >
                   {editingSupplier ? 'আপডেট করুন' : 'দোকান যুক্ত করুন'}
                 </button>
@@ -1765,85 +1747,82 @@ export const InkSupplierManager: React.FC = () => {
       {/* MODAL 3: ADD INK PAYMENT (বাকি পরিশোধ)                 */}
       {/* ==================================================== */}
       {isPaymentModalOpen && (
-        <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-2xl border border-slate-200 space-y-2.5 my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <div className="flex items-center space-x-2">
-                <div className="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
-                  <CreditCard className="w-5 h-5" />
+                <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
+                  <CreditCard className="w-4 h-4" />
                 </div>
-                <h3 className="text-base font-bold text-slate-800">কালির দোকান বাকি পরিশোধ</h3>
+                <h3 className="text-sm sm:text-base font-bold text-slate-800">কালির দোকান বাকি পরিশোধ</h3>
               </div>
               <button
                 onClick={() => setIsPaymentModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSavePayment} className="space-y-3.5 text-xs">
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">কালির দোকান নির্বাচন করুন *</label>
-                <select
-                  value={paymentForm.supplierId}
-                  onChange={(e) => setPaymentForm({ ...paymentForm, supplierId: e.target.value })}
-                  required
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl font-medium focus:outline-blue-500"
-                >
-                  <option value="">-- দোকান নির্বাচন করুন --</option>
-                  {(db.inkSuppliers || []).map((s) => {
-                    const due = getInkSupplierBalance(s.id);
-                    return (
-                      <option key={s.id} value={s.id}>
-                        {s.name} (বকেয়া: {formatCurrency(due)})
-                      </option>
-                    );
-                  })}
-                </select>
+            <form onSubmit={handleSavePayment} className="space-y-2.5 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                <div className={paymentForm.supplierId ? 'sm:col-span-7' : 'sm:col-span-12'}>
+                  <label className="block text-[11px] text-slate-700 font-bold mb-0.5">কালির দোকান নির্বাচন করুন *</label>
+                  <select
+                    value={paymentForm.supplierId}
+                    onChange={(e) => setPaymentForm({ ...paymentForm, supplierId: e.target.value })}
+                    required
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-medium focus:outline-blue-500 bg-white"
+                  >
+                    <option value="">-- দোকান নির্বাচন করুন --</option>
+                    {(db.inkSuppliers || []).map((s) => {
+                      const due = getInkSupplierBalance(s.id);
+                      return (
+                        <option key={s.id} value={s.id}>
+                          {s.name} (বকেয়া: {formatCurrency(due)})
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+                {paymentForm.supplierId && (
+                  <div className="sm:col-span-5 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+                    <span className="text-[11px] text-rose-900 font-medium">মোট বকেয়া:</span>
+                    <span className="font-bold text-rose-700 text-sm">
+                      {formatCurrency(getInkSupplierBalance(paymentForm.supplierId))}
+                    </span>
+                  </div>
+                )}
               </div>
 
-              {paymentForm.supplierId && (
-                <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 flex items-center justify-between">
-                  <span className="text-rose-900 font-medium">বর্তমানে মোট বকেয়া:</span>
-                  <span className="font-bold text-rose-700 text-base">
-                    {formatCurrency(getInkSupplierBalance(paymentForm.supplierId))}
-                  </span>
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">তারিখ *</label>
+                  <label className="block text-[11px] text-slate-700 font-bold mb-0.5">তারিখ *</label>
                   <input
                     type="date"
                     value={paymentForm.date}
                     onChange={(e) => setPaymentForm({ ...paymentForm, date: e.target.value })}
                     required
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-blue-500"
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:outline-blue-500"
                   />
                 </div>
-
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">পরিশোধের পরিমাণ *</label>
+                  <label className="block text-[11px] text-slate-700 font-bold mb-0.5">পরিশোধের পরিমাণ *</label>
                   <SmartNumberInput
                     min={0}
                     placeholder="৳ ০"
                     value={paymentForm.amount}
                     onValueChange={(v) => setPaymentForm({ ...paymentForm, amount: v })}
                     required
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl font-bold text-right text-emerald-700 focus:outline-blue-500"
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-bold text-right text-emerald-700 focus:outline-blue-500"
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-700 font-semibold mb-1">পরিশোধের মাধ্যম</label>
+                <div className="col-span-2 sm:col-span-1">
+                  <label className="block text-[11px] text-slate-700 font-semibold mb-0.5">পরিশোধের মাধ্যম</label>
                   <select
                     value={paymentForm.paymentMethod}
                     onChange={(e) => setPaymentForm({ ...paymentForm, paymentMethod: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white focus:outline-blue-500"
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white focus:outline-blue-500"
                   >
                     <option value="নগদ">নগদ (Cash)</option>
                     <option value="বিকাশ">বিকাশ (bKash)</option>
@@ -1853,54 +1832,54 @@ export const InkSupplierManager: React.FC = () => {
                     <option value="ব্যাংক ট্রান্সফার">ব্যাংক ট্রান্সফার</option>
                   </select>
                 </div>
+              </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-slate-700 font-semibold mb-1">কার মাধ্যমে দেওয়া হলো</label>
+                  <label className="block text-[11px] text-slate-700 font-semibold mb-0.5">কার মাধ্যমে দেওয়া হলো</label>
                   <input
                     type="text"
                     placeholder="যেমন: মো. সুমন"
                     value={paymentForm.carrierName}
                     onChange={(e) => setPaymentForm({ ...paymentForm, carrierName: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-blue-500"
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:outline-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-700 font-semibold mb-0.5">
+                    রসিদ / মানি রিসিট নং
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="যেমন: MR-5049"
+                    value={paymentForm.receiptNo}
+                    onChange={(e) => setPaymentForm({ ...paymentForm, receiptNo: e.target.value })}
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:outline-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-700 font-semibold mb-0.5">মন্তব্য</label>
+                  <input
+                    type="text"
+                    placeholder="অন্য কোনো বিবরণ..."
+                    value={paymentForm.notes}
+                    onChange={(e) => setPaymentForm({ ...paymentForm, notes: e.target.value })}
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:outline-blue-500"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-slate-700 font-semibold mb-1">
-                  রসিদ বা মানি রিসিট নম্বর (ঐচ্ছিক)
-                </label>
-                <input
-                  type="text"
-                  placeholder="যেমন: MR-5049"
-                  value={paymentForm.receiptNo}
-                  onChange={(e) => setPaymentForm({ ...paymentForm, receiptNo: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-blue-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-semibold mb-1">মন্তব্য</label>
-                <input
-                  type="text"
-                  placeholder="অন্য কোনো বিবরণ..."
-                  value={paymentForm.notes}
-                  onChange={(e) => setPaymentForm({ ...paymentForm, notes: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-blue-500"
-                />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-3 border-t border-slate-100">
+              <div className="flex justify-end space-x-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsPaymentModalOpen(false)}
-                  className="px-4 py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl font-bold"
+                  className="px-4 py-1.5 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl font-bold"
                 >
                   বাতিল
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold shadow-md shadow-blue-600/20"
+                  className="px-5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold shadow-md shadow-blue-600/20"
                 >
                   পরিশোধ এন্ট্রি করুন
                 </button>

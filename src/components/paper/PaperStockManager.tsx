@@ -569,26 +569,22 @@ export const PaperStockManager: React.FC = () => {
 
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
+            <table className="w-full text-[11px] sm:text-xs text-left">
               <thead className="bg-slate-100 text-slate-700 font-bold border-b">
                 <tr>
-                  <th className="p-3">তারিখ</th>
-                  <th className="p-3 text-center">লেনদেনের ধরন</th>
-                  <th className="p-3">পার্টি / মালিক</th>
-                  <th className="p-3">সাইজ</th>
-                  <th className="p-3">গ্রাম (GSM)</th>
-                  <th className="p-3">কী কাগজ (ধরন)</th>
-                  <th className="p-3">কোম্পানি / মিল</th>
-                  <th className="p-3 text-right">পরিমাণ (রিম)</th>
-                  <th className="p-3">চালান / রেফারেন্স</th>
-                  <th className="p-3">মন্তব্য</th>
-                  <th className="p-3 text-right no-print">অ্যাকশন</th>
+                  <th className="px-2 py-2.5">তারিখ ও ধরন</th>
+                  <th className="px-2 py-2.5">পার্টি / মালিক</th>
+                  <th className="px-2 py-2.5">সাইজ ও গ্রাম</th>
+                  <th className="px-2 py-2.5">কাগজ ও কোম্পানি</th>
+                  <th className="px-2 py-2.5 text-right">পরিমাণ (রিম)</th>
+                  <th className="px-2 py-2.5">চালান ও মন্তব্য</th>
+                  <th className="px-2 py-2.5 text-right no-print">অ্যাকশন</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium">
                 {filteredStocks.length === 0 ? (
                   <tr>
-                    <td colSpan={11} className="p-8 text-center text-slate-400">
+                    <td colSpan={7} className="p-8 text-center text-slate-400">
                       কোনো কাগজের রেকর্ড পাওয়া যায়নি। "+ নতুন কাগজ এন্ট্রি" বাটনে ক্লিক করে যোগ করুন।
                     </td>
                   </tr>
@@ -597,12 +593,12 @@ export const PaperStockManager: React.FC = () => {
                     const isInward = s.type === 'inward';
                     return (
                       <tr key={s.id} className="hover:bg-slate-50 transition">
-                        <td className="p-3 text-slate-500 whitespace-nowrap">
-                          {formatDate(s.date, lang)}
-                        </td>
-                        <td className="p-3 text-center whitespace-nowrap">
+                        <td className="px-2 py-2.5">
+                          <span className="text-slate-600 block tabular-nums">
+                            {formatDate(s.date, lang)}
+                          </span>
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center space-x-1 ${
+                            className={`mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center space-x-1 ${
                               isInward
                                 ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                                 : 'bg-rose-100 text-rose-800 border border-rose-200'
@@ -621,7 +617,7 @@ export const PaperStockManager: React.FC = () => {
                             )}
                           </span>
                         </td>
-                        <td className="p-3 whitespace-nowrap">
+                        <td className="px-2 py-2.5">
                           {s.partyName ? (
                             <span className="font-bold text-slate-900 block">{s.partyName}</span>
                           ) : (
@@ -630,29 +626,35 @@ export const PaperStockManager: React.FC = () => {
                             </span>
                           )}
                         </td>
-                        <td className="p-3 font-bold text-slate-900 whitespace-nowrap">{s.size}</td>
-                        <td className="p-3 whitespace-nowrap">
-                          <span className="font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded text-[11px] border border-emerald-200">
+                        <td className="px-2 py-2.5">
+                          <span className="font-bold text-slate-900 block">{s.size}</span>
+                          <span className="inline-block mt-0.5 font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.2 rounded text-[10px] border border-emerald-200">
                             {s.gsm || '৮০ গ্রাম'}
                           </span>
                         </td>
-                        <td className="p-3 font-semibold text-slate-800">{s.paperType}</td>
-                        <td className="p-3 text-slate-600">{s.company}</td>
+                        <td className="px-2 py-2.5">
+                          <span className="font-semibold text-slate-800 block">{s.paperType}</span>
+                          <span className="text-[10px] text-slate-500 block">{s.company || '-'}</span>
+                        </td>
                         <td
-                          className={`p-3 text-right font-black text-sm whitespace-nowrap ${
+                          className={`px-2 py-2.5 text-right font-black text-sm whitespace-nowrap ${
                             isInward ? 'text-emerald-700' : 'text-rose-600'
                           }`}
                         >
                           {isInward ? `+${s.reams}` : `-${s.reams}`} রিম
                         </td>
-                        <td className="p-3 font-mono text-[11px] text-slate-600">
-                          {s.challanNo || (s.productionId ? 'প্রডাকশন লিঙ্ক' : '-')}
+                        <td className="px-2 py-2.5 text-slate-600 max-w-[180px]">
+                          <span className="font-mono text-[11px] text-slate-700 block">
+                            {s.challanNo || (s.productionId ? 'প্রডাকশন লিঙ্ক' : '-')}
+                          </span>
+                          {s.notes && (
+                            <span className="text-[10px] text-slate-500 block truncate" title={s.notes}>
+                              {s.notes}
+                            </span>
+                          )}
                         </td>
-                        <td className="p-3 text-slate-600 text-xs max-w-xs truncate">
-                          {s.notes || '-'}
-                        </td>
-                        <td className="p-3 text-right no-print whitespace-nowrap">
-                          <div className="flex justify-end items-center space-x-1">
+                        <td className="px-2 py-2.5 text-right no-print">
+                          <div className="flex justify-end items-center space-x-0.5">
                             <button
                               onClick={() => setSelectedStockSlip(s)}
                               className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded"
@@ -687,17 +689,17 @@ export const PaperStockManager: React.FC = () => {
               </tbody>
               <tfoot className="bg-slate-100 font-bold border-t text-slate-900">
                 <tr>
-                  <td colSpan={7} className="p-3 text-right">
+                  <td colSpan={4} className="px-2 py-2.5 text-right">
                     ফিল্টার অনুযায়ী মোট ব্যালেন্স:
                   </td>
-                  <td className="p-3 text-right text-sm font-black text-emerald-800">
+                  <td className="px-2 py-2.5 text-right text-sm font-black text-emerald-800 whitespace-nowrap">
                     {filteredStocks.reduce(
                       (sum, s) => (s.type === 'inward' ? sum + s.reams : sum - s.reams),
                       0
                     )}{' '}
                     রিম
                   </td>
-                  <td colSpan={3} className="p-3"></td>
+                  <td colSpan={2} className="px-2 py-2.5"></td>
                 </tr>
               </tfoot>
             </table>
@@ -711,30 +713,43 @@ export const PaperStockManager: React.FC = () => {
 
       {/* Modal: Add/Edit Paper Stock */}
       {isModalOpen && (
-        <div className="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-slate-900 mb-3 flex items-center space-x-2">
-              <Package className="w-5 h-5 text-emerald-700" />
-              <span>{editingStock ? 'কাগজের হিসাব রেকর্ড সংশোধন' : 'প্রেসে নতুন কাগজ আগমন / হিসাব এন্ট্রি'}</span>
-            </h3>
+        <div className="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-200">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center space-x-2">
+                <Package className="w-4 h-4 text-emerald-700" />
+                <span>{editingStock ? 'কাগজের হিসাব রেকর্ড সংশোধন' : 'প্রেসে নতুন কাগজ আগমন / হিসাব এন্ট্রি'}</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsModalOpen(false);
+                  setSuccessMessage('');
+                }}
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
             {formError && (
-              <div className="mb-4 p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-bold">
+              <div className="mb-2.5 p-2 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-bold">
                 {formError}
               </div>
             )}
 
             {successMessage && (
-              <div className="mb-4 p-2.5 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2 animate-in fade-in duration-200">
+              <div className="mb-2.5 p-2 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2">
                 <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>{successMessage}</span>
               </div>
             )}
 
-            <form onSubmit={handleSave} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleSave} className="space-y-2.5">
+              {/* Row 1: Date, Transaction Type, Reams */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
                     কাগজ আসার তারিখ *
                   </label>
                   <input
@@ -742,96 +757,24 @@ export const PaperStockManager: React.FC = () => {
                     required
                     value={form.date}
                     onChange={(e) => setForm({ ...form, date: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900"
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
                     লেনদেনের ধরন *
                   </label>
                   <select
                     value={form.type}
                     onChange={(e) => setForm({ ...form, type: e.target.value as PaperStockType })}
-                    className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900"
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900"
                   >
                     <option value="inward">প্রেসে আগমন (স্টকে যোগ)</option>
                     <option value="outward">প্রডাকশনে ব্যবহৃত / খরচ (বিয়োগ)</option>
                   </select>
                 </div>
-              </div>
-
-              {/* Size & GSM */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <div className="flex justify-between items-center mb-1">
-                    <label className="text-xs font-semibold text-slate-700">
-                      কাগজের সাইজ (ইচ্ছামতো যেকোনো সাইজ লিখুন) *
-                    </label>
-                  </div>
-                  <input
-                    type="text"
-                    required
-                    placeholder="যেমন: ২৩×৩৬, ২০×৩০, ২৬×৩৭ বা যেকোনো সাইজ"
-                    value={form.size}
-                    onChange={(e) => setForm({ ...form, size: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900 bg-white"
-                  />
-                  <div className="flex flex-wrap gap-1 mt-1.5">
-                    {['২৩×৩৬', '২০×৩০', '২৫×৩৭', '১৮×২৮', '২৪×৩৬', '২৬×৩৭'].map((s) => (
-                      <button
-                        type="button"
-                        key={s}
-                        onClick={() => setForm({ ...form, size: s })}
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition ${
-                          form.size === s
-                            ? 'bg-emerald-100 text-emerald-800 border-emerald-400'
-                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                        }`}
-                      >
-                        {s}
-                      </button>
-                    ))}
-                  </div>
-                  <span className="text-[10px] text-slate-400 block mt-1">
-                    💡 অটোতে সীমাবদ্ধ নয়, আপনার প্রয়োজনীয় যেকোনো সাইজ লিখে দিতে পারেন।
-                  </span>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    কত গ্রাম এর কাগজ (GSM / গ্রাম) *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="যেমন: ৬৫ গ্রাম, ৭০ গ্রাম, ৮০ গ্রাম, ১০০ গ্রাম"
-                    value={form.gsm}
-                    onChange={(e) => setForm({ ...form, gsm: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900 bg-white"
-                  />
-                  <div className="flex flex-wrap gap-1 mt-1.5">
-                    {['৫৫ গ্রাম', '৬৫ গ্রাম', '৭০ গ্রাম', '৭৫ গ্রাম', '৮০ গ্রাম', '১০০ গ্রাম', '১২০ গ্রাম', '৩০০ গ্রাম'].map((g) => (
-                      <button
-                        type="button"
-                        key={g}
-                        onClick={() => setForm({ ...form, gsm: g })}
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition ${
-                          form.gsm === g
-                            ? 'bg-emerald-100 text-emerald-800 border-emerald-400'
-                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                        }`}
-                      >
-                        {g}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Reams & Paper Type */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
                     কত রিম (পরিমাণ) *
                   </label>
                   <SmartNumberInput
@@ -846,29 +789,92 @@ export const PaperStockManager: React.FC = () => {
                         reams: s === '' ? '' : Number.isFinite(parseFloat(s)) ? parseFloat(s) : '',
                       })
                     }
-                    className="w-full border rounded-lg p-2 text-xs font-bold text-emerald-800 bg-white"
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs font-bold text-emerald-800 bg-white"
                   />
                 </div>
+              </div>
 
+              {/* Row 2: Size, GSM, Paper Type */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-50/70 p-2.5 rounded-xl border border-slate-200">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    কী কাগজ (ধরন) *
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
+                    কাগজের সাইজ *
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="যেমন: অফসেট পেপার, হোয়াইট পেপার, আর্ট পেপার"
+                    placeholder="যেমন: ২৩×৩৬, ২০×৩০"
+                    value={form.size}
+                    onChange={(e) => setForm({ ...form, size: e.target.value })}
+                    className="w-full border rounded-lg px-2 py-1 text-xs font-bold text-slate-900 bg-white"
+                  />
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {['২৩×৩৬', '২০×৩০', '২৫×৩৭', '১৮×২৮', '২৪×৩৬'].map((s) => (
+                      <button
+                        type="button"
+                        key={s}
+                        onClick={() => setForm({ ...form, size: s })}
+                        className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold border transition ${
+                          form.size === s
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-400'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
+                    কত গ্রাম (GSM) *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="যেমন: ৭০ গ্রাম, ৮০ গ্রাম"
+                    value={form.gsm}
+                    onChange={(e) => setForm({ ...form, gsm: e.target.value })}
+                    className="w-full border rounded-lg px-2 py-1 text-xs font-bold text-slate-900 bg-white"
+                  />
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {['৫৫ গ্রাম', '৬৫ গ্রাম', '৭০ গ্রাম', '৮০ গ্রাম', '১০০ গ্রাম', '৩০০ গ্রাম'].map((g) => (
+                      <button
+                        type="button"
+                        key={g}
+                        onClick={() => setForm({ ...form, gsm: g })}
+                        className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold border transition ${
+                          form.gsm === g
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-400'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {g}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
+                    কাগজের ধরন *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="যেমন: অফসেট পেপার"
                     value={form.paperType}
                     onChange={(e) => setForm({ ...form, paperType: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900 bg-white"
+                    className="w-full border rounded-lg px-2 py-1 text-xs font-bold text-slate-900 bg-white"
                   />
-                  <div className="flex flex-wrap gap-1 mt-1.5">
-                    {['অফসেট পেপার', 'হোয়াইট পেপার', 'অফহোয়াইট পেপার', 'আর্ট পেপার', 'নিউজপ্রিন্ট', 'কার্ট্রিজ পেপার'].map((pt) => (
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {['অফসেট পেপার', 'হোয়াইট পেপার', 'আর্ট পেপার', 'নিউজপ্রিন্ট'].map((pt) => (
                       <button
                         type="button"
                         key={pt}
                         onClick={() => setForm({ ...form, paperType: pt })}
-                        className="px-1.5 py-0.5 rounded text-[9px] bg-slate-100 hover:bg-slate-200 text-slate-700"
+                        className="px-1.5 py-0.5 rounded text-[9.5px] bg-white hover:bg-slate-100 border border-slate-200 text-slate-700"
                       >
                         {pt}
                       </button>
@@ -877,27 +883,27 @@ export const PaperStockManager: React.FC = () => {
                 </div>
               </div>
 
-              {/* Company & Party Selection */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Row 3: Company & Party Selection */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
                     কোন কোম্পানির কাগজ *
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="যেমন: কর্ণফুলী, বসুন্ধরা, পারটেক্স, মেঘনা"
+                    placeholder="যেমন: কর্ণফুলী, বসুন্ধরা, পারটেক্স"
                     value={form.company}
                     onChange={(e) => setForm({ ...form, company: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900 bg-white"
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 bg-white"
                   />
-                  <div className="flex flex-wrap gap-1 mt-1.5">
+                  <div className="flex flex-wrap gap-1 mt-1">
                     {['কর্ণফুলী', 'বসুন্ধরা', 'পারটেক্স', 'মেঘনা', 'ইম্পোর্টেড'].map((c) => (
                       <button
                         type="button"
                         key={c}
                         onClick={() => setForm({ ...form, company: c })}
-                        className="px-1.5 py-0.5 rounded text-[9px] bg-slate-100 hover:bg-slate-200 text-slate-700"
+                        className="px-1.5 py-0.5 rounded text-[9.5px] bg-slate-100 hover:bg-slate-200 text-slate-700"
                       >
                         {c}
                       </button>
@@ -906,8 +912,8 @@ export const PaperStockManager: React.FC = () => {
                 </div>
 
                 <div className="relative">
-                  <div className="flex items-center justify-between mb-1 gap-1">
-                    <label className="block text-xs font-semibold text-slate-700">
+                  <div className="flex items-center justify-between mb-0.5 gap-1">
+                    <label className="block text-[11px] font-semibold text-slate-700">
                       পার্টি / কাস্টমার (কার কাগজ)
                     </label>
                     <button
@@ -917,7 +923,7 @@ export const PaperStockManager: React.FC = () => {
                         setPartySearch('');
                         setIsPartyDropdownOpen(false);
                       }}
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded border transition ${
+                      className={`text-[9.5px] font-bold px-2 py-0.5 rounded border transition ${
                         !form.partyId && !form.partyName
                           ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
                           : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
@@ -927,8 +933,8 @@ export const PaperStockManager: React.FC = () => {
                     </button>
                   </div>
 
-                  {form.partyName && (
-                    <div className="mb-1.5 flex items-center justify-between px-2.5 py-1.5 bg-emerald-50 border border-emerald-300 rounded-lg text-xs">
+                  {form.partyName ? (
+                    <div className="flex items-center justify-between px-2.5 py-1.5 bg-emerald-50 border border-emerald-300 rounded-lg text-xs">
                       <span className="font-bold text-emerald-900 truncate">
                         ✓ নির্বাচিত: {form.partyName}
                       </span>
@@ -941,38 +947,38 @@ export const PaperStockManager: React.FC = () => {
                         <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
+                  ) : (
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2 pointer-events-none" />
+                      <input
+                        type="text"
+                        autoComplete="off"
+                        placeholder="পার্টির নাম বা ফোন লিখে সার্চ করুন..."
+                        value={partySearch}
+                        onChange={(e) => {
+                          setPartySearch(e.target.value);
+                          setIsPartyDropdownOpen(true);
+                        }}
+                        onFocus={() => setIsPartyDropdownOpen(true)}
+                        className="w-full border rounded-lg pl-8 pr-7 py-1.5 text-xs font-bold text-slate-900 bg-white"
+                      />
+                      {partySearch && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPartySearch('');
+                            setIsPartyDropdownOpen(false);
+                          }}
+                          className="absolute right-2 top-1.5 text-slate-400 hover:text-slate-700"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   )}
 
-                  <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
-                    <input
-                      type="text"
-                      autoComplete="off"
-                      placeholder="পার্টির নাম বা ফোন লিখে সার্চ করুন..."
-                      value={partySearch}
-                      onChange={(e) => {
-                        setPartySearch(e.target.value);
-                        setIsPartyDropdownOpen(true);
-                      }}
-                      onFocus={() => setIsPartyDropdownOpen(true)}
-                      className="w-full border rounded-lg pl-8 pr-7 py-2 text-xs font-bold text-slate-900 bg-white"
-                    />
-                    {partySearch && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPartySearch('');
-                          setIsPartyDropdownOpen(false);
-                        }}
-                        className="absolute right-2 top-2 text-slate-400 hover:text-slate-700"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-
-                  {isPartyDropdownOpen && partySearch.trim().length > 0 && (
-                    <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-48 overflow-y-auto">
+                  {!form.partyName && isPartyDropdownOpen && partySearch.trim().length > 0 && (
+                    <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-44 overflow-y-auto">
                       {db.parties
                         .filter((p) => matchesAnyField([p.name, p.phone], partySearch))
                         .map((p) => (
@@ -984,7 +990,7 @@ export const PaperStockManager: React.FC = () => {
                               setPartySearch('');
                               setIsPartyDropdownOpen(false);
                             }}
-                            className="w-full text-left p-2.5 hover:bg-emerald-50 border-b border-slate-100 flex justify-between items-center text-xs transition"
+                            className="w-full text-left p-2 hover:bg-emerald-50 border-b border-slate-100 flex justify-between items-center text-xs transition"
                           >
                             <div>
                               <span className="font-bold text-slate-900 block">{p.name}</span>
@@ -1000,63 +1006,53 @@ export const PaperStockManager: React.FC = () => {
                           setPartySearch('');
                           setIsPartyDropdownOpen(false);
                         }}
-                        className="w-full text-left p-2.5 bg-slate-50 hover:bg-emerald-50 text-emerald-800 text-xs font-bold"
+                        className="w-full text-left p-2 bg-slate-50 hover:bg-emerald-50 text-emerald-800 text-xs font-bold"
                       >
-                        ✓ সরাসরি নাম ব্যবহার করুন: "{partySearch.trim()}"
+                        ✓ সরাসরি নাম ব্যবহার করুন: &quot;{partySearch.trim()}&quot;
                       </button>
                     </div>
                   )}
-
-                  <span className="text-[10px] text-emerald-700 font-medium block mt-1">
-                    ✓ প্রডাকশন উঠালে এই নির্দিষ্ট পার্টির স্টক থেকেই কাগজ খরচ হবে।
-                  </span>
                 </div>
               </div>
 
-              {/* Challan No & Notes */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    চালান নম্বর (ঐচ্ছিক)
-                  </label>
+              {/* Row 4: Challan No, Notes & Action buttons */}
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center pt-2 border-t">
+                <div className="sm:col-span-3">
                   <input
                     type="text"
-                    placeholder="যেমন: CH-4012"
+                    placeholder="চালান নম্বর (ঐচ্ছিক)"
                     value={form.challanNo}
                     onChange={(e) => setForm({ ...form, challanNo: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs"
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">মন্তব্য (ঐচ্ছিক)</label>
+                <div className="sm:col-span-5">
                   <input
                     type="text"
-                    placeholder="কাগজ সংক্রান্ত বিবরণ..."
+                    placeholder="মন্তব্য / বিবরণ (ঐচ্ছিক)..."
                     value={form.notes}
                     onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs"
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
                   />
                 </div>
-              </div>
-
-              {/* Action buttons */}
-              <div className="flex justify-end space-x-2 pt-3 border-t">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsModalOpen(false);
-                    setSuccessMessage('');
-                  }}
-                  className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
-                >
-                  {editingStock ? 'বাতিল' : 'সম্পন্ন / বন্ধ করুন'}
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-xs"
-                >
-                  {editingStock ? 'পরিবর্তন সংরক্ষণ করুন' : 'সংরক্ষণ (নতুন এন্ট্রি চালু থাকবে)'}
-                </button>
+                <div className="sm:col-span-4 flex justify-end space-x-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsModalOpen(false);
+                      setSuccessMessage('');
+                    }}
+                    className="px-3 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
+                  >
+                    {editingStock ? 'বাতিল' : 'বন্ধ করুন'}
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-xs whitespace-nowrap"
+                  >
+                    {editingStock ? 'আপডেট' : 'সংরক্ষণ করুন'}
+                  </button>
+                </div>
               </div>
             </form>
           </div>

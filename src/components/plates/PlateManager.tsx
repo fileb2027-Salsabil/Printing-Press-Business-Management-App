@@ -28,6 +28,7 @@ import {
   CheckSquare,
   Square,
   Sparkles,
+  X,
 } from 'lucide-react';
 
 const GODOWN_OPTIONS = ['গোডাউন-১', 'গোডাউন-২'] as const;
@@ -798,11 +799,11 @@ export const PlateManager: React.FC = () => {
 
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
+            <table className="w-full text-[11px] sm:text-xs text-left">
               <thead className="bg-slate-100 text-slate-700 font-bold border-b">
                 <tr>
                   {!isReadOnly && (
-                    <th className="p-3 text-center no-print w-10">
+                    <th className="px-2 py-2.5 text-center no-print w-8">
                       <input
                         type="checkbox"
                         checked={
@@ -815,22 +816,19 @@ export const PlateManager: React.FC = () => {
                       />
                     </th>
                   )}
-                  <th className="p-3">তারিখ</th>
-                  <th className="p-3">পার্টির নাম</th>
-                  <th className="p-3">বই বা কাজের নাম</th>
-                  <th className="p-3 text-center">সাইজ</th>
-                  <th className="p-3 text-center">প্লেট সংখ্যা</th>
-                  <th className="p-3 text-center">অবস্থান</th>
-                  <th className="p-3 text-center">গোডাউন লট</th>
-                  <th className="p-3">ফেরত বিবরণ (কার মাধ্যমে ও তারিখ)</th>
-                  <th className="p-3">মন্তব্য</th>
-                  <th className="p-3 text-right no-print">অ্যাকশন</th>
+                  <th className="px-2 py-2.5">তারিখ</th>
+                  <th className="px-2 py-2.5">পার্টির নাম</th>
+                  <th className="px-2 py-2.5">বই ও সাইজ</th>
+                  <th className="px-2 py-2.5 text-center">প্লেট</th>
+                  <th className="px-2 py-2.5 text-center">অবস্থান ও লট</th>
+                  <th className="px-2 py-2.5">ফেরত ও মন্তব্য</th>
+                  <th className="px-2 py-2.5 text-right no-print">অ্যাকশন</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium">
                 {filteredPlates.length === 0 ? (
                   <tr>
-                    <td colSpan={11} className="p-8 text-center text-slate-400">
+                    <td colSpan={isReadOnly ? 7 : 8} className="p-8 text-center text-slate-400">
                       কোনো প্লেট রেকর্ড পাওয়া যায়নি। "+ নতুন প্লেট এন্ট্রি" বাটনে ক্লিক করে যোগ করুন।
                     </td>
                   </tr>
@@ -845,7 +843,7 @@ export const PlateManager: React.FC = () => {
                         }`}
                       >
                         {!isReadOnly && (
-                          <td className="p-3 text-center no-print w-10">
+                          <td className="px-2 py-2.5 text-center no-print w-8">
                             <input
                               type="checkbox"
                               checked={isSelected}
@@ -854,150 +852,143 @@ export const PlateManager: React.FC = () => {
                             />
                           </td>
                         )}
-                        <td className="p-3 text-slate-500 whitespace-nowrap">
+                        <td className="px-2 py-2.5 text-slate-500 whitespace-nowrap tabular-nums">
                           {formatDate(plt.returnDate || plt.createdAt.split('T')[0], lang)}
                         </td>
-                      <td className="p-3">
-                        <div className="font-bold text-slate-900">{plt.partyName}</div>
-                        {(() => {
-                          const pId = plt.partyId;
-                          const bookCount = db.books.filter((b) => b.partyIds?.includes(pId)).length;
-                          return (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 mt-0.5 whitespace-nowrap">
-                              বই: {bookCount} টি
+                        <td className="px-2 py-2.5">
+                          <div className="font-bold text-slate-900">{plt.partyName}</div>
+                          {(() => {
+                            const pId = plt.partyId;
+                            const bookCount = db.books.filter((b) => b.partyIds?.includes(pId)).length;
+                            return (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 mt-0.5">
+                                বই: {bookCount} টি
+                              </span>
+                            );
+                          })()}
+                        </td>
+                        <td className="px-2 py-2.5 text-slate-800 font-semibold">
+                          <span>{plt.bookName}</span>
+                          <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                            <span
+                              className={`text-[10px] font-bold px-1.5 py-0.2 rounded border ${
+                                plt.plateCategory === 'cover'
+                                  ? 'bg-purple-50 text-purple-800 border-purple-200'
+                                  : 'bg-blue-50 text-blue-800 border-blue-200'
+                              }`}
+                            >
+                              {plt.plateCategory === 'cover' ? '📕 কভার প্লেট' : '📖 ফর্মা প্লেট'}
                             </span>
-                          );
-                        })()}
-                      </td>
-                      <td className="p-3 text-slate-800 font-semibold">
-                        <span>{plt.bookName}</span>
-                        <span
-                          className={`block text-[10px] font-bold px-1.5 py-0.5 rounded mt-0.5 w-fit border ${
-                            plt.plateCategory === 'cover'
-                              ? 'bg-purple-50 text-purple-800 border-purple-200'
-                              : 'bg-blue-50 text-blue-800 border-blue-200'
-                          }`}
-                        >
-                          {plt.plateCategory === 'cover' ? '📕 কভার প্লেট' : '📖 ফর্মা প্লেট'}
-                        </span>
-                      </td>
-                      <td className="p-3 text-center font-bold text-slate-700 whitespace-nowrap">
-                        {plt.size}
-                      </td>
-                      <td className="p-3 text-center font-black text-slate-900 text-sm">
-                        {plt.plateCount}
-                      </td>
-                      <td className="p-3 text-center whitespace-nowrap">
-                        <div className="flex flex-col items-center gap-1.5">
-                          {getLocationBadge(plt.location, plt.godownName)}
-                          {!isReadOnly && (
-                            <select
-                              value={
-                                plt.location === 'godown'
-                                  ? getEffectiveGodownName(plt) === 'গোডাউন-২'
-                                    ? 'godown-2'
-                                    : 'godown-1'
-                                  : plt.location
-                              }
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                if (val === 'returned') {
-                                  handleOpenModal({ ...plt, location: 'returned' });
-                                } else if (val === 'godown-1' || val === 'godown-2') {
-                                  const chosenGodown = val === 'godown-2' ? 'গোডাউন-২' : 'গোডাউন-১';
-                                  handleOpenModal({ ...plt, location: 'godown', godownName: chosenGodown });
-                                } else {
-                                  updatePlate(plt.id, { location: val as PlateLocation });
+                            <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.2 rounded border border-slate-200">
+                              {plt.size}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-2 py-2.5 text-center font-black text-slate-900 text-sm tabular-nums">
+                          {plt.plateCount}
+                        </td>
+                        <td className="px-2 py-2.5 text-center">
+                          <div className="flex flex-col items-center gap-1">
+                            {getLocationBadge(plt.location, plt.godownName)}
+                            {plt.location === 'godown' && (
+                              <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                                {getEffectiveGodownName(plt)} • {plt.lotNo || 'লট-১'}
+                              </span>
+                            )}
+                            {!isReadOnly && (
+                              <select
+                                value={
+                                  plt.location === 'godown'
+                                    ? getEffectiveGodownName(plt) === 'গোডাউন-২'
+                                      ? 'godown-2'
+                                      : 'godown-1'
+                                    : plt.location
                                 }
-                              }}
-                              className="no-print text-[11px] font-bold rounded border border-slate-200 px-1.5 py-0.5 bg-white text-slate-700 hover:border-emerald-600 focus:outline-none transition cursor-pointer shadow-2xs"
-                              title="প্লেটের অবস্থান দ্রুত পরিবর্তন করুন"
-                            >
-                              <option value="press">🏢 প্রেসে</option>
-                              <option value="godown-1">📦 গোডাউন-১</option>
-                              <option value="godown-2">📦 গোডাউন-২</option>
-                              <option value="sold">💰 বিক্রি</option>
-                              <option value="returned">↩️ ফেরত</option>
-                            </select>
-                          )}
-                        </div>
-                      </td>
-                      <td className="p-3 text-center whitespace-nowrap">
-                        {plt.location === 'godown' ? (
-                          <div className="inline-flex flex-col items-center gap-0.5">
-                            <span className="text-[10px] font-bold text-amber-800">
-                              {getEffectiveGodownName(plt)}
-                            </span>
-                            <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
-                              {plt.lotNo || 'লট-১'}
-                            </span>
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  if (val === 'returned') {
+                                    handleOpenModal({ ...plt, location: 'returned' });
+                                  } else if (val === 'godown-1' || val === 'godown-2') {
+                                    const chosenGodown = val === 'godown-2' ? 'গোডাউন-২' : 'গোডাউন-১';
+                                    handleOpenModal({ ...plt, location: 'godown', godownName: chosenGodown });
+                                  } else {
+                                    updatePlate(plt.id, { location: val as PlateLocation });
+                                  }
+                                }}
+                                className="no-print text-[10px] font-bold rounded border border-slate-200 px-1.5 py-0.5 bg-white text-slate-700 hover:border-emerald-600 focus:outline-none transition cursor-pointer shadow-2xs"
+                                title="প্লেটের অবস্থান দ্রুত পরিবর্তন করুন"
+                              >
+                                <option value="press">🏢 প্রেসে</option>
+                                <option value="godown-1">📦 গোডাউন-১</option>
+                                <option value="godown-2">📦 গোডাউন-২</option>
+                                <option value="sold">💰 বিক্রি</option>
+                                <option value="returned">↩️ ফেরত</option>
+                              </select>
+                            )}
                           </div>
-                        ) : (
-                          <span className="text-slate-400 text-xs">-</span>
-                        )}
-                      </td>
-                      <td className="p-3">
-                        {plt.location === 'returned' ? (
-                          <div className="text-xs">
-                            <span className="font-bold text-emerald-900 block">
-                              গ্রহণকারী: {plt.returnedThrough || 'সরাসরি'}
-                            </span>
-                            <span className="text-[11px] text-slate-500">
-                              তারিখ: {formatDate(plt.returnDate || today, lang)}
-                            </span>
+                        </td>
+                        <td className="px-2 py-2.5 max-w-[160px]">
+                          {plt.location === 'returned' && (
+                            <div className="text-[11px] mb-0.5">
+                              <span className="font-bold text-emerald-900 block">
+                                গ্রহণকারী: {plt.returnedThrough || 'সরাসরি'}
+                              </span>
+                              <span className="text-[10px] text-slate-500">
+                                তারিখ: {formatDate(plt.returnDate || today, lang)}
+                              </span>
+                            </div>
+                          )}
+                          <span className="text-slate-500 text-[11px] block truncate" title={plt.notes || ''}>
+                            {plt.notes || (plt.location !== 'returned' ? '-' : '')}
+                          </span>
+                        </td>
+                        <td className="px-2 py-2.5 text-right no-print">
+                          <div className="flex justify-end items-center space-x-0.5">
+                            <button
+                              onClick={() => setSelectedPlateSlip(plt)}
+                              className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded"
+                              title="স্লিপ দেখুন ও প্রিন্ট করুন"
+                            >
+                              <Printer className="w-3.5 h-3.5" />
+                            </button>
+                            {!isReadOnly && (
+                              <button
+                                onClick={() => handleOpenModal(plt)}
+                                className="p-1.5 text-blue-600 hover:bg-blue-50 rounded"
+                                title="এডিট / পরিবর্তন করুন"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            {canDeletePlates && (
+                              <button
+                                onClick={() => setPlateToDelete(plt)}
+                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
+                                title="মুছুন (শুধুমাত্র অ্যাডমিন/ম্যানেজার)"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                           </div>
-                        ) : (
-                          <span className="text-slate-400 text-[11px]">-</span>
-                        )}
-                      </td>
-                      <td className="p-3 text-slate-500 max-w-xs truncate">{plt.notes || '-'}</td>
-                      <td className="p-3 text-right no-print whitespace-nowrap">
-                        <div className="flex justify-end items-center space-x-1">
-                          <button
-                            onClick={() => setSelectedPlateSlip(plt)}
-                            className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded"
-                            title="স্লিপ দেখুন ও প্রিন্ট করুন"
-                          >
-                            <Printer className="w-3.5 h-3.5" />
-                          </button>
-                          {!isReadOnly && (
-                            <button
-                              onClick={() => handleOpenModal(plt)}
-                              className="p-1.5 text-blue-600 hover:bg-blue-50 rounded"
-                              title="এডিট / পরিবর্তন করুন"
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                          {canDeletePlates && (
-                            <button
-                              onClick={() => setPlateToDelete(plt)}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
-                              title="মুছুন (শুধুমাত্র অ্যাডমিন/ম্যানেজার)"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-            <tfoot className="bg-slate-100 font-bold border-t text-slate-900">
-              <tr>
-                <td colSpan={5} className="p-3 text-right">
-                  ফিল্টার অনুযায়ী সর্বমোট প্লেট:
-                </td>
-                <td className="p-3 text-center text-sm font-black text-emerald-800">
-                  {filteredPlates.reduce((sum, p) => sum + (p.plateCount || 0), 0)} টি
-                </td>
-                <td colSpan={5} className="p-3"></td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+              <tfoot className="bg-slate-100 font-bold border-t text-slate-900">
+                <tr>
+                  <td colSpan={isReadOnly ? 3 : 4} className="px-2 py-2.5 text-right">
+                    ফিল্টার অনুযায়ী সর্বমোট প্লেট:
+                  </td>
+                  <td className="px-2 py-2.5 text-center text-sm font-black text-emerald-800 whitespace-nowrap">
+                    {filteredPlates.reduce((sum, p) => sum + (p.plateCount || 0), 0)} টি
+                  </td>
+                  <td colSpan={3} className="px-2 py-2.5"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
 
         <div className="print-only p-4">
           <PrintSignatures />
@@ -1005,121 +996,128 @@ export const PlateManager: React.FC = () => {
       </div>
     </div>
 
-    {/* Modal: Add/Edit Plate Record */}
+    {/* Modal: Add/Edit Plate Record — Compact 1-Page Grid */}
     {isModalOpen && (
-      <div className="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto">
-        <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-slate-900 mb-3 flex items-center space-x-2">
-              <Disc className="w-5 h-5 text-emerald-700" />
-              <span>{editingPlate ? 'প্লেট রেকর্ড সংশোধন ও আপডেট' : 'নতুন প্লেট রেকর্ড এন্ট্রি'}</span>
-            </h3>
+      <div className="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+        <div className="bg-white rounded-2xl max-w-3xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-200">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center space-x-2">
+                <Disc className="w-4 h-4 text-emerald-700" />
+                <span>{editingPlate ? 'প্লেট রেকর্ড সংশোধন ও আপডেট' : 'নতুন প্লেট রেকর্ড এন্ট্রি'}</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsModalOpen(false);
+                  setSuccessMessage('');
+                }}
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
             {formError && (
-              <div className="mb-4 p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-bold">
+              <div className="mb-2.5 p-2 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-bold">
                 {formError}
               </div>
             )}
 
             {successMessage && (
-              <div className="mb-4 p-2.5 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2 animate-in fade-in duration-200">
+              <div className="mb-2.5 p-2 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>{successMessage}</span>
               </div>
             )}
 
-            <form onSubmit={handleSave} className="space-y-4">
-              {/* Party Selection with Search/Autocomplete */}
-              <div className="relative">
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  পার্টি / কাস্টমারের নাম *
-                </label>
+            <form onSubmit={handleSave} className="space-y-2.5">
+              {/* Row 1: Party Selection & Book Name */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div className="relative">
-                  <input
-                    ref={firstInputRef}
-                    type="text"
-                    required
-                    autoComplete="off"
-                    value={partyInput}
-                    onChange={(e) => {
-                      setPartyInput(e.target.value);
-                      setSelectedPartyId('');
-                      setPartySuggestionsOpen(true);
-                    }}
-                    onFocus={() => setPartySuggestionsOpen(true)}
-                    placeholder="পার্টির নাম লিখুন বা সার্চ করে বাছুন..."
-                    className="w-full border rounded-lg p-2.5 text-xs font-bold text-slate-900"
-                  />
-                  {partySuggestionsOpen && partyInput.trim().length > 0 && matchingParties.length > 0 && (
-                    <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-48 overflow-y-auto">
-                      {matchingParties.map((p) => (
-                        <div
-                          key={p.id}
-                          onClick={() => handleSelectParty(p)}
-                          className="p-2 hover:bg-emerald-50 cursor-pointer text-xs border-b border-slate-100 flex justify-between items-center"
-                        >
-                          <span className="font-bold text-slate-800">{p.name}</span>
-                          <span className="text-[11px] text-slate-400">{p.phone || ''}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
+                    পার্টি / কাস্টমারের নাম *
+                  </label>
+                  <div className="relative">
+                    <input
+                      ref={firstInputRef}
+                      type="text"
+                      required
+                      autoComplete="off"
+                      value={partyInput}
+                      onChange={(e) => {
+                        setPartyInput(e.target.value);
+                        setSelectedPartyId('');
+                        setPartySuggestionsOpen(true);
+                      }}
+                      onFocus={() => setPartySuggestionsOpen(true)}
+                      placeholder="পার্টির নাম লিখুন বা সার্চ..."
+                      className="w-full border rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900"
+                    />
+                    {partySuggestionsOpen && partyInput.trim().length > 0 && matchingParties.length > 0 && (
+                      <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-44 overflow-y-auto">
+                        {matchingParties.map((p) => (
+                          <div
+                            key={p.id}
+                            onClick={() => handleSelectParty(p)}
+                            className="p-2 hover:bg-emerald-50 cursor-pointer text-xs border-b border-slate-100 flex justify-between items-center"
+                          >
+                            <span className="font-bold text-slate-800">{p.name}</span>
+                            <span className="text-[11px] text-slate-400">{p.phone || ''}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
 
-              {/* Plate Category Selector (Book Forma vs Cover) */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  প্লেটের ধরন (ফর্মা / কভার) *
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPlateCategory('book')}
-                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition ${
-                      plateCategory === 'book'
-                        ? 'bg-blue-700 text-white border-blue-700 shadow-xs'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50'
-                    }`}
-                  >
-                    📖 বই (ভেতরের ফর্মা প্লেট)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPlateCategory('cover')}
-                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition ${
-                      plateCategory === 'cover'
-                        ? 'bg-purple-700 text-white border-purple-700 shadow-xs'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-purple-50'
-                    }`}
-                  >
-                    📕 কভার প্লেট (বইয়ের কভার)
-                  </button>
-                </div>
-              </div>
-
-              {/* Book Name - Optional */}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold text-slate-700">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
                     বই বা কাজের নাম (ঐচ্ছিক)
                   </label>
-                  <span className="text-[10px] text-slate-400 font-medium">
-                    (শুধু পার্টির প্লেট হিসেবেও সংরক্ষণ করা যাবে)
-                  </span>
+                  <input
+                    type="text"
+                    value={bookInput}
+                    onChange={(e) => setBookInput(e.target.value)}
+                    placeholder="যেমন: সহজ নূরানী কোরআন শিক্ষা..."
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900"
+                  />
                 </div>
-                <input
-                  type="text"
-                  value={bookInput}
-                  onChange={(e) => setBookInput(e.target.value)}
-                  placeholder="যেমন: সহজ নূরানী কোরআন শিক্ষা (ফাঁকা রাখলে পার্টির সামগ্রিক প্লেট হিসেবে থাকবে)"
-                  className="w-full border rounded-lg p-2.5 text-xs font-bold text-slate-900"
-                />
               </div>
 
-              {/* Plate count & Size */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+              {/* Row 2: Category, Plate Count, Plate Size */}
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                <div className="sm:col-span-6">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
+                    প্লেটের ধরন (ফর্মা / কভার) *
+                  </label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setPlateCategory('book')}
+                      className={`py-1.5 px-2 rounded-lg border text-xs font-bold transition ${
+                        plateCategory === 'book'
+                          ? 'bg-blue-700 text-white border-blue-700 shadow-xs'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50'
+                      }`}
+                    >
+                      📖 বই (ফর্মা প্লেট)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPlateCategory('cover')}
+                      className={`py-1.5 px-2 rounded-lg border text-xs font-bold transition ${
+                        plateCategory === 'cover'
+                          ? 'bg-purple-700 text-white border-purple-700 shadow-xs'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-purple-50'
+                      }`}
+                    >
+                      📕 কভার প্লেট
+                    </button>
+                  </div>
+                </div>
+
+                <div className="sm:col-span-3">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
                     প্লেট সংখ্যা *
                   </label>
                   <SmartNumberInput
@@ -1130,17 +1128,18 @@ export const PlateManager: React.FC = () => {
                     onTextValueChange={(s) =>
                       setPlateCount(s === '' ? '' : Number.isFinite(parseFloat(s)) ? parseFloat(s) : '')
                     }
-                    className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900"
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+
+                <div className="sm:col-span-3">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
                     প্লেটের সাইজ
                   </label>
                   <select
                     value={size}
                     onChange={(e) => setSize(e.target.value)}
-                    className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900"
+                    className="w-full border rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900"
                   >
                     <option value="২৩×৩৬">২৩×৩৬ (23×36)</option>
                     <option value="২০×৩০">২০×৩০ (20×30)</option>
@@ -1151,18 +1150,18 @@ export const PlateManager: React.FC = () => {
                 </div>
               </div>
 
-              {/* Location Selector */}
+              {/* Row 3: Location Selector */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                   প্লেটের বর্তমান অবস্থান *
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                <div className="grid grid-cols-5 gap-1.5">
                   <button
                     type="button"
                     onClick={() => setLocation('press')}
-                    className={`py-2 px-1 text-center rounded-lg border text-xs font-bold transition ${
+                    className={`py-1.5 px-1 text-center rounded-lg border text-xs font-bold transition ${
                       location === 'press'
-                        ? 'border-blue-400 bg-blue-50/50 ring-2 ring-emerald-600 text-slate-900 shadow-xs'
+                        ? 'border-blue-400 bg-blue-50/50 ring-2 ring-emerald-600 text-slate-900'
                         : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                     }`}
                   >
@@ -1176,9 +1175,9 @@ export const PlateManager: React.FC = () => {
                         setLocation('godown');
                         setGodownName(gName);
                       }}
-                      className={`py-2 px-1 text-center rounded-lg border text-xs font-bold transition ${
+                      className={`py-1.5 px-1 text-center rounded-lg border text-xs font-bold transition ${
                         location === 'godown' && godownName === gName
-                          ? 'border-amber-400 bg-amber-50/70 ring-2 ring-emerald-600 text-slate-900 shadow-xs'
+                          ? 'border-amber-400 bg-amber-50/70 ring-2 ring-emerald-600 text-slate-900'
                           : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                       }`}
                     >
@@ -1188,9 +1187,9 @@ export const PlateManager: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setLocation('sold')}
-                    className={`py-2 px-1 text-center rounded-lg border text-xs font-bold transition ${
+                    className={`py-1.5 px-1 text-center rounded-lg border text-xs font-bold transition ${
                       location === 'sold'
-                        ? 'border-purple-400 bg-purple-50/50 ring-2 ring-emerald-600 text-slate-900 shadow-xs'
+                        ? 'border-purple-400 bg-purple-50/50 ring-2 ring-emerald-600 text-slate-900'
                         : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                     }`}
                   >
@@ -1199,9 +1198,9 @@ export const PlateManager: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setLocation('returned')}
-                    className={`py-2 px-1 text-center rounded-lg border text-xs font-bold transition col-span-2 sm:col-span-1 ${
+                    className={`py-1.5 px-1 text-center rounded-lg border text-xs font-bold transition ${
                       location === 'returned'
-                        ? 'border-emerald-500 bg-emerald-50/60 ring-2 ring-emerald-600 text-slate-900 shadow-xs'
+                        ? 'border-emerald-500 bg-emerald-50/60 ring-2 ring-emerald-600 text-slate-900'
                         : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                     }`}
                   >
@@ -1210,120 +1209,92 @@ export const PlateManager: React.FC = () => {
                 </div>
               </div>
 
-              {/* Conditional Godown-1 / Godown-2 & Lot Number (1-10 Selectable + Manual) */}
+              {/* Conditional Godown & Lot (Compact Side-by-Side) */}
               {location === 'godown' && (
-                <div className="p-3.5 bg-amber-50/70 border border-amber-300 rounded-xl space-y-2.5 animate-in fade-in duration-150">
-                  <div className="flex items-center justify-between">
-                    <label className="block text-xs font-bold text-amber-950">
-                      গোডাউন ও লট নম্বর (Lot No 1–10 / ম্যানুয়াল) *
+                <div className="p-2.5 bg-amber-50/70 border border-amber-300 rounded-xl space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-[11px] font-bold text-amber-950">
+                      গোডাউন ও লট নম্বর (১–১০ / ম্যানুয়াল) *
                     </label>
-                    <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">
-                      {godownName}
-                    </span>
-                  </div>
-
-                  {/* Godown-1 vs Godown-2 Switcher */}
-                  <div className="grid grid-cols-2 gap-2">
-                    {GODOWN_OPTIONS.map((gName) => (
-                      <button
-                        type="button"
-                        key={gName}
-                        onClick={() => setGodownName(gName)}
-                        className={`py-1.5 px-2 rounded-lg border text-xs font-bold transition ${
-                          godownName === gName
-                            ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
-                            : 'bg-white text-amber-900 border-amber-300 hover:bg-amber-100/60'
-                        }`}
-                      >
-                        📦 {gName}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Selectable Lot 1 to 10 */}
-                  <div>
-                    <span className="block text-[11px] font-bold text-amber-900 mb-1">
-                      লট নম্বর সিলেক্ট করুন (১ থেকে ১০):
-                    </span>
-                    <div className="grid grid-cols-5 gap-1.5">
-                      {LOT_PRESETS.map((presetLot) => (
+                    <div className="flex space-x-1.5">
+                      {GODOWN_OPTIONS.map((gName) => (
                         <button
                           type="button"
-                          key={presetLot}
-                          onClick={() => setLotNo(presetLot)}
-                          className={`py-1 px-1 rounded-lg border text-[11px] font-bold transition ${
-                            lotNo.trim() === presetLot
-                              ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
-                              : 'bg-white text-slate-800 border-amber-200 hover:bg-amber-100'
+                          key={gName}
+                          onClick={() => setGodownName(gName)}
+                          className={`py-0.5 px-2.5 rounded-lg border text-[11px] font-bold transition ${
+                            godownName === gName
+                              ? 'bg-amber-600 text-white border-amber-600'
+                              : 'bg-white text-amber-900 border-amber-300 hover:bg-amber-100/60'
                           }`}
                         >
-                          {presetLot}
+                          📦 {gName}
                         </button>
                       ))}
                     </div>
                   </div>
 
-                  {/* Manual Lot Input + Dropdown */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-                    <div>
-                      <label className="block text-[10px] font-bold text-amber-900 mb-0.5">
-                        অথবা তালিকা থেকে বাছুন:
-                      </label>
-                      <select
-                        value={LOT_PRESETS.includes(lotNo.trim()) ? lotNo.trim() : ''}
-                        onChange={(e) => {
-                          if (e.target.value) setLotNo(e.target.value);
-                        }}
-                        className="w-full border border-amber-300 rounded-lg p-2 text-xs font-bold text-slate-900 bg-white"
+                  <div className="grid grid-cols-5 sm:grid-cols-10 gap-1">
+                    {LOT_PRESETS.map((presetLot) => (
+                      <button
+                        type="button"
+                        key={presetLot}
+                        onClick={() => setLotNo(presetLot)}
+                        className={`py-1 px-1 rounded border text-[10.5px] font-bold transition ${
+                          lotNo.trim() === presetLot
+                            ? 'bg-emerald-700 text-white border-emerald-700'
+                            : 'bg-white text-slate-800 border-amber-200 hover:bg-amber-100'
+                        }`}
                       >
-                        <option value="">-- লট ১–১০ বাছুন --</option>
-                        {LOT_PRESETS.map((presetLot) => (
-                          <option key={presetLot} value={presetLot}>
-                            {presetLot}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-bold text-amber-900 mb-0.5">
-                        ম্যানুয়াল লট লিখুন (ইচ্ছামত):
-                      </label>
-                      <input
-                        type="text"
-                        value={lotNo}
-                        onChange={(e) => setLotNo(e.target.value)}
-                        placeholder="যেমন: লট-১১, তাক-৩ বা যেকোনো নাম"
-                        className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900 bg-white border-amber-300"
-                      />
-                    </div>
+                        {presetLot}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <select
+                      value={LOT_PRESETS.includes(lotNo.trim()) ? lotNo.trim() : ''}
+                      onChange={(e) => {
+                        if (e.target.value) setLotNo(e.target.value);
+                      }}
+                      className="w-full border border-amber-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-900 bg-white"
+                    >
+                      <option value="">-- লট ১–১০ বাছুন --</option>
+                      {LOT_PRESETS.map((presetLot) => (
+                        <option key={presetLot} value={presetLot}>
+                          {presetLot}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      value={lotNo}
+                      onChange={(e) => setLotNo(e.target.value)}
+                      placeholder="ম্যানুয়াল লট (যেমন: লট-১১)"
+                      className="w-full border rounded-lg px-2 py-1 text-xs font-bold text-slate-900 bg-white border-amber-300"
+                    />
                   </div>
                 </div>
               )}
 
-              {/* Conditional Return Fields (কার মাধ্যমে ফেরত ও তারিখ) */}
+              {/* Conditional Return Fields (Side-by-Side) */}
               {location === 'returned' && (
-                <div className="p-3.5 bg-emerald-50/60 border border-emerald-300 rounded-xl space-y-3 animate-in fade-in duration-150">
-                  <div className="flex items-center space-x-1.5 text-xs font-bold text-emerald-900">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-                    <span>পার্টি ফেরত গ্রহণের বিস্তারিত তথ্য:</span>
-                  </div>
-
+                <div className="p-2.5 bg-emerald-50/60 border border-emerald-300 rounded-xl grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-[11px] font-bold text-emerald-900 mb-1">
-                      কার মাধ্যমে ফেরত নিয়েছেন? (ব্যক্তির নাম ও ফোন নম্বর) *
+                    <label className="block text-[11px] font-bold text-emerald-900 mb-0.5">
+                      কার মাধ্যমে ফেরত? (নাম ও ফোন) *
                     </label>
                     <input
                       type="text"
                       required={location === 'returned'}
                       value={returnedThrough}
                       onChange={(e) => setReturnedThrough(e.target.value)}
-                      placeholder="যেমন: মেসার্স আলম (ম্যানেজার), ০১৭..."
-                      className="w-full border border-emerald-400 bg-white rounded-lg p-2 text-xs font-bold text-slate-900"
+                      placeholder="যেমন: মেসার্স আলম, ০১৭..."
+                      className="w-full border border-emerald-400 bg-white rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900"
                     />
                   </div>
-
                   <div>
-                    <label className="block text-[11px] font-bold text-emerald-900 mb-1">
+                    <label className="block text-[11px] font-bold text-emerald-900 mb-0.5">
                       ফেরত দেওয়ার তারিখ *
                     </label>
                     <input
@@ -1331,42 +1302,39 @@ export const PlateManager: React.FC = () => {
                       required={location === 'returned'}
                       value={returnDate}
                       onChange={(e) => setReturnDate(e.target.value)}
-                      className="w-full border border-emerald-400 bg-white rounded-lg p-2 text-xs font-bold text-slate-900"
+                      className="w-full border border-emerald-400 bg-white rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900"
                     />
                   </div>
                 </div>
               )}
 
-              {/* Notes */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">মন্তব্য</label>
+              {/* Notes + Footer in one row */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2 border-t">
                 <input
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="রেকর্ড সংক্রান্ত কোনো বিশেষ নোট..."
-                  className="w-full border rounded-lg p-2 text-xs"
+                  placeholder="মন্তব্য (ঐচ্ছিক — রেকর্ড সংক্রান্ত বিশেষ নোট...)"
+                  className="flex-1 border rounded-lg px-2.5 py-1.5 text-xs"
                 />
-              </div>
-
-              {/* Footer buttons */}
-              <div className="flex justify-end space-x-2 pt-3 border-t">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsModalOpen(false);
-                    setSuccessMessage('');
-                  }}
-                  className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
-                >
-                  {editingPlate ? 'বাতিল' : 'সম্পন্ন / বন্ধ করুন'}
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-xs"
-                >
-                  {editingPlate ? 'পরিবর্তন সংরক্ষণ করুন' : 'সংরক্ষণ (নতুন এন্ট্রি চালু থাকবে)'}
-                </button>
+                <div className="flex justify-end space-x-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsModalOpen(false);
+                      setSuccessMessage('');
+                    }}
+                    className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
+                  >
+                    {editingPlate ? 'বাতিল' : 'বন্ধ করুন'}
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-xs"
+                  >
+                    {editingPlate ? 'আপডেট করুন' : 'সংরক্ষণ করুন'}
+                  </button>
+                </div>
               </div>
             </form>
           </div>
@@ -1375,128 +1343,107 @@ export const PlateManager: React.FC = () => {
 
       {/* Modal: Batch Change Location */}
       {isBatchLocationModalOpen && (
-        <div className="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto space-y-4 animate-in fade-in">
+        <div className="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto space-y-2.5">
             <div className="flex items-center justify-between pb-2 border-b">
               <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
                 <Package className="w-4 h-4 text-amber-600" />
-                <span>একসাথে প্লেটের অবস্থান পরিবর্তন</span>
+                <span>একসাথে প্লেটের অবস্থান পরিবর্তন ({selectedTotalPlateCount} টি প্লেট)</span>
               </h3>
               <span className="text-[10px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">
                 {selectedPlateIds.length} টি রেকর্ড
               </span>
             </div>
 
-            <div className="bg-slate-50 p-2.5 rounded-xl border text-xs space-y-1">
-              <p className="font-bold text-slate-800">
-                মোট নির্বাচিত প্লেট: <span className="text-emerald-700">{selectedTotalPlateCount} টি</span>
-              </p>
-              <div className="max-h-28 overflow-y-auto text-[11px] text-slate-600 divide-y divide-slate-200">
-                {selectedPlates.map((sp) => (
-                  <div key={sp.id} className="py-1 flex justify-between">
-                    <span className="truncate max-w-[200px]">{sp.bookName}</span>
-                    <span className="font-bold">{sp.plateCount} প্লেট</span>
-                  </div>
-                ))}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div className="sm:col-span-5 bg-slate-50 p-2 rounded-xl border text-xs space-y-1">
+                <p className="font-bold text-slate-800">নির্বাচিত রেকর্ডসমূহ:</p>
+                <div className="max-h-36 overflow-y-auto text-[11px] text-slate-600 divide-y divide-slate-200">
+                  {selectedPlates.map((sp) => (
+                    <div key={sp.id} className="py-1 flex justify-between">
+                      <span className="truncate max-w-[140px]">{sp.bookName}</span>
+                      <span className="font-bold">{sp.plateCount} টি</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  কোথায় পাঠাতে চান? (নতুন অবস্থান নির্বাচন করুন) *
-                </label>
-                <select
-                  value={
-                    batchTargetLocation === 'godown'
-                      ? batchGodownName === 'গোডাউন-২'
-                        ? 'godown-2'
-                        : 'godown-1'
-                      : batchTargetLocation
-                  }
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val === 'godown-1' || val === 'godown-2') {
-                      setBatchTargetLocation('godown');
-                      setBatchGodownName(val === 'godown-2' ? 'গোডাউন-২' : 'গোডাউন-১');
-                    } else {
-                      setBatchTargetLocation(val as PlateLocation);
+              <div className="sm:col-span-7 space-y-2">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    নতুন অবস্থান নির্বাচন করুন *
+                  </label>
+                  <select
+                    value={
+                      batchTargetLocation === 'godown'
+                        ? batchGodownName === 'গোডাউন-২'
+                          ? 'godown-2'
+                          : 'godown-1'
+                        : batchTargetLocation
                     }
-                  }}
-                  className="w-full border rounded-lg p-2 text-xs font-bold bg-white text-slate-900"
-                >
-                  <option value="godown-1">📦 গোডাউন-১ এ পাঠান (লট নম্বর সহ)</option>
-                  <option value="godown-2">📦 গোডাউন-২ এ পাঠান (লট নম্বর সহ)</option>
-                  <option value="press">🏢 প্রেসে আনুন</option>
-                  <option value="sold">💰 বিক্রি সম্পন্ন মার্ক করুন</option>
-                </select>
-              </div>
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === 'godown-1' || val === 'godown-2') {
+                        setBatchTargetLocation('godown');
+                        setBatchGodownName(val === 'godown-2' ? 'গোডাউন-২' : 'গোডাউন-১');
+                      } else {
+                        setBatchTargetLocation(val as PlateLocation);
+                      }
+                    }}
+                    className="w-full border rounded-lg p-1.5 text-xs font-bold bg-white text-slate-900"
+                  >
+                    <option value="godown-1">📦 গোডাউন-১ এ পাঠান</option>
+                    <option value="godown-2">📦 গোডাউন-২ এ পাঠান</option>
+                    <option value="press">🏢 প্রেসে আনুন</option>
+                    <option value="sold">💰 বিক্রি সম্পন্ন মার্ক করুন</option>
+                  </select>
+                </div>
 
-              {batchTargetLocation === 'godown' && (
-                <div className="space-y-2 p-3 bg-amber-50/70 rounded-xl border border-amber-200">
-                  <div className="grid grid-cols-2 gap-2">
-                    {GODOWN_OPTIONS.map((gName) => (
-                      <button
-                        type="button"
-                        key={gName}
-                        onClick={() => setBatchGodownName(gName)}
-                        className={`py-1.5 rounded-lg border text-xs font-bold transition ${
-                          batchGodownName === gName
-                            ? 'bg-amber-600 text-white border-amber-600'
-                            : 'bg-white text-amber-900 border-amber-300'
-                        }`}
-                      >
-                        {gName}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="grid grid-cols-5 gap-1">
-                    {LOT_PRESETS.map((presetLot) => (
-                      <button
-                        type="button"
-                        key={presetLot}
-                        onClick={() => setBatchLotNo(presetLot)}
-                        className={`py-1 rounded border text-[11px] font-bold transition ${
-                          batchLotNo.trim() === presetLot
-                            ? 'bg-emerald-700 text-white border-emerald-700'
-                            : 'bg-white text-slate-700 border-amber-200 hover:bg-amber-100'
-                        }`}
-                      >
-                        {presetLot}
-                      </button>
-                    ))}
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      গোডাউন লট নম্বর (সিলেক্ট বা ম্যানুয়াল) *
-                    </label>
+                {batchTargetLocation === 'godown' && (
+                  <div className="space-y-1.5 p-2.5 bg-amber-50/70 rounded-xl border border-amber-200">
+                    <div className="grid grid-cols-5 gap-1">
+                      {LOT_PRESETS.map((presetLot) => (
+                        <button
+                          type="button"
+                          key={presetLot}
+                          onClick={() => setBatchLotNo(presetLot)}
+                          className={`py-1 rounded border text-[10.5px] font-bold transition ${
+                            batchLotNo.trim() === presetLot
+                              ? 'bg-emerald-700 text-white border-emerald-700'
+                              : 'bg-white text-slate-700 border-amber-200 hover:bg-amber-100'
+                          }`}
+                        >
+                          {presetLot}
+                        </button>
+                      ))}
+                    </div>
                     <input
                       type="text"
                       required
                       value={batchLotNo}
                       onChange={(e) => setBatchLotNo(e.target.value)}
-                      placeholder="যেমন: লট-১ বা ম্যানুয়াল লিখুন"
-                      className="w-full border border-amber-300 rounded-lg p-2 text-xs font-bold text-slate-900 bg-white"
+                      placeholder="গোডাউন লট নম্বর (যেমন: লট-১) *"
+                      className="w-full border border-amber-300 rounded-lg p-1.5 text-xs font-bold text-slate-900 bg-white"
                     />
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
 
-            <div className="flex justify-end space-x-2 pt-3 border-t">
+            <div className="flex justify-end space-x-2 pt-2 border-t">
               <button
                 type="button"
                 onClick={() => setIsBatchLocationModalOpen(false)}
-                className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
+                className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
               >
                 বাতিল
               </button>
               <button
                 type="button"
                 onClick={() => handleBatchMoveLocation(batchTargetLocation, batchLotNo, batchGodownName)}
-                className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-xs"
+                className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-xs"
               >
-                ✓ এক ক্লিকে অবস্থান পরিবর্তন করুন
+                ✓ অবস্থান পরিবর্তন করুন
               </button>
             </div>
           </div>
@@ -1505,30 +1452,26 @@ export const PlateManager: React.FC = () => {
 
       {/* Modal: Batch Return to Party */}
       {isBatchReturnModalOpen && (
-        <div className="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto space-y-4 animate-in fade-in">
+        <div className="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto space-y-2.5">
             <div className="flex items-center justify-between pb-2 border-b">
               <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
                 <ArrowRightLeft className="w-4 h-4 text-emerald-700" />
-                <span>পার্টিকে একবারে প্লেট ফেরত দেওয়ার এন্ট্রি</span>
+                <span>পার্টিকে একবারে প্লেট ফেরত ({selectedTotalPlateCount} টি প্লেট)</span>
               </h3>
               <span className="text-[10px] font-bold bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded-full">
-                {selectedPlateIds.length} টি বই নির্বাচিত
+                {selectedPlateIds.length} টি বই
               </span>
             </div>
 
-            <div className="bg-emerald-50/80 p-3 rounded-xl border border-emerald-200 text-xs space-y-1.5">
-              <div className="flex justify-between items-center text-emerald-950 font-bold">
-                <span>একবারে ফেরত দেওয়া হচ্ছে:</span>
-                <span>মোট {selectedTotalPlateCount} টি প্লেট</span>
-              </div>
-              <div className="max-h-32 overflow-y-auto text-[11px] text-slate-700 divide-y divide-emerald-200/60 pr-1">
+            <div className="bg-emerald-50/80 p-2 rounded-xl border border-emerald-200 text-xs">
+              <div className="max-h-24 overflow-y-auto text-[11px] text-slate-700 divide-y divide-emerald-200/60 pr-1">
                 {selectedPlates.map((sp) => (
                   <div key={sp.id} className="py-1 flex justify-between items-center">
-                    <span className="font-semibold truncate max-w-[240px]">
+                    <span className="font-semibold truncate max-w-[300px]">
                       {sp.bookName} ({sp.partyName})
                     </span>
-                    <span className="font-mono font-bold bg-white px-1.5 py-0.2 rounded border border-emerald-300">
+                    <span className="font-mono font-bold bg-white px-1.5 rounded border border-emerald-300">
                       {sp.plateCount} প্লেট
                     </span>
                   </div>
@@ -1536,61 +1479,60 @@ export const PlateManager: React.FC = () => {
               </div>
             </div>
 
-            <form onSubmit={handleConfirmBatchReturn} className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleConfirmBatchReturn} className="space-y-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    ফেরত দেওয়ার তারিখ *
+                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">
+                    ফেরতের তারিখ *
                   </label>
                   <input
                     type="date"
                     required
                     value={batchReturnDate}
                     onChange={(e) => setBatchReturnDate(e.target.value)}
-                    className="w-full border rounded-lg p-2 text-xs font-bold bg-white text-slate-900"
+                    className="w-full border rounded-lg p-1.5 text-xs font-bold bg-white text-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    কার মাধ্যমে ফেরত (গ্রহীতা) *
+                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">
+                    কার মাধ্যমে ফেরত *
                   </label>
                   <input
                     type="text"
                     required
                     value={batchReturnedThrough}
                     onChange={(e) => setBatchReturnedThrough(e.target.value)}
-                    placeholder="যেমন: পার্টির ম্যানেজার বা মো. রফিক"
-                    className="w-full border rounded-lg p-2 text-xs font-bold bg-white text-slate-900"
+                    placeholder="গ্রহীতার নাম..."
+                    className="w-full border rounded-lg p-1.5 text-xs font-bold bg-white text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">
+                    মন্তব্য (ঐচ্ছিক)
+                  </label>
+                  <input
+                    type="text"
+                    value={batchReturnNotes}
+                    onChange={(e) => setBatchReturnNotes(e.target.value)}
+                    placeholder="বিশেষ বিবরণ..."
+                    className="w-full border rounded-lg p-1.5 text-xs"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  বিশেষ মন্তব্য / বিবরণ (ঐচ্ছিক)
-                </label>
-                <textarea
-                  rows={2}
-                  value={batchReturnNotes}
-                  onChange={(e) => setBatchReturnNotes(e.target.value)}
-                  placeholder="যেমন: পার্টির পক্ষ থেকে সমস্ত প্লেট যাচাই করে বুঝে নেওয়া হয়েছে..."
-                  className="w-full border rounded-lg p-2 text-xs"
-                />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-3 border-t">
+              <div className="flex justify-end space-x-2 pt-2 border-t">
                 <button
                   type="button"
                   onClick={() => setIsBatchReturnModalOpen(false)}
-                  className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
+                  className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
                 >
                   বাতিল
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-md"
+                  className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-xs"
                 >
-                  ✓ একবারে সব প্লেট ফেরত নিশ্চিত করুন
+                  ✓ প্লেট ফেরত নিশ্চিত করুন
                 </button>
               </div>
             </form>

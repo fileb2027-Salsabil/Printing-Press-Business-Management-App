@@ -539,7 +539,7 @@ export const DailyAttendance: React.FC = () => {
             <table className="w-full text-xs text-left border-collapse">
               <thead className="bg-slate-100 text-slate-700 font-bold border-b">
                 <tr>
-                  <th className="p-2.5 sticky left-0 bg-slate-100 z-10 min-w-[140px] border-r">কর্মচারী</th>
+                  <th className="p-2 sticky left-0 bg-slate-100 z-10 min-w-[125px] border-r">কর্মচারী</th>
                   {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((d) => {
                     const dateStr = `${monthString}-${String(d).padStart(2, '0')}`;
                     const dayOfWeek = new Date(selectedYear, selectedMonth - 1, d).getDay();
@@ -551,7 +551,7 @@ export const DailyAttendance: React.FC = () => {
                       <th
                         key={d}
                         onClick={() => handleOpenHolidayForDay(d)}
-                        className={`p-1 text-center min-w-[36px] border-r select-none cursor-pointer transition hover:brightness-95 ${
+                        className={`p-0.5 text-center min-w-[27px] border-r select-none cursor-pointer transition hover:brightness-95 ${
                           isFriday
                             ? 'bg-rose-100 text-rose-950 font-black border-rose-300'
                             : isGovtHoliday
@@ -568,18 +568,18 @@ export const DailyAttendance: React.FC = () => {
                             : `${d} তারিখ (${dayNamesBn[dayOfWeek]}) - ক্লিক করে সরকারী ছুটি হিসেবে যোগ করুন`
                         }
                       >
-                        <div className="font-black text-xs leading-none">{d}</div>
+                        <div className="font-black text-[11px] leading-none">{d}</div>
                         <div className="mt-1 flex justify-center">
                           {isFriday ? (
-                            <span className="text-[8px] font-black px-1 py-0.5 rounded bg-rose-200 text-rose-900 leading-none">
+                            <span className="text-[8px] font-black px-0.5 py-0.5 rounded bg-rose-200 text-rose-900 leading-none">
                               শুক্র
                             </span>
                           ) : isGovtHoliday ? (
-                            <span className="text-[8px] font-black px-1 py-0.5 rounded bg-indigo-200 text-indigo-900 leading-none">
+                            <span className="text-[8px] font-black px-0.5 py-0.5 rounded bg-indigo-200 text-indigo-900 leading-none">
                               ছুটি
                             </span>
                           ) : (
-                            <span className="text-[8.5px] font-medium text-slate-400 leading-none">
+                            <span className="text-[8px] font-medium text-slate-400 leading-none">
                               {dayNamesBn[dayOfWeek]}
                             </span>
                           )}
@@ -587,9 +587,9 @@ export const DailyAttendance: React.FC = () => {
                       </th>
                     );
                   })}
-                <th className="p-2.5 text-center min-w-[50px] bg-slate-100 border-l font-bold text-emerald-800">মোট উপস্থিত</th>
-                <th className="p-2.5 text-center min-w-[50px] bg-slate-100 border-l font-bold text-rose-800">মোট অনুপস্থিত</th>
-                <th className="p-2.5 text-center min-w-[50px] bg-slate-100 border-l font-bold text-amber-800">মোট OT</th>
+                <th className="p-2 text-center min-w-[44px] bg-slate-100 border-l font-bold text-emerald-800">উপস্থিত</th>
+                <th className="p-2 text-center min-w-[44px] bg-slate-100 border-l font-bold text-rose-800">অনুপস্থিত</th>
+                <th className="p-2 text-center min-w-[44px] bg-slate-100 border-l font-bold text-amber-800">OT</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium">
@@ -607,7 +607,7 @@ export const DailyAttendance: React.FC = () => {
 
                   return (
                     <tr key={emp.id} className="hover:bg-slate-50 transition">
-                      <td className="p-2 sticky left-0 bg-white group-hover:bg-slate-50 z-10 border-r font-bold text-slate-900 min-w-[170px] max-w-[210px]">
+                      <td className="p-1.5 sticky left-0 bg-white group-hover:bg-slate-50 z-10 border-r font-bold text-slate-900 min-w-[135px] max-w-[165px]">
                         <div className="flex items-center justify-between">
                           <div className="truncate mr-1">
                             <div className="truncate text-slate-900">{emp.name}</div>
@@ -775,52 +775,53 @@ export const DailyAttendance: React.FC = () => {
 
       {/* Modal: Detailed Attendance & OT entry */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-slate-900 mb-3">
-              হাজিরা ও OT বিস্তারিত এন্ট্রি
-            </h3>
-            <p className="text-xs text-slate-500 mb-4">
-              তারিখ: <b>{modalForm.date}</b>
-            </p>
-            <form onSubmit={handleSaveModal} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">হাজিরা স্ট্যাটাস</label>
-                <select
-                  value={modalForm.status}
-                  onChange={(e) => setModalForm({ ...modalForm, status: e.target.value as any })}
-                  className="w-full border rounded-lg p-2 text-xs font-bold"
-                >
-                  <option value="present">✓ উপস্থিত (Present)</option>
-                  <option value="absent">✕ অনুপস্থিত (Absent)</option>
-                  <option value="leave">ছুটি (Leave)</option>
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 mb-2.5 border-b">
+              <h3 className="text-sm font-bold text-slate-900">
+                হাজিরা ও OT বিস্তারিত এন্ট্রি
+              </h3>
+              <span className="text-xs text-slate-500">
+                তারিখ: <b className="text-slate-800">{modalForm.date}</b>
+              </span>
+            </div>
+            <form onSubmit={handleSaveModal} className="space-y-3">
+              <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">উপস্থিতির সময়</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">হাজিরা স্ট্যাটাস</label>
+                  <select
+                    value={modalForm.status}
+                    onChange={(e) => setModalForm({ ...modalForm, status: e.target.value as any })}
+                    className="w-full border rounded-lg p-1.5 text-xs font-bold bg-white"
+                  >
+                    <option value="present">✓ উপস্থিত</option>
+                    <option value="absent">✕ অনুপস্থিত</option>
+                    <option value="leave">ছুটি</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">উপস্থিতির সময়</label>
                   <input
                     type="time"
                     value={modalForm.checkInTime}
                     onChange={(e) => setModalForm({ ...modalForm, checkInTime: e.target.value })}
-                    className="w-full border rounded p-1.5 text-xs"
+                    className="w-full border rounded-lg p-1.5 text-xs bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">প্রস্থানের সময়</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">প্রস্থানের সময়</label>
                   <input
                     type="time"
                     value={modalForm.checkOutTime}
                     onChange={(e) => setModalForm({ ...modalForm, checkOutTime: e.target.value })}
-                    className="w-full border rounded p-1.5 text-xs"
+                    className="w-full border rounded-lg p-1.5 text-xs bg-white"
                   />
                 </div>
               </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold text-slate-700">ওভারটাইম ঘণ্টা (OT Hours)</label>
+              <div className="bg-amber-50/40 border border-amber-200/70 rounded-xl p-2.5">
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-[11px] font-semibold text-slate-700">ওভারটাইম ঘণ্টা (OT Hours)</label>
                   <button
                     type="button"
                     onClick={() =>
@@ -829,7 +830,7 @@ export const DailyAttendance: React.FC = () => {
                         otHours: calculateOtHoursFromShift(prev.checkOutTime, prev.checkInTime),
                       }))
                     }
-                    className="text-[10px] font-bold text-emerald-700 hover:underline"
+                    className="text-[10px] font-bold text-emerald-700 hover:underline cursor-pointer"
                   >
                     সময় থেকে হিসাব করুন
                   </button>
@@ -843,7 +844,7 @@ export const DailyAttendance: React.FC = () => {
                         otHours: Math.max(0, Math.round(prev.otHours) - 1),
                       }))
                     }
-                    className="px-2.5 py-2 border rounded-lg text-xs font-black bg-slate-100 hover:bg-slate-200 text-slate-700"
+                    className="px-3 py-1.5 border rounded-lg text-xs font-black bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
                   >
                     −
                   </button>
@@ -854,7 +855,7 @@ export const DailyAttendance: React.FC = () => {
                     fallbackOnBlur={0}
                     value={modalForm.otHours}
                     onValueChange={(val) => setModalForm((prev) => ({ ...prev, otHours: Math.max(0, Math.round(val)) }))}
-                    className="flex-1 border rounded-lg p-2 text-xs font-bold text-amber-800 text-center"
+                    className="flex-1 border rounded-lg p-1.5 text-xs font-bold text-amber-800 text-center bg-white"
                   />
                   <button
                     type="button"
@@ -864,21 +865,21 @@ export const DailyAttendance: React.FC = () => {
                         otHours: Math.min(24, Math.max(0, Math.round(prev.otHours) + 1)),
                       }))
                     }
-                    className="px-2.5 py-2 border rounded-lg text-xs font-black bg-amber-100 hover:bg-amber-200 text-amber-900"
+                    className="px-3 py-1.5 border rounded-lg text-xs font-black bg-amber-100 hover:bg-amber-200 text-amber-900 cursor-pointer"
                   >
                     +
                   </button>
                 </div>
-                <div className="flex flex-wrap gap-1.5 mt-2">
+                <div className="grid grid-cols-7 gap-1 mt-2">
                   {Array.from({ length: 21 }, (_, h) => h).map((h) => (
                     <button
                       type="button"
                       key={h}
                       onClick={() => setModalForm((prev) => ({ ...prev, otHours: h }))}
-                      className={`px-2 py-0.5 rounded text-[11px] font-bold border transition ${
+                      className={`py-0.5 rounded text-[11px] font-bold border transition cursor-pointer ${
                         modalForm.otHours === h
                           ? 'bg-amber-600 text-white border-amber-600'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-amber-50'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-amber-50'
                       }`}
                     >
                       {h}h
@@ -887,31 +888,29 @@ export const DailyAttendance: React.FC = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">মন্তব্য</label>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t">
                 <input
                   type="text"
                   value={modalForm.notes}
                   onChange={(e) => setModalForm({ ...modalForm, notes: e.target.value })}
-                  placeholder="যেমন: নাইট ডিউটি বা বিশেষ কাজ"
-                  className="w-full border rounded-lg p-2 text-xs"
+                  placeholder="মন্তব্য (যেমন: নাইট ডিউটি বা বিশেষ কাজ)"
+                  className="flex-1 border rounded-lg p-1.5 text-xs bg-white"
                 />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-3 border-t">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600"
-                >
-                  বাতিল
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold"
-                >
-                  সংরক্ষণ করুন
-                </button>
+                <div className="flex justify-end space-x-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(false)}
+                    className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 cursor-pointer"
+                  >
+                    বাতিল
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold cursor-pointer"
+                  >
+                    সংরক্ষণ করুন
+                  </button>
+                </div>
               </div>
             </form>
           </div>
@@ -920,107 +919,112 @@ export const DailyAttendance: React.FC = () => {
 
       {/* Modal: Government Holidays Management */}
       {isHolidayModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-4 shadow-2xl border space-y-3 my-auto max-h-[95vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b">
-              <h3 className="text-base font-bold text-slate-900 flex items-center space-x-2">
-                <Calendar className="w-5 h-5 text-indigo-600" />
+              <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
+                <Calendar className="w-4 h-4 text-indigo-600" />
                 <span>সরকারী ছুটি নির্ধারণ ও ব্যবস্থাপনা</span>
               </h3>
               <button
                 onClick={() => setIsHolidayModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1"
+                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex items-center justify-between bg-indigo-100/70 p-3 rounded-xl border border-indigo-200">
-              <div>
-                <p className="text-xs font-bold text-indigo-950">জাতীয় সাধারণ ছুটিসমূহ</p>
-                <p className="text-[11px] text-indigo-700">২১শে ফেব্রুয়ারি, ২৬শে মার্চ, ঈদ, পূজা, বিজয় দিবস ইত্যাদি</p>
-              </div>
-              <button
-                type="button"
-                onClick={handleAddNationalHolidays}
-                className="px-3 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-lg text-xs font-bold transition shrink-0 ml-2 shadow-xs"
-              >
-                সবগুলো যোগ করুন 🇧🇩
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveHoliday} className="space-y-3 bg-indigo-50/50 p-4 rounded-xl border border-indigo-200">
-              <h4 className="text-xs font-bold text-indigo-900">নতুন ছুটি যোগ করুন</h4>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">তারিখ *</label>
-                  <input
-                    type="date"
-                    required
-                    value={holidayForm.date}
-                    onChange={(e) => setHolidayForm({ ...holidayForm, date: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs bg-white"
-                  />
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+              {/* Left Column: National holidays + Add form */}
+              <div className="md:col-span-6 space-y-2.5">
+                <div className="flex items-center justify-between bg-indigo-100/70 p-2.5 rounded-xl border border-indigo-200">
+                  <div>
+                    <p className="text-xs font-bold text-indigo-950">জাতীয় সাধারণ ছুটিসমূহ</p>
+                    <p className="text-[10px] text-indigo-700">২১শে ফেব্রুয়ারি, ২৬শে মার্চ, ঈদ, পূজা, বিজয় দিবস</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddNationalHolidays}
+                    className="px-2.5 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-lg text-[11px] font-bold transition shrink-0 ml-2 shadow-xs cursor-pointer"
+                  >
+                    সব যোগ করুন 🇧🇩
+                  </button>
                 </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">ছুটির নাম *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="যেমন: স্বাধীনতা দিবস"
-                    value={holidayForm.name}
-                    onChange={(e) => setHolidayForm({ ...holidayForm, name: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs bg-white font-bold"
-                  />
-                </div>
-              </div>
-              <button
-                type="submit"
-                className="w-full py-2 bg-indigo-700 hover:bg-indigo-800 text-white rounded-lg text-xs font-bold transition flex items-center justify-center space-x-1"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>ছুটি হিসেবে চিহ্নিত করুন</span>
-              </button>
-            </form>
 
-            {/* List of currently marked government holidays */}
-            <div className="space-y-2">
-              <h4 className="text-xs font-bold text-slate-800">নির্ধারিত সরকারী ছুটির তালিকা:</h4>
-              {Object.keys(db.settings.governmentHolidays || {}).length === 0 ? (
-                <p className="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-xl">
-                  এখনও কোনো সরকারী ছুটি নির্ধারণ করা হয়নি।
-                </p>
-              ) : (
-                <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 border rounded-xl bg-white">
-                  {Object.entries(db.settings.governmentHolidays || {})
-                    .sort(([d1], [d2]) => d1.localeCompare(d2))
-                    .map(([dateKey, holName]) => (
-                      <div key={dateKey} className="p-2.5 flex items-center justify-between text-xs hover:bg-slate-50">
-                        <div>
-                          <span className="font-bold text-slate-900">{formatDate(dateKey, lang)}</span>
-                          <span className="ml-2 text-indigo-700 font-semibold bg-indigo-50 px-2 py-0.5 rounded text-[11px]">
-                            {holName}
-                          </span>
+                <form onSubmit={handleSaveHoliday} className="space-y-2.5 bg-indigo-50/50 p-3 rounded-xl border border-indigo-200">
+                  <h4 className="text-xs font-bold text-indigo-900">নতুন ছুটি যোগ করুন</h4>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">তারিখ *</label>
+                      <input
+                        type="date"
+                        required
+                        value={holidayForm.date}
+                        onChange={(e) => setHolidayForm({ ...holidayForm, date: e.target.value })}
+                        className="w-full border rounded-lg p-1.5 text-xs bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">ছুটির নাম *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="যেমন: স্বাধীনতা দিবস"
+                        value={holidayForm.name}
+                        onChange={(e) => setHolidayForm({ ...holidayForm, name: e.target.value })}
+                        className="w-full border rounded-lg p-1.5 text-xs bg-white font-bold"
+                      />
+                    </div>
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-lg text-xs font-bold transition flex items-center justify-center space-x-1 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>ছুটি হিসেবে চিহ্নিত করুন</span>
+                  </button>
+                </form>
+              </div>
+
+              {/* Right Column: Saved Holiday list */}
+              <div className="md:col-span-6 space-y-1.5">
+                <h4 className="text-xs font-bold text-slate-800">নির্ধারিত সরকারী ছুটির তালিকা:</h4>
+                {Object.keys(db.settings.governmentHolidays || {}).length === 0 ? (
+                  <p className="text-xs text-slate-400 text-center py-6 bg-slate-50 rounded-xl border">
+                    এখনও কোনো সরকারী ছুটি নির্ধারণ করা হয়নি।
+                  </p>
+                ) : (
+                  <div className="max-h-56 overflow-y-auto divide-y divide-slate-100 border rounded-xl bg-white">
+                    {Object.entries(db.settings.governmentHolidays || {})
+                      .sort(([d1], [d2]) => d1.localeCompare(d2))
+                      .map(([dateKey, holName]) => (
+                        <div key={dateKey} className="p-2 flex items-center justify-between text-xs hover:bg-slate-50">
+                          <div className="truncate">
+                            <span className="font-bold text-slate-900">{formatDate(dateKey, lang)}</span>
+                            <span className="ml-2 text-indigo-700 font-semibold bg-indigo-50 px-1.5 py-0.5 rounded text-[11px]">
+                              {holName}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveHoliday(dateKey)}
+                            className="text-rose-500 hover:text-rose-700 p-1 rounded cursor-pointer shrink-0"
+                            title="ছুটি বাতিল করুন"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveHoliday(dateKey)}
-                          className="text-rose-500 hover:text-rose-700 p-1 rounded"
-                          title="ছুটি বাতিল করুন"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))}
-                </div>
-              )}
+                      ))}
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="flex justify-end pt-2 border-t">
               <button
                 type="button"
                 onClick={() => setIsHolidayModalOpen(false)}
-                className="px-4 py-2 bg-slate-800 text-white rounded-lg text-xs font-bold hover:bg-slate-900"
+                className="px-4 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-bold hover:bg-slate-900 cursor-pointer"
               >
                 সম্পন্ন
               </button>
@@ -1031,121 +1035,128 @@ export const DailyAttendance: React.FC = () => {
 
       {/* Modal: Bulk Overtime (সবার বা নির্বাচিতদের একবারে ওভারটাইম দেওয়া) */}
       {isBulkOtModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-4 shadow-2xl border space-y-3 my-auto max-h-[95vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b">
-              <h3 className="text-base font-bold text-slate-900 flex items-center space-x-2">
-                <Clock className="w-5 h-5 text-amber-600" />
+              <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
+                <Clock className="w-4 h-4 text-amber-600" />
                 <span>একবারে ওভারটাইম এন্ট্রি (Bulk Overtime)</span>
               </h3>
               <button
                 onClick={() => setIsBulkOtModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1"
+                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             {bulkOtSuccess && (
-              <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2">
+              <div className="p-2 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>{bulkOtSuccess}</span>
               </div>
             )}
 
-            <form onSubmit={handleApplyBulkOt} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">তারিখ নির্বাচন *</label>
-                  <input
-                    type="date"
-                    required
-                    value={bulkOtDate}
-                    onChange={(e) => setBulkOtDate(e.target.value)}
-                    className="w-full border rounded-lg p-2 text-xs font-bold bg-white"
-                  />
+            <form onSubmit={handleApplyBulkOt} className="space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+                {/* Left Column: Date + OT Hours + Quick buttons */}
+                <div className="md:col-span-6 bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2.5">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">তারিখ নির্বাচন *</label>
+                      <input
+                        type="date"
+                        required
+                        value={bulkOtDate}
+                        onChange={(e) => setBulkOtDate(e.target.value)}
+                        className="w-full border rounded-lg p-1.5 text-xs font-bold bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">ওভারটাইম ঘণ্টা *</label>
+                      <SmartNumberInput
+                        integer
+                        min={0}
+                        max={24}
+                        fallbackOnBlur={0}
+                        required
+                        value={bulkOtHours}
+                        onValueChange={(v) => setBulkOtHours(Math.max(0, Math.round(v)))}
+                        className="w-full border rounded-lg p-1.5 text-xs font-black text-amber-700 bg-white"
+                      />
+                    </div>
+                  </div>
+                  <div className="pt-2 border-t">
+                    <span className="text-[10px] text-slate-500 font-semibold block mb-1.5">দ্রুত ঘণ্টা নির্বাচন (০–২০):</span>
+                    <div className="grid grid-cols-7 gap-1">
+                      {Array.from({ length: 21 }, (_, h) => h).map((h) => (
+                        <button
+                          type="button"
+                          key={h}
+                          onClick={() => setBulkOtHours(h)}
+                          className={`py-1 rounded text-[11px] font-bold border transition cursor-pointer ${
+                            bulkOtHours === h
+                              ? 'bg-amber-600 text-white border-amber-600'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-amber-50'
+                          }`}
+                        >
+                          {h}h
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">ওভারটাইম ঘণ্টা (OT Hours) *</label>
-                  <SmartNumberInput
-                    integer
-                    min={0}
-                    max={24}
-                    fallbackOnBlur={0}
-                    required
-                    value={bulkOtHours}
-                    onValueChange={(v) => setBulkOtHours(Math.max(0, Math.round(v)))}
-                    className="w-full border rounded-lg p-2 text-xs font-black text-amber-700 bg-white"
-                  />
-                </div>
-                <div className="col-span-2 flex flex-wrap gap-1.5 pt-1 border-t">
-                  <span className="text-[11px] text-slate-500 font-semibold self-center mr-1">দ্রুত ঘণ্টা নির্বাচন (০–২০):</span>
-                  {Array.from({ length: 21 }, (_, h) => h).map((h) => (
+
+                {/* Right Column: Employee Checklist */}
+                <div className="md:col-span-6 border rounded-xl p-2.5 bg-white space-y-2">
+                  <div className="flex items-center justify-between pb-1 border-b">
+                    <span className="text-xs font-bold text-slate-800">
+                      কর্মচারী ({selectedOtEmpIds.length}/{activeEmployees.length})
+                    </span>
                     <button
                       type="button"
-                      key={h}
-                      onClick={() => setBulkOtHours(h)}
-                      className={`px-2 py-0.5 rounded text-xs font-bold border transition ${
-                        bulkOtHours === h
-                          ? 'bg-amber-600 text-white border-amber-600'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-amber-50'
-                      }`}
+                      onClick={handleToggleSelectAllOt}
+                      className="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
                     >
-                      {h} ঘণ্টা
+                      {selectedOtEmpIds.length === activeEmployees.length
+                        ? 'সব বাতিল করুন'
+                        : '✓ সবাইকে নির্বাচন'}
                     </button>
-                  ))}
-                </div>
-              </div>
+                  </div>
 
-              {/* Employee Selection: All or Pick Specific ones */}
-              <div className="border rounded-xl p-3 bg-white space-y-2">
-                <div className="flex items-center justify-between pb-1 border-b">
-                  <span className="text-xs font-bold text-slate-800">
-                    কর্মচারী নির্বাচন ({selectedOtEmpIds.length}/{activeEmployees.length} জন নির্বাচিত)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleToggleSelectAllOt}
-                    className="text-xs font-bold text-emerald-700 hover:underline"
-                  >
-                    {selectedOtEmpIds.length === activeEmployees.length
-                      ? 'সব বাতিল করুন'
-                      : '✓ সবাইকে নির্বাচন করুন'}
-                  </button>
-                </div>
-
-                <div className="max-h-52 overflow-y-auto divide-y divide-slate-100 border rounded-lg">
-                  {activeEmployees.map((emp) => {
-                    const isSelected = selectedOtEmpIds.includes(emp.id);
-                    return (
-                      <label
-                        key={emp.id}
-                        className={`p-2 flex items-center justify-between cursor-pointer hover:bg-slate-50 text-xs transition ${
-                          isSelected ? 'bg-amber-50/50 font-bold' : ''
-                        }`}
-                      >
-                        <div className="flex items-center space-x-2">
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => {
-                              setSelectedOtEmpIds((prev) =>
-                                isSelected ? prev.filter((id) => id !== emp.id) : [...prev, emp.id]
-                              );
-                            }}
-                            className="rounded text-amber-600 focus:ring-amber-500"
-                          />
-                          <div>
-                            <span className="text-slate-900 block">{emp.name}</span>
-                            <span className="text-[10px] text-slate-400 font-normal">{emp.designation}</span>
+                  <div className="max-h-56 overflow-y-auto divide-y divide-slate-100 border rounded-lg">
+                    {activeEmployees.map((emp) => {
+                      const isSelected = selectedOtEmpIds.includes(emp.id);
+                      return (
+                        <label
+                          key={emp.id}
+                          className={`p-1.5 flex items-center justify-between cursor-pointer hover:bg-slate-50 text-xs transition ${
+                            isSelected ? 'bg-amber-50/50 font-bold' : ''
+                          }`}
+                        >
+                          <div className="flex items-center space-x-2 truncate">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => {
+                                setSelectedOtEmpIds((prev) =>
+                                  isSelected ? prev.filter((id) => id !== emp.id) : [...prev, emp.id]
+                                );
+                              }}
+                              className="rounded text-amber-600 focus:ring-amber-500"
+                            />
+                            <div className="truncate">
+                              <span className="text-slate-900 block truncate">{emp.name}</span>
+                              <span className="text-[10px] text-slate-400 font-normal">{emp.designation}</span>
+                            </div>
                           </div>
-                        </div>
-                        <span className="text-[10px] text-slate-500 font-mono">
-                          বেতন: ৳{emp.monthlyBasicSalary}
-                        </span>
-                      </label>
-                    );
-                  })}
+                          <span className="text-[10px] text-slate-500 font-mono shrink-0 ml-2">
+                            ৳{emp.monthlyBasicSalary}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
@@ -1153,14 +1164,14 @@ export const DailyAttendance: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsBulkOtModalOpen(false)}
-                  className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100"
+                  className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
                 >
                   বাতিল
                 </button>
                 <button
                   type="submit"
                   disabled={selectedOtEmpIds.length === 0}
-                  className="px-5 py-2 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-lg text-xs font-bold flex items-center space-x-1.5 shadow-xs"
+                  className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-lg text-xs font-bold flex items-center space-x-1.5 shadow-xs cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>ওভারটাইম সংরক্ষণ করুন</span>
@@ -1173,33 +1184,33 @@ export const DailyAttendance: React.FC = () => {
 
       {/* Modal: Reorder Employees (সিরিয়াল ক্রম আগে/পরে পরিবর্তন) */}
       {isReorderModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-4 shadow-2xl border space-y-2.5 my-auto max-h-[95vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b">
-              <h3 className="text-base font-bold text-slate-900 flex items-center space-x-2">
-                <ArrowUpDown className="w-5 h-5 text-emerald-700" />
+              <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
+                <ArrowUpDown className="w-4 h-4 text-emerald-700" />
                 <span>কর্মচারীদের সিরিয়াল ক্রম সাজান</span>
               </h3>
               <button
                 onClick={() => setIsReorderModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1"
+                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs text-slate-500 bg-slate-50 p-2.5 rounded-xl border">
-              💡 পদবি অনুযায়ী সাজানো সিরিয়াল নিচে রয়েছে। আপনি চাইলে যে কোনো কর্মচারীর নাম <b>▲ আগে</b> বা <b>▼ পরে</b> স্থানান্তর করতে পারবেন।
+            <p className="text-[11px] text-slate-500 bg-slate-50 p-2 rounded-xl border">
+              💡 কর্মচারীর নাম <b>▲ আগে</b> বা <b>▼ পরে</b> স্থানান্তর করতে পারবেন।
             </p>
 
-            <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 border rounded-xl bg-white">
+            <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 border rounded-xl bg-white">
               {activeEmployees.map((emp, idx) => (
                 <div
                   key={emp.id}
-                  className="p-2.5 flex items-center justify-between hover:bg-slate-50 text-xs transition"
+                  className="p-2 flex items-center justify-between hover:bg-slate-50 text-xs transition"
                 >
-                  <div className="flex items-center space-x-2.5 truncate mr-2">
-                    <span className="w-6 h-6 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center text-[10px] shrink-0 font-mono">
+                  <div className="flex items-center space-x-2 truncate mr-2">
+                    <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center text-[10px] shrink-0 font-mono">
                       {idx + 1}
                     </span>
                     <div className="truncate">
@@ -1213,7 +1224,7 @@ export const DailyAttendance: React.FC = () => {
                       type="button"
                       disabled={idx === 0}
                       onClick={() => handleMoveEmployee(emp.id, 'up')}
-                      className="px-2 py-1 bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 disabled:opacity-30 rounded text-[11px] font-bold border transition flex items-center space-x-0.5"
+                      className="px-2 py-1 bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 disabled:opacity-30 rounded text-[11px] font-bold border transition flex items-center space-x-0.5 cursor-pointer"
                       title="উপরে নিন (আগে দিন)"
                     >
                       <ArrowUp className="w-3 h-3" />
@@ -1223,7 +1234,7 @@ export const DailyAttendance: React.FC = () => {
                       type="button"
                       disabled={idx === activeEmployees.length - 1}
                       onClick={() => handleMoveEmployee(emp.id, 'down')}
-                      className="px-2 py-1 bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 disabled:opacity-30 rounded text-[11px] font-bold border transition flex items-center space-x-0.5"
+                      className="px-2 py-1 bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 disabled:opacity-30 rounded text-[11px] font-bold border transition flex items-center space-x-0.5 cursor-pointer"
                       title="নিচে নিন (পরে দিন)"
                     >
                       <ArrowDown className="w-3 h-3" />
@@ -1238,14 +1249,14 @@ export const DailyAttendance: React.FC = () => {
               <button
                 type="button"
                 onClick={handleResetEmployeeOrder}
-                className="text-xs text-rose-600 hover:text-rose-800 font-bold hover:underline"
+                className="text-xs text-rose-600 hover:text-rose-800 font-bold hover:underline cursor-pointer"
               >
-                ডিফল্ট পদবি অনুযায়ী রিসেট করুন
+                ডিফল্ট রিসেট করুন
               </button>
               <button
                 type="button"
                 onClick={() => setIsReorderModalOpen(false)}
-                className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold"
+                className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold cursor-pointer"
               >
                 সম্পন্ন / বন্ধ করুন
               </button>

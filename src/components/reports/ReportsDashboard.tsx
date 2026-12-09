@@ -641,19 +641,16 @@ export const ReportsDashboard: React.FC = () => {
 
           {/* Report 3: Production */}
           {reportType === 'production' && (
-            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-              <table className="w-full text-xs text-left">
+            <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-xs">
+              <table className="w-full text-[11px] sm:text-xs text-left">
                 <thead className="bg-slate-100 text-slate-700 font-bold border-b">
                   <tr>
-                    <th className="p-3">তারিখ</th>
-                    <th className="p-3">পার্টির নাম</th>
-                    <th className="p-3">বইয়ের নাম</th>
-                    <th className="p-3 text-center">ফর্মা</th>
-                    <th className="p-3 text-center">প্লেট</th>
-                    <th className="p-3 text-center">ছাপা</th>
-                    <th className="p-3 text-center">কপি</th>
-                    <th className="p-3 text-center">রিম</th>
-                    <th className="p-3 text-center">বিল অবস্থা</th>
+                    <th className="px-2 py-2.5">তারিখ</th>
+                    <th className="px-2 py-2.5">পার্টি ও বই</th>
+                    <th className="px-2 py-2.5 text-center">ফর্মা / প্লেট</th>
+                    <th className="px-2 py-2.5 text-center">ছাপা / কপি</th>
+                    <th className="px-2 py-2.5 text-center">রিম</th>
+                    <th className="px-2 py-2.5 text-center">বিল অবস্থা</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
@@ -662,15 +659,21 @@ export const ReportsDashboard: React.FC = () => {
                     const book = db.books.find((b) => b.id === p.bookId);
                     return (
                       <tr key={p.id} className="hover:bg-slate-50">
-                        <td className="p-3">{formatDate(p.date, lang)}</td>
-                        <td className="p-3 font-bold">{party?.name}</td>
-                        <td className="p-3">{book?.name}</td>
-                        <td className="p-3 text-center">{p.forma}</td>
-                        <td className="p-3 text-center">{p.plates}</td>
-                        <td className="p-3 text-center">{p.chhapa}</td>
-                        <td className="p-3 text-center">{p.copies}</td>
-                        <td className="p-3 text-center font-bold text-emerald-800">{p.reams}</td>
-                        <td className="p-3 text-center">
+                        <td className="px-2 py-2.5">{formatDate(p.date, lang)}</td>
+                        <td className="px-2 py-2.5">
+                          <span className="font-bold text-slate-900 block">{party?.name}</span>
+                          <span className="text-[10.5px] text-slate-600 block">{book?.name}</span>
+                        </td>
+                        <td className="px-2 py-2.5 text-center tabular-nums">
+                          <span>{p.forma} ফর্মা</span>
+                          <span className="text-[10px] text-slate-500 block">{p.plates} প্লেট</span>
+                        </td>
+                        <td className="px-2 py-2.5 text-center tabular-nums">
+                          <span>{p.chhapa} ছাপা</span>
+                          <span className="text-[10px] text-slate-500 block">{p.copies} কপি</span>
+                        </td>
+                        <td className="px-2 py-2.5 text-center font-bold text-emerald-800">{p.reams}</td>
+                        <td className="px-2 py-2.5 text-center">
                           <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${p.isBilled ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
                             {p.isBilled ? 'বিল হয়েছে' : 'বকেয়া বিল'}
                           </span>
@@ -681,8 +684,8 @@ export const ReportsDashboard: React.FC = () => {
                 </tbody>
                 <tfoot className="bg-slate-100 font-bold border-t">
                   <tr>
-                    <td colSpan={7} className="p-3 text-right">মোট রিম:</td>
-                    <td className="p-3 text-center font-black text-emerald-800">{totalProductionReams} রিম</td>
+                    <td colSpan={4} className="px-2 py-2.5 text-right">মোট রিম:</td>
+                    <td className="px-2 py-2.5 text-center font-black text-emerald-800">{totalProductionReams} রিম</td>
                     <td></td>
                   </tr>
                 </tfoot>

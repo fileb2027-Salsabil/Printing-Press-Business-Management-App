@@ -608,28 +608,28 @@ export const PartyPortalView: React.FC = () => {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
+                <table className="w-full text-[11px] sm:text-xs text-left">
                   <thead className="bg-slate-100 text-slate-700 font-bold border-b">
                     <tr>
-                      <th className="p-3">কোড</th>
-                      <th className="p-3">বইয়ের নাম</th>
-                      <th className="p-3 text-center">ফর্মা</th>
-                      <th className="p-3 text-center">সাইজ</th>
-                      <th className="p-3">বিবরণ / পৃষ্ঠা</th>
+                      <th className="px-2 py-2.5">কোড</th>
+                      <th className="px-2 py-2.5">বইয়ের নাম</th>
+                      <th className="px-2 py-2.5 text-center">ফর্মা</th>
+                      <th className="px-2 py-2.5 text-center">সাইজ</th>
+                      <th className="px-2 py-2.5">বিবরণ / পৃষ্ঠা</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {partyBooks.map((b) => (
                       <tr key={b.id} className="hover:bg-slate-50">
-                        <td className="p-3 font-mono text-slate-500">{b.code || '-'}</td>
-                        <td className="p-3 font-bold text-slate-900">{b.name}</td>
-                        <td className="p-3 text-center font-bold text-indigo-700 tabular-nums">
+                        <td className="px-2 py-2.5 font-mono text-slate-500">{b.code || '-'}</td>
+                        <td className="px-2 py-2.5 font-bold text-slate-900">{b.name}</td>
+                        <td className="px-2 py-2.5 text-center font-bold text-indigo-700 tabular-nums">
                           {formatNumber(b.forma, lang, numFmt)} ফর্মা
                         </td>
-                        <td className="p-3 text-center font-semibold text-slate-700">
+                        <td className="px-2 py-2.5 text-center font-semibold text-slate-700">
                           {b.size || '-'}
                         </td>
-                        <td className="p-3 text-slate-600">{b.pagesInfo || '-'}</td>
+                        <td className="px-2 py-2.5 text-slate-600">{b.pagesInfo || '-'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -659,17 +659,14 @@ export const PartyPortalView: React.FC = () => {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
+                <table className="w-full text-[11px] sm:text-xs text-left">
                   <thead className="bg-slate-100 text-slate-700 font-bold border-b">
                     <tr>
-                      <th className="p-3">তারিখ</th>
-                      <th className="p-3">বইয়ের নাম</th>
-                      <th className="p-3 text-center">ধরন</th>
-                      <th className="p-3 text-center">ফর্মা</th>
-                      <th className="p-3 text-center">সাইজ</th>
-                      <th className="p-3 text-center">ছাপা</th>
-                      <th className="p-3 text-center">কপি</th>
-                      <th className="p-3 text-center">ইনভয়েস নম্বর</th>
+                      <th className="px-2 py-2.5">তারিখ</th>
+                      <th className="px-2 py-2.5">বই ও ধরন</th>
+                      <th className="px-2 py-2.5 text-center">ফর্মা ও সাইজ</th>
+                      <th className="px-2 py-2.5 text-center">ছাপা / কপি</th>
+                      <th className="px-2 py-2.5 text-center">ইনভয়েস নম্বর</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -678,15 +675,15 @@ export const PartyPortalView: React.FC = () => {
                       const inv = partyInvoices.find((i) => i.id === p.invoiceId);
                       return (
                         <tr key={p.id} className="hover:bg-slate-50">
-                          <td className="p-3 whitespace-nowrap tabular-nums">
+                          <td className="px-2 py-2.5 tabular-nums">
                             {formatDate(p.date, lang, numFmt)}
                           </td>
-                          <td className="p-3 font-bold text-slate-900">
-                            {book?.name || 'বই'}
-                          </td>
-                          <td className="p-3 text-center">
+                          <td className="px-2 py-2.5">
+                            <span className="font-bold text-slate-900 block">
+                              {book?.name || 'বই'}
+                            </span>
                             <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                              className={`inline-block mt-0.5 px-1.5 py-0.2 rounded text-[9.5px] font-bold ${
                                 p.itemType === 'cover'
                                   ? 'bg-purple-100 text-purple-800'
                                   : 'bg-blue-100 text-blue-800'
@@ -695,19 +692,23 @@ export const PartyPortalView: React.FC = () => {
                               {p.itemType === 'cover' ? 'কভার' : 'বই'}
                             </span>
                           </td>
-                          <td className="p-3 text-center tabular-nums">
-                            {formatNumber(p.forma, lang, numFmt)}
+                          <td className="px-2 py-2.5 text-center">
+                            <span className="font-bold tabular-nums block">
+                              {formatNumber(p.forma, lang, numFmt)} ফর্মা
+                            </span>
+                            <span className="text-[10px] text-slate-500 font-medium">
+                              {p.paperSize || book?.size || '-'}
+                            </span>
                           </td>
-                          <td className="p-3 text-center font-medium text-slate-700">
-                            {p.paperSize || book?.size || '-'}
+                          <td className="px-2 py-2.5 text-center tabular-nums">
+                            <span className="font-mono block">
+                              ছাপা: {formatNumber(p.chhapa, lang, numFmt)}
+                            </span>
+                            <span className="font-bold text-slate-800 text-[10px]">
+                              কপি: {formatNumber(p.copies, lang, numFmt)}
+                            </span>
                           </td>
-                          <td className="p-3 text-center font-mono tabular-nums">
-                            {formatNumber(p.chhapa, lang, numFmt)}
-                          </td>
-                          <td className="p-3 text-center font-bold text-slate-800 tabular-nums">
-                            {formatNumber(p.copies, lang, numFmt)}
-                          </td>
-                          <td className="p-3 text-center font-mono font-bold text-emerald-700">
+                          <td className="px-2 py-2.5 text-center font-mono font-bold text-emerald-700">
                             {inv?.invoiceNo || 'বিল সম্পন্ন'}
                           </td>
                         </tr>
@@ -825,24 +826,24 @@ export const PartyPortalView: React.FC = () => {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
+                <table className="w-full text-[11px] sm:text-xs text-left">
                   <thead className="bg-slate-100 text-slate-700 font-bold border-b">
                     <tr>
-                      <th className="p-3">তারিখ</th>
-                      <th className="p-3">রসিদ নম্বর</th>
-                      <th className="p-3">মাধ্যম</th>
-                      <th className="p-3">মন্তব্য</th>
-                      <th className="p-3 text-right">পরিমাণ (৳)</th>
+                      <th className="px-2 py-2.5">তারিখ</th>
+                      <th className="px-2 py-2.5">রসিদ নম্বর</th>
+                      <th className="px-2 py-2.5">মাধ্যম</th>
+                      <th className="px-2 py-2.5">মন্তব্য</th>
+                      <th className="px-2 py-2.5 text-right">পরিমাণ (৳)</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {partyCollections.map((col) => (
                       <tr key={col.id} className="hover:bg-slate-50">
-                        <td className="p-3 whitespace-nowrap">{formatDate(col.date, lang, numFmt)}</td>
-                        <td className="p-3 font-mono font-bold text-slate-800">{col.receiptNo}</td>
-                        <td className="p-3 uppercase text-[11px] font-bold text-slate-600">{col.paymentMethod}</td>
-                        <td className="p-3 text-slate-500">{col.notes || '-'}</td>
-                        <td className="p-3 text-right font-bold text-emerald-700">
+                        <td className="px-2 py-2.5">{formatDate(col.date, lang, numFmt)}</td>
+                        <td className="px-2 py-2.5 font-mono font-bold text-slate-800">{col.receiptNo}</td>
+                        <td className="px-2 py-2.5 uppercase text-[10px] font-bold text-slate-600">{col.paymentMethod}</td>
+                        <td className="px-2 py-2.5 text-slate-500">{col.notes || '-'}</td>
+                        <td className="px-2 py-2.5 text-right font-bold text-emerald-700">
                           {formatCurrency(col.amount, lang)}
                         </td>
                       </tr>
@@ -862,15 +863,15 @@ export const PartyPortalView: React.FC = () => {
               <span className="text-xs text-slate-500">মোট {ledgerEntries.length} টি এন্ট্রি</span>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
+              <table className="w-full text-[11px] sm:text-xs text-left">
                 <thead className="bg-slate-100 text-slate-700 font-bold border-b">
                   <tr>
-                    <th className="p-3">তারিখ</th>
-                    <th className="p-3">ভাউচার / রেফ</th>
-                    <th className="p-3">বিবরণ</th>
-                    <th className="p-3 text-right">বিল (৳)</th>
-                    <th className="p-3 text-right">জমা (৳)</th>
-                    <th className="p-3 text-right">অবশিষ্ট বকেয়া (৳)</th>
+                    <th className="px-2 py-2.5">তারিখ</th>
+                    <th className="px-2 py-2.5">ভাউচার / রেফ</th>
+                    <th className="px-2 py-2.5">বিবরণ</th>
+                    <th className="px-2 py-2.5 text-right">বিল (৳)</th>
+                    <th className="px-2 py-2.5 text-right">জমা (৳)</th>
+                    <th className="px-2 py-2.5 text-right">অবশিষ্ট বকেয়া (৳)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -883,16 +884,16 @@ export const PartyPortalView: React.FC = () => {
                   ) : (
                     ledgerEntries.map((row, idx) => (
                       <tr key={idx} className="hover:bg-slate-50">
-                        <td className="p-3 whitespace-nowrap">{formatDate(row.date, lang, numFmt)}</td>
-                        <td className="p-3 font-mono font-semibold">{row.refNo}</td>
-                        <td className="p-3">{row.description}</td>
-                        <td className="p-3 text-right font-semibold text-slate-900">
+                        <td className="px-2 py-2.5">{formatDate(row.date, lang, numFmt)}</td>
+                        <td className="px-2 py-2.5 font-mono font-semibold">{row.refNo}</td>
+                        <td className="px-2 py-2.5">{row.description}</td>
+                        <td className="px-2 py-2.5 text-right font-semibold text-slate-900">
                           {row.debit > 0 ? formatCurrency(row.debit, lang) : '-'}
                         </td>
-                        <td className="p-3 text-right font-semibold text-emerald-700">
+                        <td className="px-2 py-2.5 text-right font-semibold text-emerald-700">
                           {row.credit > 0 ? formatCurrency(row.credit, lang) : '-'}
                         </td>
-                        <td className="p-3 text-right font-bold text-amber-700">
+                        <td className="px-2 py-2.5 text-right font-bold text-amber-700">
                           {formatCurrency(row.runningBalance, lang)}
                         </td>
                       </tr>

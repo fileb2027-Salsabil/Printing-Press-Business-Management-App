@@ -624,15 +624,15 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left text-slate-700">
+              <table className="w-full text-[11px] sm:text-xs text-left text-slate-700">
                 <thead className="bg-slate-100 text-slate-700 font-bold border-b">
                   <tr>
-                    <th className="p-3">তারিখ</th>
-                    <th className="p-3">রেফারেন্স / ভাউচার</th>
-                    <th className="p-3">বিবরণ</th>
-                    <th className="p-3 text-right">বিল / পাওনা (৳)</th>
-                    <th className="p-3 text-right">জমা / কালেকশন (৳)</th>
-                    <th className="p-3 text-right">অবশিষ্ট বকেয়া (৳)</th>
+                    <th className="px-2 py-2.5">তারিখ</th>
+                    <th className="px-2 py-2.5">রেফারেন্স / ভাউচার</th>
+                    <th className="px-2 py-2.5">বিবরণ</th>
+                    <th className="px-2 py-2.5 text-right">বিল / পাওনা (৳)</th>
+                    <th className="px-2 py-2.5 text-right">জমা / কালেকশন (৳)</th>
+                    <th className="px-2 py-2.5 text-right">অবশিষ্ট বকেয়া (৳)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
@@ -645,16 +645,16 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
                   ) : (
                     ledgerEntries.map((row, idx) => (
                       <tr key={idx} className="hover:bg-slate-50 transition">
-                        <td className="p-3 whitespace-nowrap">{formatDate(row.date, lang)}</td>
-                        <td className="p-3 font-mono font-semibold text-slate-800">{row.refNo}</td>
-                        <td className="p-3">{row.description}</td>
-                        <td className="p-3 text-right font-semibold text-slate-900">
+                        <td className="px-2 py-2.5 whitespace-nowrap">{formatDate(row.date, lang)}</td>
+                        <td className="px-2 py-2.5 font-mono font-semibold text-slate-800">{row.refNo}</td>
+                        <td className="px-2 py-2.5">{row.description}</td>
+                        <td className="px-2 py-2.5 text-right font-semibold text-slate-900 whitespace-nowrap">
                           {row.debit > 0 ? formatCurrency(row.debit, lang) : '-'}
                         </td>
-                        <td className="p-3 text-right font-semibold text-emerald-700">
+                        <td className="px-2 py-2.5 text-right font-semibold text-emerald-700 whitespace-nowrap">
                           {row.credit > 0 ? formatCurrency(row.credit, lang) : '-'}
                         </td>
-                        <td className="p-3 text-right font-bold text-amber-700">
+                        <td className="px-2 py-2.5 text-right font-bold text-amber-700 whitespace-nowrap">
                           {formatCurrency(row.runningBalance, lang)}
                         </td>
                       </tr>
@@ -663,14 +663,14 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
                 </tbody>
                 <tfoot className="bg-slate-100 font-bold border-t text-slate-900">
                   <tr>
-                    <td colSpan={3} className="p-3 text-right">সর্বমোট:</td>
-                    <td className="p-3 text-right">
+                    <td colSpan={3} className="px-2 py-2.5 text-right">সর্বমোট:</td>
+                    <td className="px-2 py-2.5 text-right whitespace-nowrap">
                       {formatCurrency(ledgerEntries.reduce((s, r) => s + r.debit, 0), lang)}
                     </td>
-                    <td className="p-3 text-right text-emerald-700">
+                    <td className="px-2 py-2.5 text-right text-emerald-700 whitespace-nowrap">
                       {formatCurrency(ledgerEntries.reduce((s, r) => s + r.credit, 0), lang)}
                     </td>
-                    <td className="p-3 text-right text-amber-700">
+                    <td className="px-2 py-2.5 text-right text-amber-700 whitespace-nowrap">
                       {formatCurrency(balance, lang)}
                     </td>
                   </tr>
@@ -691,25 +691,21 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
               <h3 className="text-sm font-bold text-slate-800">দৈনিক প্রডাকশন ইতিহাস</h3>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
+              <table className="w-full text-[11px] sm:text-xs text-left">
                 <thead className="bg-slate-100 text-slate-700 font-bold border-b">
                   <tr>
-                    <th className="p-3">তারিখ</th>
-                    <th className="p-3">বইয়ের নাম</th>
-                    <th className="p-3">মেশিনম্যান</th>
-                    <th className="p-3 text-center">আইটেম</th>
-                    <th className="p-3 text-center">ফর্মা</th>
-                    <th className="p-3 text-center">প্লেট</th>
-                    <th className="p-3 text-center">ছাপা</th>
-                    <th className="p-3 text-center">কপি</th>
-                    <th className="p-3 text-center">রিম</th>
-                    <th className="p-3 text-center">বিলের অবস্থা</th>
+                    <th className="px-2 py-2.5">তারিখ</th>
+                    <th className="px-2 py-2.5">বই ও মেশিনম্যান</th>
+                    <th className="px-2 py-2.5 text-center">ফর্মা / প্লেট</th>
+                    <th className="px-2 py-2.5 text-center">ছাপা / কপি</th>
+                    <th className="px-2 py-2.5 text-center">রিম</th>
+                    <th className="px-2 py-2.5 text-center">বিলের অবস্থা</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {partyProductions.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="p-6 text-center text-slate-400">
+                      <td colSpan={6} className="p-6 text-center text-slate-400">
                         এই পার্টির কোনো প্রডাকশন রেকর্ড নেই।
                       </td>
                     </tr>
@@ -718,28 +714,38 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
                       const book = db.books.find((b) => b.id === p.bookId);
                       return (
                         <tr key={p.id} className="hover:bg-slate-50">
-                          <td className="p-3 whitespace-nowrap tabular-nums">{formatDate(p.date, lang, numFmt)}</td>
-                          <td className="p-3 font-semibold text-slate-900">{book?.name || 'অজ্ঞাত বই'}</td>
-                          <td className="p-3 whitespace-nowrap font-medium text-slate-700">{p.operatorName || '-'}</td>
-                          <td className="p-3 text-center whitespace-nowrap">
-                            {p.itemType === 'cover' ? (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">
-                                📕 কভার
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
-                                📖 বই
-                              </span>
-                            )}
+                          <td className="px-2 py-2.5 whitespace-nowrap tabular-nums">{formatDate(p.date, lang, numFmt)}</td>
+                          <td className="px-2 py-2.5">
+                            <div className="font-semibold text-slate-900">{book?.name || 'অজ্ঞাত বই'}</div>
+                            <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                              {p.itemType === 'cover' ? (
+                                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">
+                                  📕 কভার
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                                  📖 বই
+                                </span>
+                              )}
+                              {p.operatorName && (
+                                <span className="text-[10px] text-slate-500 font-medium">
+                                  মেশিন: {p.operatorName}
+                                </span>
+                              )}
+                            </div>
                           </td>
-                          <td className="p-3 text-center tabular-nums">{formatNumber(p.forma, lang, numFmt)}</td>
-                          <td className="p-3 text-center tabular-nums">{formatNumber(p.plates, lang, numFmt)}</td>
-                          <td className="p-3 text-center font-mono tabular-nums">{formatNumber(p.chhapa, lang, numFmt)}</td>
-                          <td className="p-3 text-center tabular-nums">{formatNumber(p.copies, lang, numFmt)}</td>
-                          <td className="p-3 text-center font-bold text-emerald-700 tabular-nums">{formatNumber(p.reams, lang, numFmt)}</td>
-                          <td className="p-3 text-center">
+                          <td className="px-2 py-2.5 text-center tabular-nums">
+                            <span className="font-semibold text-slate-900 block">{formatNumber(p.forma, lang, numFmt)} ফর্মা</span>
+                            <span className="text-[10px] text-slate-500 block">{formatNumber(p.plates, lang, numFmt)} প্লেট</span>
+                          </td>
+                          <td className="px-2 py-2.5 text-center tabular-nums">
+                            <span className="font-mono font-semibold text-slate-900 block">{formatNumber(p.chhapa, lang, numFmt)}</span>
+                            <span className="text-[10px] text-slate-500 block">{formatNumber(p.copies, lang, numFmt)} কপি</span>
+                          </td>
+                          <td className="px-2 py-2.5 text-center font-bold text-emerald-700 tabular-nums whitespace-nowrap">{formatNumber(p.reams, lang, numFmt)}</td>
+                          <td className="px-2 py-2.5 text-center">
                             <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                              className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold ${
                                 p.isBilled
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : 'bg-amber-100 text-amber-800'
@@ -765,16 +771,16 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
               <h3 className="text-sm font-bold text-slate-800">বিল ও ইনভয়েসসমূহ</h3>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
+              <table className="w-full text-[11px] sm:text-xs text-left">
                 <thead className="bg-slate-100 text-slate-700 font-bold border-b">
                   <tr>
-                    <th className="p-3">তারিখ</th>
-                    <th className="p-3">ইনভয়েস নম্বর</th>
-                    <th className="p-3 text-right">উপ-মোট</th>
-                    <th className="p-3 text-right">ছাড়</th>
-                    <th className="p-3 text-right">সর্বমোট</th>
-                    <th className="p-3 text-right">প্রাপ্ত টাকা</th>
-                    <th className="p-3 text-right">অবশিষ্ট বকেয়া</th>
+                    <th className="px-2 py-2.5">তারিখ</th>
+                    <th className="px-2 py-2.5">ইনভয়েস নম্বর</th>
+                    <th className="px-2 py-2.5 text-right">উপ-মোট</th>
+                    <th className="px-2 py-2.5 text-right">ছাড়</th>
+                    <th className="px-2 py-2.5 text-right">সর্বমোট</th>
+                    <th className="px-2 py-2.5 text-right">প্রাপ্ত টাকা</th>
+                    <th className="px-2 py-2.5 text-right">অবশিষ্ট বকেয়া</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -787,13 +793,13 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
                   ) : (
                     partyInvoices.map((inv) => (
                       <tr key={inv.id} className="hover:bg-slate-50">
-                        <td className="p-3">{formatDate(inv.date, lang)}</td>
-                        <td className="p-3 font-mono font-bold text-slate-900">{inv.invoiceNo}</td>
-                        <td className="p-3 text-right">{formatCurrency(inv.subtotal, lang)}</td>
-                        <td className="p-3 text-right">{formatCurrency(inv.discount, lang)}</td>
-                        <td className="p-3 text-right font-bold text-slate-900">{formatCurrency(inv.grandTotal, lang)}</td>
-                        <td className="p-3 text-right text-emerald-700 font-semibold">{formatCurrency(inv.paidAmount, lang)}</td>
-                        <td className="p-3 text-right font-black text-amber-700">{formatCurrency(inv.currentDue, lang)}</td>
+                        <td className="px-2 py-2.5 whitespace-nowrap">{formatDate(inv.date, lang)}</td>
+                        <td className="px-2 py-2.5 font-mono font-bold text-slate-900">{inv.invoiceNo}</td>
+                        <td className="px-2 py-2.5 text-right whitespace-nowrap">{formatCurrency(inv.subtotal, lang)}</td>
+                        <td className="px-2 py-2.5 text-right whitespace-nowrap">{formatCurrency(inv.discount, lang)}</td>
+                        <td className="px-2 py-2.5 text-right font-bold text-slate-900 whitespace-nowrap">{formatCurrency(inv.grandTotal, lang)}</td>
+                        <td className="px-2 py-2.5 text-right text-emerald-700 font-semibold whitespace-nowrap">{formatCurrency(inv.paidAmount, lang)}</td>
+                        <td className="px-2 py-2.5 text-right font-black text-amber-700 whitespace-nowrap">{formatCurrency(inv.currentDue, lang)}</td>
                       </tr>
                     ))
                   )}
@@ -810,14 +816,14 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
               <h3 className="text-sm font-bold text-slate-800">কালেকশন / প্রাপ্তি রেকর্ড</h3>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
+              <table className="w-full text-[11px] sm:text-xs text-left">
                 <thead className="bg-slate-100 text-slate-700 font-bold border-b">
                   <tr>
-                    <th className="p-3">তারিখ</th>
-                    <th className="p-3">রসিদ নম্বর</th>
-                    <th className="p-3">পেমেন্ট মাধ্যম</th>
-                    <th className="p-3">মন্তব্য</th>
-                    <th className="p-3 text-right">টাকার পরিমাণ</th>
+                    <th className="px-2 py-2.5">তারিখ</th>
+                    <th className="px-2 py-2.5">রসিদ নম্বর</th>
+                    <th className="px-2 py-2.5">পেমেন্ট মাধ্যম</th>
+                    <th className="px-2 py-2.5">মন্তব্য</th>
+                    <th className="px-2 py-2.5 text-right">টাকার পরিমাণ</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -830,11 +836,11 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
                   ) : (
                     partyCollections.map((col) => (
                       <tr key={col.id} className="hover:bg-slate-50">
-                        <td className="p-3">{formatDate(col.date, lang)}</td>
-                        <td className="p-3 font-mono font-bold">{col.receiptNo}</td>
-                        <td className="p-3 uppercase text-[10px] font-bold text-slate-600">{col.paymentMethod}</td>
-                        <td className="p-3 text-slate-500">{col.notes || '-'}</td>
-                        <td className="p-3 text-right font-bold text-emerald-700">{formatCurrency(col.amount, lang)}</td>
+                        <td className="px-2 py-2.5 whitespace-nowrap">{formatDate(col.date, lang)}</td>
+                        <td className="px-2 py-2.5 font-mono font-bold">{col.receiptNo}</td>
+                        <td className="px-2 py-2.5 uppercase text-[10px] font-bold text-slate-600">{col.paymentMethod}</td>
+                        <td className="px-2 py-2.5 text-slate-500">{col.notes || '-'}</td>
+                        <td className="px-2 py-2.5 text-right font-bold text-emerald-700 whitespace-nowrap">{formatCurrency(col.amount, lang)}</td>
                       </tr>
                     ))
                   )}
@@ -884,112 +890,124 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
 
         {/* Modal: Add Book to Party */}
         {isAddBookModalOpen && (
-          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto">
-            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto">
-              <h3 className="text-base font-bold text-slate-900 mb-2">
-                "{selectedParty.name}" এর জন্য বই যোগ করুন
-              </h3>
+          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+            <div className="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
+              <div className="flex items-center justify-between pb-2 mb-2.5 border-b">
+                <h3 className="text-sm font-bold text-slate-900">
+                  "{selectedParty.name}" এর জন্য বই যোগ করুন
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAddBookModalOpen(false);
+                    setBookSuccessMessage('');
+                  }}
+                  className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
               {bookSuccessMessage && (
-                <div className="mb-4 p-2.5 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2 animate-in fade-in duration-200">
+                <div className="mb-2.5 p-2 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2 animate-in fade-in duration-200">
                   <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>{bookSuccessMessage}</span>
                 </div>
               )}
-              <form onSubmit={handleSaveBook} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">বইয়ের নাম *</label>
-                  <input
-                    type="text"
-                    required
-                    value={bookForm.name}
-                    onChange={(e) => setBookForm({ ...bookForm, name: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-sm"
-                    placeholder="যেমন: সহজ নূরানী কোরআন শিক্ষা"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
+              <form onSubmit={handleSaveBook} className="space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">বইয়ের নাম *</label>
+                    <input
+                      type="text"
+                      required
+                      value={bookForm.name}
+                      onChange={(e) => setBookForm({ ...bookForm, name: e.target.value })}
+                      className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
+                      placeholder="যেমন: সহজ নূরানী কোরআন শিক্ষা"
+                    />
+                  </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">বইয়ের কোড</label>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">বইয়ের কোড</label>
                     <input
                       type="text"
                       value={bookForm.code}
                       onChange={(e) => setBookForm({ ...bookForm, code: e.target.value })}
-                      className="w-full border rounded-lg p-2 text-sm"
+                      className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
                       placeholder="BK-101"
                     />
                   </div>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">ডিফল্ট রেট (৳)</label>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">ডিফল্ট রেট (৳)</label>
                     <SmartNumberInput
                       min={0}
                       fallbackOnBlur={0}
                       value={bookForm.defaultRate}
                       onValueChange={(val) => setBookForm({ ...bookForm, defaultRate: val })}
-                      className="w-full border rounded-lg p-2 text-sm"
+                      className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
                     />
                   </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">ফর্মা সংখ্যা</label>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">ফর্মা সংখ্যা</label>
                     <SmartNumberInput
                       integer
                       min={0}
                       fallbackOnBlur={0}
                       value={bookForm.forma}
                       onValueChange={(val) => setBookForm({ ...bookForm, forma: val })}
-                      className="w-full border rounded-lg p-2 text-sm"
+                      className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">প্লেট সংখ্যা</label>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">প্লেট সংখ্যা</label>
                     <SmartNumberInput
                       integer
                       min={0}
                       fallbackOnBlur={0}
                       value={bookForm.plates}
                       onValueChange={(val) => setBookForm({ ...bookForm, plates: val })}
-                      className="w-full border rounded-lg p-2 text-sm"
+                      className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
                     />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">প্লেটের সাইজ</label>
+                    <select
+                      value={bookForm.size}
+                      onChange={(e) => setBookForm({ ...bookForm, size: e.target.value })}
+                      className="w-full border rounded-lg px-2 py-1.5 text-xs font-bold text-slate-800 bg-white"
+                    >
+                      <option value="২৩×৩৬">২৩×৩৬ (23×36)</option>
+                      <option value="২০×৩০">২০×৩০ (20×30)</option>
+                      <option value="২৫×৩৭">২৫×৩৭ (25×37)</option>
+                      <option value="১৮×২৮">১৮×২৮ (18×28)</option>
+                    </select>
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">প্লেটের সাইজ</label>
-                  <select
-                    value={bookForm.size}
-                    onChange={(e) => setBookForm({ ...bookForm, size: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-sm font-bold text-slate-800 bg-white"
-                  >
-                    <option value="২৩×৩৬">২৩×৩৬ (23×36)</option>
-                    <option value="২০×৩০">২০×৩০ (20×30)</option>
-                    <option value="২৫×৩৭">২৫×৩৭ (25×37)</option>
-                    <option value="১৮×২৮">১৮×২৮ (18×28)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">পৃষ্ঠা সংক্রান্ত বিবরণ</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">পৃষ্ঠা সংক্রান্ত বিবরণ</label>
                   <input
                     type="text"
                     value={bookForm.pagesInfo}
                     onChange={(e) => setBookForm({ ...bookForm, pagesInfo: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-sm"
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
                     placeholder="১২৮ পৃষ্ঠা, ৪ কালার"
                   />
                 </div>
-                <div className="flex justify-end space-x-2 pt-3 border-t">
+                <div className="flex justify-end space-x-2 pt-2.5 border-t">
                   <button
                     type="button"
                     onClick={() => {
                       setIsAddBookModalOpen(false);
                       setBookSuccessMessage('');
                     }}
-                    className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
+                    className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
                   >
                     সম্পন্ন / বন্ধ করুন
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-xs"
+                    className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-xs"
                   >
                     বই সংরক্ষণ (নতুন এন্ট্রি চালু থাকবে)
                   </button>
@@ -1001,91 +1019,107 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
 
         {/* Modal: Add Collection for Party */}
         {isAddCollectionModalOpen && (
-          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto">
-            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto">
-              <h3 className="text-base font-bold text-slate-900 mb-2">
-                "{selectedParty.name}" এর কালেকশন জমা
-              </h3>
-              <p className="text-xs text-amber-700 bg-amber-50 p-2 rounded mb-4">
-                বর্তমান বকেয়া: <b>{formatCurrency(balance, lang)}</b>
-              </p>
+          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+            <div className="bg-white rounded-2xl max-w-xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
+              <div className="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b">
+                <div className="flex items-center flex-wrap gap-2">
+                  <h3 className="text-sm font-bold text-slate-900">
+                    "{selectedParty.name}" এর কালেকশন জমা
+                  </h3>
+                  <span className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg">
+                    বকেয়া: <b>{formatCurrency(balance, lang)}</b>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAddCollectionModalOpen(false);
+                    setCollectionSuccessMessage('');
+                  }}
+                  className="text-slate-400 hover:text-slate-600 p-1 rounded-lg shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
               {collectionSuccessMessage && (
-                <div className="mb-4 p-2.5 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2 animate-in fade-in duration-200">
+                <div className="mb-2.5 p-2 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2 animate-in fade-in duration-200">
                   <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>{collectionSuccessMessage}</span>
                 </div>
               )}
-              <form onSubmit={handleSaveCollection} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">জমার পরিমাণ (টাকা) *</label>
-                  <SmartNumberInput
-                    required
-                    min={0}
-                    fallbackOnBlur={0}
-                    value={collectionForm.amount}
-                    onValueChange={(val) => setCollectionForm({ ...collectionForm, amount: val })}
-                    className="w-full border rounded-lg p-2.5 text-base font-bold text-emerald-800"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
+              <form onSubmit={handleSaveCollection} className="space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">তারিখ</label>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">জমার পরিমাণ (টাকা) *</label>
+                    <SmartNumberInput
+                      required
+                      min={0}
+                      fallbackOnBlur={0}
+                      value={collectionForm.amount}
+                      onValueChange={(val) => setCollectionForm({ ...collectionForm, amount: val })}
+                      className="w-full border rounded-lg px-2.5 py-1.5 text-sm font-bold text-emerald-800"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">পেমেন্ট মাধ্যম</label>
+                    <select
+                      value={collectionForm.paymentMethod}
+                      onChange={(e) => setCollectionForm({ ...collectionForm, paymentMethod: e.target.value as any })}
+                      className="w-full border rounded-lg px-2.5 py-2 text-xs bg-white"
+                    >
+                      <option value="cash">নগদ (Cash)</option>
+                      <option value="bank">ব্যাংক (Bank)</option>
+                      <option value="bkash">বিকাশ (bKash)</option>
+                      <option value="nagad">নগদ (Nagad)</option>
+                      <option value="rocket">রকেট (Rocket)</option>
+                      <option value="other">অন্যান্য</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">তারিখ</label>
                     <input
                       type="date"
                       value={collectionForm.date}
                       onChange={(e) => setCollectionForm({ ...collectionForm, date: e.target.value })}
-                      className="w-full border rounded-lg p-2 text-xs"
+                      className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">রসিদ নম্বর</label>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">রসিদ নম্বর</label>
                     <input
                       type="text"
                       value={collectionForm.receiptNo}
                       onChange={(e) => setCollectionForm({ ...collectionForm, receiptNo: e.target.value })}
-                      className="w-full border rounded-lg p-2 text-xs"
+                      className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">পেমেন্ট মাধ্যম</label>
-                  <select
-                    value={collectionForm.paymentMethod}
-                    onChange={(e) => setCollectionForm({ ...collectionForm, paymentMethod: e.target.value as any })}
-                    className="w-full border rounded-lg p-2 text-xs"
-                  >
-                    <option value="cash">নগদ (Cash)</option>
-                    <option value="bank">ব্যাংক (Bank)</option>
-                    <option value="bkash">বিকাশ (bKash)</option>
-                    <option value="nagad">নগদ (Nagad)</option>
-                    <option value="rocket">রকেট (Rocket)</option>
-                    <option value="other">অন্যান্য</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">মন্তব্য</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">মন্তব্য</label>
                   <input
                     type="text"
                     value={collectionForm.notes}
                     onChange={(e) => setCollectionForm({ ...collectionForm, notes: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs"
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
                     placeholder="চেক নম্বর বা ট্রানজেকশন বিবরণ"
                   />
                 </div>
-                <div className="flex justify-end space-x-2 pt-3 border-t">
+                <div className="flex justify-end space-x-2 pt-2.5 border-t">
                   <button
                     type="button"
                     onClick={() => {
                       setIsAddCollectionModalOpen(false);
                       setCollectionSuccessMessage('');
                     }}
-                    className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
+                    className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
                   >
                     সম্পন্ন / বন্ধ করুন
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-xs"
+                    className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-xs"
                   >
                     কালেকশন জমা (নতুন এন্ট্রি চালু থাকবে)
                   </button>
@@ -1097,33 +1131,32 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
 
         {/* Quick Modal: Party Portal Login Credentials (Owner/Manager/Super Admin Only) */}
         {isQuickPortalModalOpen && canManagePartyPortal && (
-          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto">
-            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border my-auto space-y-4">
-              <div className="flex items-center justify-between border-b pb-3">
+          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+            <div className="bg-white rounded-2xl max-w-lg w-full p-4 shadow-2xl border my-auto space-y-2.5 max-h-[95vh] overflow-y-auto">
+              <div className="flex items-center justify-between border-b pb-2">
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 flex items-center gap-1.5">
+                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
                     <KeyRound className="w-4 h-4 text-indigo-600" />
-                    <span>পার্টি পোর্টাল লগইন সেটআপ</span>
+                    <span>পার্টি পোর্টাল লগইন সেটআপ — {selectedParty.name}</span>
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">{selectedParty.name}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsQuickPortalModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-600"
+                  className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
               {portalError && (
-                <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-bold">
+                <div className="p-2 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-bold">
                   {portalError}
                 </div>
               )}
 
-              <form onSubmit={handleSaveQuickPortal} className="space-y-3.5 text-xs">
-                <label className="flex items-center justify-between p-3 bg-indigo-50/60 border border-indigo-200 rounded-xl cursor-pointer">
+              <form onSubmit={handleSaveQuickPortal} className="space-y-2.5 text-xs">
+                <label className="flex items-center justify-between p-2.5 bg-indigo-50/60 border border-indigo-200 rounded-xl cursor-pointer">
                   <div>
                     <span className="font-bold text-indigo-950 block">পার্টি পোর্টাল অ্যাক্সেস চালু করুন</span>
                     <span className="text-[11px] text-indigo-700">পার্টি নিজের বই, বিলকৃত কাজ ও বকেয়া দেখতে পারবে</span>
@@ -1136,49 +1169,51 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
                   />
                 </label>
 
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">পার্টি লগইন আইডি (ইংরেজি অক্ষর/সংখ্যা)</label>
-                  <input
-                    type="text"
-                    value={portalForm.loginId}
-                    onChange={(e) => setPortalForm((p) => ({ ...p, loginId: e.target.value }))}
-                    placeholder="যেমন: almadina01"
-                    className="w-full border border-slate-300 rounded-lg p-2.5 font-mono font-bold text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর)</label>
-                  <div className="relative">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-0.5">পার্টি লগইন আইডি</label>
                     <input
-                      type={showPortalPwd ? 'text' : 'password'}
-                      value={portalForm.password}
-                      onChange={(e) => setPortalForm((p) => ({ ...p, password: e.target.value }))}
-                      placeholder="পার্টির লগইন পাসওয়ার্ড"
-                      className="w-full border border-slate-300 rounded-lg p-2.5 pr-12 font-medium text-sm"
+                      type="text"
+                      value={portalForm.loginId}
+                      onChange={(e) => setPortalForm((p) => ({ ...p, loginId: e.target.value }))}
+                      placeholder="যেমন: almadina01"
+                      className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-bold text-xs"
                     />
-                    <button
-                      type="button"
-                      onClick={() => setShowPortalPwd(!showPortalPwd)}
-                      className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
-                    >
-                      {showPortalPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-0.5">পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর)</label>
+                    <div className="relative">
+                      <input
+                        type={showPortalPwd ? 'text' : 'password'}
+                        value={portalForm.password}
+                        onChange={(e) => setPortalForm((p) => ({ ...p, password: e.target.value }))}
+                        placeholder="পার্টির লগইন পাসওয়ার্ড"
+                        className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 pr-9 font-medium text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPortalPwd(!showPortalPwd)}
+                        className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600"
+                      >
+                        {showPortalPwd ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex justify-end space-x-2 pt-3 border-t">
+                <div className="flex justify-end space-x-2 pt-2 border-t">
                   <button
                     type="button"
                     onClick={() => setIsQuickPortalModalOpen(false)}
-                    className="px-4 py-2 border rounded-lg font-bold text-slate-600 hover:bg-slate-50"
+                    className="px-3.5 py-1.5 border rounded-lg font-bold text-slate-600 hover:bg-slate-50"
                   >
                     বাতিল
                   </button>
                   <button
                     type="submit"
                     disabled={savingPortal}
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold shadow-xs"
+                    className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold shadow-xs"
                   >
                     {savingPortal ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
                   </button>
@@ -1463,203 +1498,222 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
 
       {/* Modal: Add/Edit Party */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-slate-900 mb-4">
-              {editingParty ? 'পার্টির তথ্য সংশোধন' : 'নতুন কাস্টমার / পার্টি যোগ করুন'}
-            </h3>
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 mb-2.5 border-b">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                {editingParty ? 'পার্টির তথ্য সংশোধন' : 'নতুন কাস্টমার / পার্টি যোগ করুন'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsAddModalOpen(false);
+                  setPartySuccessMessage('');
+                  setPortalError('');
+                }}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
             {partySuccessMessage && (
-              <div className="mb-4 p-3 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2 animate-in fade-in duration-200">
+              <div className="mb-2.5 p-2 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2 animate-in fade-in duration-200">
                 <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>{partySuccessMessage}</span>
               </div>
             )}
-            <form onSubmit={handleSaveParty} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">পার্টির নাম *</label>
-                <input
-                  type="text"
-                  required
-                  value={partyForm.name}
-                  onChange={(e) => setPartyForm({ ...partyForm, name: e.target.value })}
-                  placeholder="যেমন: আল-মদিনা পাবলিকেশন্স"
-                  className="w-full border rounded-lg p-2.5 text-sm"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">যোগাযোগকারী ব্যক্তি</label>
-                  <input
-                    type="text"
-                    value={partyForm.contactPerson}
-                    onChange={(e) => setPartyForm({ ...partyForm, contactPerson: e.target.value })}
-                    placeholder="মালিক বা ম্যানেজারের নাম"
-                    className="w-full border rounded-lg p-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">ফোন নম্বর *</label>
-                  <input
-                    type="text"
-                    required
-                    value={partyForm.phone}
-                    onChange={(e) => setPartyForm({ ...partyForm, phone: e.target.value })}
-                    placeholder="০১৭XX-XXXXXX"
-                    className="w-full border rounded-lg p-2 text-sm"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">ঠিকানা</label>
-                <input
-                  type="text"
-                  value={partyForm.address}
-                  onChange={(e) => setPartyForm({ ...partyForm, address: e.target.value })}
-                  placeholder="৩৮ বাংলাবাজার, ঢাকা"
-                  className="w-full border rounded-lg p-2.5 text-sm"
-                />
-              </div>
-
-              {/* Optional Customer Photo / Logo */}
-              <div className="border border-slate-200 p-3 rounded-xl bg-slate-50/70 space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-700 flex items-center space-x-1.5">
-                    <ImageIcon className="w-4 h-4 text-emerald-700" />
-                    <span>কাস্টমার / পার্টির ছবি বা লোগো (ঐচ্ছিক - বাধ্যতামূলক না)</span>
-                  </label>
-                  <label className="cursor-pointer text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-white border border-emerald-300 px-2.5 py-1 rounded-lg flex items-center space-x-1 shadow-2xs">
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>{partyForm.photoUrl ? 'ছবি পরিবর্তন' : 'ছবি আপলোড'}</span>
-                    <input type="file" accept="image/*" onChange={handlePartyPhotoUpload} className="hidden" />
-                  </label>
-                </div>
-
-                {partyForm.photoUrl && (
-                  <div className="flex items-center space-x-3 p-2 bg-white rounded-lg border border-slate-200">
-                    <img
-                      src={partyForm.photoUrl}
-                      alt="Party Preview"
-                      className="w-12 h-12 rounded-lg object-cover border shadow-xs"
+            <form onSubmit={handleSaveParty} className="space-y-2.5">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                {/* Left Column: Party Core Info */}
+                <div className="md:col-span-6 space-y-2.5">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">পার্টির নাম *</label>
+                    <input
+                      type="text"
+                      required
+                      value={partyForm.name}
+                      onChange={(e) => setPartyForm({ ...partyForm, name: e.target.value })}
+                      placeholder="যেমন: আল-মদিনা পাবলিকেশন্স"
+                      className="w-full border rounded-lg px-2.5 py-1.5 text-xs font-medium"
                     />
-                    <div className="flex-1">
-                      <span className="text-xs font-bold text-slate-800 block">ছবি যুক্ত হয়েছে</span>
-                      <button
-                        type="button"
-                        onClick={() => setPartyForm((prev) => ({ ...prev, photoUrl: '' }))}
-                        className="text-[11px] text-rose-600 font-bold hover:underline"
-                      >
-                        ছবি মুছে ফেলুন
-                      </button>
-                    </div>
                   </div>
-                )}
-                {partyPhotoError && (
-                  <p className="text-[11px] text-rose-600 font-semibold">{partyPhotoError}</p>
-                )}
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">ইমেইল</label>
-                  <input
-                    type="email"
-                    value={partyForm.email}
-                    onChange={(e) => setPartyForm({ ...partyForm, email: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">প্রাথমিক বকেয়া (৳)</label>
-                  <SmartNumberInput
-                    min={0}
-                    fallbackOnBlur={0}
-                    value={partyForm.openingDue}
-                    onValueChange={(val) => setPartyForm({ ...partyForm, openingDue: val })}
-                    className="w-full border rounded-lg p-2 text-sm"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">মন্তব্য</label>
-                <textarea
-                  rows={2}
-                  value={partyForm.notes}
-                  onChange={(e) => setPartyForm({ ...partyForm, notes: e.target.value })}
-                  className="w-full border rounded-lg p-2 text-xs"
-                />
-              </div>
-
-              {/* Optional Party Portal Login & Password — STRICTLY Owner, Manager, or Super Admin ONLY */}
-              {canManagePartyPortal && (
-                <div className="border border-indigo-200 bg-indigo-50/50 p-3.5 rounded-xl space-y-3 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center space-x-1.5">
-                      <KeyRound className="w-4 h-4 text-indigo-600 shrink-0" />
-                      <span className="font-bold text-indigo-950">
-                        পার্টি পোর্টাল লগইন আইডি ও পাসওয়ার্ড (ঐচ্ছিক - বাধ্যতামূলক না)
-                      </span>
-                    </div>
-                    <label className="flex items-center space-x-1.5 cursor-pointer shrink-0">
-                      <input
-                        type="checkbox"
-                        checked={portalForm.enabled}
-                        onChange={(e) =>
-                          setPortalForm((prev) => ({ ...prev, enabled: e.target.checked }))
-                        }
-                        className="w-4 h-4 accent-indigo-600"
-                      />
-                      <span className="font-bold text-indigo-800">চালু</span>
-                    </label>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                        লগইন আইডি (ইংরেজি অক্ষর/সংখ্যা)
-                      </label>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">যোগাযোগকারী ব্যক্তি</label>
                       <input
                         type="text"
-                        value={portalForm.loginId}
-                        onChange={(e) =>
-                          setPortalForm((prev) => ({ ...prev, loginId: e.target.value }))
-                        }
-                        placeholder="যেমন: almadina01"
-                        className="w-full border border-indigo-200 rounded-lg p-2 bg-white font-mono font-bold text-xs"
+                        value={partyForm.contactPerson}
+                        onChange={(e) => setPartyForm({ ...partyForm, contactPerson: e.target.value })}
+                        placeholder="মালিক বা ম্যানেজারের নাম"
+                        className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                        পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর)
-                      </label>
-                      <div className="relative">
-                        <input
-                          type={showPortalPwd ? 'text' : 'password'}
-                          value={portalForm.password}
-                          onChange={(e) =>
-                            setPortalForm((prev) => ({ ...prev, password: e.target.value }))
-                          }
-                          placeholder="লগইন পাসওয়ার্ড দিন"
-                          className="w-full border border-indigo-200 rounded-lg p-2 pr-9 bg-white text-xs font-medium"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPortalPwd(!showPortalPwd)}
-                          className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600"
-                        >
-                          {showPortalPwd ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                        </button>
-                      </div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">ফোন নম্বর *</label>
+                      <input
+                        type="text"
+                        required
+                        value={partyForm.phone}
+                        onChange={(e) => setPartyForm({ ...partyForm, phone: e.target.value })}
+                        placeholder="০১৭XX-XXXXXX"
+                        className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
+                      />
                     </div>
                   </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">ঠিকানা</label>
+                    <input
+                      type="text"
+                      value={partyForm.address}
+                      onChange={(e) => setPartyForm({ ...partyForm, address: e.target.value })}
+                      placeholder="৩৮ বাংলাবাজার, ঢাকা"
+                      className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">ইমেইল</label>
+                      <input
+                        type="email"
+                        value={partyForm.email}
+                        onChange={(e) => setPartyForm({ ...partyForm, email: e.target.value })}
+                        className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">প্রাথমিক বকেয়া (৳)</label>
+                      <SmartNumberInput
+                        min={0}
+                        fallbackOnBlur={0}
+                        value={partyForm.openingDue}
+                        onValueChange={(val) => setPartyForm({ ...partyForm, openingDue: val })}
+                        className="w-full border rounded-lg px-2.5 py-1.5 text-xs font-bold"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">মন্তব্য</label>
+                    <input
+                      type="text"
+                      value={partyForm.notes}
+                      onChange={(e) => setPartyForm({ ...partyForm, notes: e.target.value })}
+                      placeholder="অন্য কোনো তথ্য বা নোট..."
+                      className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                </div>
 
-                  {portalError && (
-                    <p className="text-[11px] font-bold text-rose-600 bg-rose-50 border border-rose-200 p-2 rounded-lg">
-                      {portalError}
-                    </p>
+                {/* Right Column: Photo & Portal Setup */}
+                <div className="md:col-span-6 space-y-2.5">
+                  <div className="border border-slate-200 p-2.5 rounded-xl bg-slate-50/70 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-[11px] font-semibold text-slate-700 flex items-center space-x-1">
+                        <ImageIcon className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                        <span>পার্টির ছবি / লোগো (ঐচ্ছিক)</span>
+                      </label>
+                      <label className="cursor-pointer text-[11px] font-bold text-emerald-700 hover:text-emerald-800 bg-white border border-emerald-300 px-2 py-1 rounded-lg flex items-center space-x-1 shadow-2xs shrink-0">
+                        <Upload className="w-3 h-3" />
+                        <span>{partyForm.photoUrl ? 'পরিবর্তন' : 'আপলোড'}</span>
+                        <input type="file" accept="image/*" onChange={handlePartyPhotoUpload} className="hidden" />
+                      </label>
+                    </div>
+                    {partyForm.photoUrl && (
+                      <div className="flex items-center space-x-2.5 p-1.5 bg-white rounded-lg border border-slate-200">
+                        <img
+                          src={partyForm.photoUrl}
+                          alt="Party Preview"
+                          className="w-10 h-10 rounded-lg object-cover border shadow-xs"
+                        />
+                        <div className="flex-1 flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-slate-800">ছবি যুক্ত হয়েছে</span>
+                          <button
+                            type="button"
+                            onClick={() => setPartyForm((prev) => ({ ...prev, photoUrl: '' }))}
+                            className="text-[11px] text-rose-600 font-bold hover:underline"
+                          >
+                            মুছে ফেলুন
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {partyPhotoError && (
+                      <p className="text-[11px] text-rose-600 font-semibold">{partyPhotoError}</p>
+                    )}
+                  </div>
+
+                  {canManagePartyPortal && (
+                    <div className="border border-indigo-200 bg-indigo-50/50 p-2.5 rounded-xl space-y-2 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center space-x-1.5">
+                          <KeyRound className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                          <span className="font-bold text-indigo-950 text-[11px]">
+                            পার্টি পোর্টাল লগইন (ঐচ্ছিক)
+                          </span>
+                        </div>
+                        <label className="flex items-center space-x-1.5 cursor-pointer shrink-0">
+                          <input
+                            type="checkbox"
+                            checked={portalForm.enabled}
+                            onChange={(e) =>
+                              setPortalForm((prev) => ({ ...prev, enabled: e.target.checked }))
+                            }
+                            className="w-3.5 h-3.5 accent-indigo-600"
+                          />
+                          <span className="font-bold text-indigo-800 text-[11px]">চালু</span>
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
+                            লগইন আইডি
+                          </label>
+                          <input
+                            type="text"
+                            value={portalForm.loginId}
+                            onChange={(e) =>
+                              setPortalForm((prev) => ({ ...prev, loginId: e.target.value }))
+                            }
+                            placeholder="যেমন: almadina01"
+                            className="w-full border border-indigo-200 rounded-lg px-2 py-1.5 bg-white font-mono font-bold text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
+                            পাসওয়ার্ড (৪+ অক্ষর)
+                          </label>
+                          <div className="relative">
+                            <input
+                              type={showPortalPwd ? 'text' : 'password'}
+                              value={portalForm.password}
+                              onChange={(e) =>
+                                setPortalForm((prev) => ({ ...prev, password: e.target.value }))
+                              }
+                              placeholder="পাসওয়ার্ড"
+                              className="w-full border border-indigo-200 rounded-lg px-2 py-1.5 pr-8 bg-white text-xs font-medium"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPortalPwd(!showPortalPwd)}
+                              className="absolute right-2 top-2 text-slate-400 hover:text-slate-600"
+                            >
+                              {showPortalPwd ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {portalError && (
+                        <p className="text-[11px] font-bold text-rose-600 bg-rose-50 border border-rose-200 p-1.5 rounded-lg">
+                          {portalError}
+                        </p>
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
+              </div>
 
-              <div className="flex justify-end space-x-2 pt-3 border-t">
+              <div className="flex justify-end space-x-2 pt-2.5 border-t">
                 <button
                   type="button"
                   onClick={() => {
@@ -1667,14 +1721,14 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
                     setPartySuccessMessage('');
                     setPortalError('');
                   }}
-                  className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
+                  className="px-4 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
                 >
                   {editingParty ? 'বাতিল' : 'সম্পন্ন / বন্ধ করুন'}
                 </button>
                 <button
                   type="submit"
                   disabled={savingPortal}
-                  className="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-xs"
+                  className="px-5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-xs"
                 >
                   {savingPortal
                     ? 'সংরক্ষণ হচ্ছে...'

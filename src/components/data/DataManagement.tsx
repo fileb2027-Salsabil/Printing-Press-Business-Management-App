@@ -565,20 +565,20 @@ export const DataManagement: React.FC = () => {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
+            <table className="w-full text-[11px] sm:text-xs text-left">
               <thead className="bg-slate-100 text-slate-700 font-bold uppercase text-[10px]">
                 <tr>
-                  <th className="p-3 rounded-l-lg">তারিখ ও সময়</th>
-                  <th className="p-3">মোট রেকর্ড</th>
-                  <th className="p-3">হিসাবের সারসংক্ষেপ</th>
-                  <th className="p-3 text-right rounded-r-lg">অ্যাকশন</th>
+                  <th className="px-2 py-2.5 rounded-l-lg">তারিখ ও সময়</th>
+                  <th className="px-2 py-2.5">মোট রেকর্ড</th>
+                  <th className="px-2 py-2.5">হিসাবের সারসংক্ষেপ</th>
+                  <th className="px-2 py-2.5 text-right rounded-r-lg">অ্যাকশন</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {autoSnapshots.map((snap, idx) => (
                   <tr key={snap.id} className="hover:bg-slate-50 transition">
-                    <td className="p-3 font-semibold text-slate-900 whitespace-nowrap">
-                      <div className="flex items-center space-x-2">
+                    <td className="px-2 py-2.5 font-semibold text-slate-900">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         {idx === 0 && (
                           <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
                             লেটেস্ট
@@ -587,20 +587,20 @@ export const DataManagement: React.FC = () => {
                         <span>{snap.date} • {snap.time}</span>
                       </div>
                     </td>
-                    <td className="p-3 font-bold text-slate-700">
+                    <td className="px-2 py-2.5 font-bold text-slate-700">
                       {snap.totalRecords} টি এন্ট্রি
                     </td>
-                    <td className="p-3 text-slate-600">
+                    <td className="px-2 py-2.5 text-slate-600">
                       {snap.summary}
                     </td>
-                    <td className="p-3 text-right whitespace-nowrap">
+                    <td className="px-2 py-2.5 text-right">
                       {isReadOnly ? (
                         <span className="text-[11px] font-semibold text-slate-400">শুধু প্রদর্শন</span>
                       ) : (
-                        <div className="flex items-center justify-end space-x-2">
+                        <div className="flex flex-wrap items-center justify-end gap-1.5">
                           <button
                             onClick={() => setRestoreConfirmSnapshotId(snap.id)}
-                            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center space-x-1 shadow-2xs transition"
+                            className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold flex items-center space-x-1 shadow-2xs transition"
                             title="এই সময়ের হিসাবে ডেটাবেজ ফিরিয়ে নিন"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
@@ -721,22 +721,19 @@ export const DataManagement: React.FC = () => {
 
       {/* Modal: Reset Confirmation (Super Admin, Admin & Manager only) */}
       {canManageResetAndDemo && isResetModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-rose-300 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center space-x-3 text-rose-600">
-              <ShieldAlert className="w-8 h-8 shrink-0" />
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-4 shadow-2xl border border-rose-300 space-y-2.5 my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center space-x-2.5 text-rose-600 pb-2 border-b border-rose-100">
+              <ShieldAlert className="w-7 h-7 shrink-0" />
               <div>
-                <h3 className="text-base font-black text-rose-700">সতর্কতা: ডেটাবেজ রিসেট</h3>
-                <p className="text-xs text-slate-500">এই কাজটির পরে কোনো হিসাব ফেরত পাওয়া যাবে না</p>
+                <h3 className="text-sm sm:text-base font-black text-rose-700">সতর্কতা: ডেটাবেজ রিসেট</h3>
+                <p className="text-[11px] text-slate-500">এই কাজটির পরে কোনো হিসাব ফেরত পাওয়া যাবে না</p>
               </div>
             </div>
 
-            <div className="bg-rose-50 border border-rose-200 p-3 rounded-xl text-xs text-rose-800 space-y-1">
+            <div className="bg-rose-50 border border-rose-200 p-2.5 rounded-xl text-xs text-rose-800 space-y-0.5">
               <p className="font-bold">• সমস্ত প্রডাকশন, বিল, কালেকশন, হাজিরা ও ব্যয় মুছে যাবে।</p>
               <p>• তবে আপনার প্রতিষ্ঠানের নাম, লোগো, মালিক/ম্যানেজার ও সেটিংস সংরক্ষিত থাকবে।</p>
-              <p className="text-[11px] font-semibold text-slate-600 pt-1">
-                রিসেটের আগে ব্যাকআপ ফাইল ডাউনলোড করে রাখা উত্তম।
-              </p>
             </div>
 
             {resetError && (
@@ -751,45 +748,47 @@ export const DataManagement: React.FC = () => {
               </p>
             )}
 
-            <form onSubmit={handleConfirmReset} className="space-y-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  অ্যাডমিন পিন / পাসওয়ার্ড (ডিফল্ট: 1234)
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={adminPin}
-                  onChange={(e) => setAdminPin(e.target.value)}
-                  placeholder="PIN"
-                  className="w-full border rounded-lg p-2 text-sm text-center font-mono"
-                />
+            <form onSubmit={handleConfirmReset} className="space-y-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
+                    অ্যাডমিন পিন (ডিফল্ট: 1234)
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={adminPin}
+                    onChange={(e) => setAdminPin(e.target.value)}
+                    placeholder="PIN"
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs text-center font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
+                    লিখুন: <b className="text-rose-600">নিশ্চিত</b> বা <b className="text-rose-600">RESET</b>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={confirmText}
+                    onChange={(e) => setConfirmText(e.target.value)}
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs text-center font-bold"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  নিশ্চিত করতে বক্সে লিখুন: <b className="text-rose-600">নিশ্চিত</b> অথবা <b className="text-rose-600">RESET</b>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={confirmText}
-                  onChange={(e) => setConfirmText(e.target.value)}
-                  className="w-full border rounded-lg p-2 text-sm text-center font-bold"
-                />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-3 border-t">
+              <div className="flex justify-end space-x-2 pt-2 border-t">
                 <button
                   type="button"
                   onClick={() => setIsResetModalOpen(false)}
-                  className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600"
+                  className="px-4 py-1.5 border rounded-lg text-xs font-bold text-slate-600"
                 >
                   বাতিল
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold"
+                  className="px-5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold"
                 >
                   হ্যাঁ, রিসেট সম্পন্ন করুন
                 </button>
@@ -834,9 +833,9 @@ export const DataManagement: React.FC = () => {
 
       {/* Modal: Company Settings Reset PIN */}
       {canManageResetAndDemo && isCompanyResetModalOpen && (
-        <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-slate-900">
+        <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-md w-full p-4 shadow-2xl border border-slate-200 space-y-2.5 my-auto max-h-[95vh] overflow-y-auto">
+            <h3 className="text-sm sm:text-base font-bold text-slate-900">
               কোম্পানি সেটিংস রিসেট
             </h3>
             <p className="text-xs text-slate-600">
@@ -844,18 +843,18 @@ export const DataManagement: React.FC = () => {
             </p>
 
             {companyResetError && (
-              <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs font-semibold">
+              <div className="p-2 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs font-semibold">
                 {companyResetError}
               </div>
             )}
 
             {companyResetSuccess && (
-              <div className="p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs font-semibold">
+              <div className="p-2 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs font-semibold">
                 কোম্পানি সেটিংস রিসেট হয়েছে! সেটআপ উইজার্ড চালু হচ্ছে...
               </div>
             )}
 
-            <form onSubmit={handleConfirmCompanyReset} className="space-y-4">
+            <form onSubmit={handleConfirmCompanyReset} className="space-y-2.5">
               <div>
                 <input
                   type="password"
@@ -863,7 +862,7 @@ export const DataManagement: React.FC = () => {
                   placeholder="অ্যাডমিন পিন লিখুন"
                   value={companyResetPin}
                   onChange={(e) => setCompanyResetPin(e.target.value)}
-                  className="w-full border rounded-xl p-2.5 text-center text-sm font-mono tracking-widest font-bold focus:ring-2 focus:ring-indigo-500"
+                  className="w-full border rounded-xl p-2 text-center text-sm font-mono tracking-widest font-bold focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
 
@@ -871,13 +870,13 @@ export const DataManagement: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsCompanyResetModalOpen(false)}
-                  className="px-4 py-2 border rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-50"
+                  className="px-4 py-1.5 border rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-50"
                 >
                   বাতিল
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-xs font-bold"
+                  className="px-4 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-xs font-bold"
                 >
                   রিসেট করুন
                 </button>

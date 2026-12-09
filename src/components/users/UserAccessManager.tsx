@@ -555,16 +555,14 @@ export const UserAccessManager: React.FC = () => {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border border-slate-200 rounded-xl">
+            <table className="w-full text-left text-[11px] sm:text-xs border border-slate-200 rounded-xl">
               <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
                 <tr>
-                  <th className="py-3 px-3">ব্যবহারকারী</th>
-                  <th className="py-3 px-3">লগইন ইউজারনেম / ইমেইল ও পাসওয়ার্ড</th>
-                  <th className="py-3 px-3 text-center">অবস্থা (Status)</th>
-                  <th className="py-3 px-3 text-center">রোল / পদবি</th>
-                  <th className="py-3 px-3 text-center">অনুমোদিত মডিউল</th>
-                  <th className="py-3 px-3">অনুরোধের তারিখ</th>
-                  <th className="py-3 px-3 text-right">এক্সেস কন্ট্রোল</th>
+                  <th className="py-2.5 px-2">ব্যবহারকারী ও তারিখ</th>
+                  <th className="py-2.5 px-2">লগইন আইডি / ইমেইল ও পাসওয়ার্ড</th>
+                  <th className="py-2.5 px-2 text-center">অবস্থা</th>
+                  <th className="py-2.5 px-2 text-center">রোল ও মডিউল</th>
+                  <th className="py-2.5 px-2 text-right">এক্সেস কন্ট্রোল</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -577,40 +575,45 @@ export const UserAccessManager: React.FC = () => {
 
                   return (
                     <tr key={user.uid} className="hover:bg-slate-50 transition">
-                      <td className="py-3 px-3 font-bold text-slate-800">
-                        <div className="flex items-center space-x-2.5">
+                      <td className="py-2.5 px-2 font-bold text-slate-800">
+                        <div className="flex items-center space-x-2">
                           {user.photoURL ? (
                             <img
                               src={user.photoURL}
                               alt={user.displayName}
-                              className="w-8 h-8 rounded-full border border-slate-200 shrink-0"
+                              className="w-7 h-7 rounded-full border border-slate-200 shrink-0"
                             />
                           ) : (
-                            <div className="w-8 h-8 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center shrink-0">
+                            <div className="w-7 h-7 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center shrink-0">
                               {(user.displayName || user.email || 'U')[0].toUpperCase()}
                             </div>
                           )}
-                          <div className="truncate">
-                            <div className="truncate">{user.displayName || 'নামহীন'}</div>
+                          <div className="min-w-0">
+                            <div className="truncate max-w-[140px]">{user.displayName || 'নামহীন'}</div>
                             {isMain && (
                               <span className="text-[10px] text-amber-600 font-bold block">
                                 ★ মেইন সুপার অ্যাডমিন
                               </span>
                             )}
+                            <span className="text-[10px] text-slate-400 font-normal block">
+                              {formatDate(user.requestedAt?.split('T')[0] || '')}
+                            </span>
                           </div>
                         </div>
                       </td>
 
-                      <td className="py-3 px-3 text-slate-600">
+                      <td className="py-2.5 px-2 text-slate-600">
                         {user.loginUsername && (
-                          <div className="inline-flex items-center gap-1 px-2 py-0.5 mb-0.5 rounded bg-indigo-50 text-indigo-800 font-mono font-bold text-[11px]">
+                          <div className="inline-flex items-center gap-1 px-1.5 py-0.5 mb-0.5 rounded bg-indigo-50 text-indigo-800 font-mono font-bold text-[10px]">
                             <User className="w-3 h-3" />
                             <span>{user.loginUsername}</span>
                           </div>
                         )}
-                        <div className="font-mono text-[11px] text-slate-600">{user.email}</div>
+                        <div className="font-mono text-[10px] sm:text-[11px] text-slate-600 break-all max-w-[190px]">
+                          {user.email}
+                        </div>
                         {user.assignedPassword && (
-                          <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
+                          <div className="mt-0.5 flex items-center gap-1 text-[10px]">
                             <span className="text-slate-400">পাস:</span>
                             <span className="font-mono font-bold text-slate-800">
                               {showPwd ? user.assignedPassword : '••••••'}
@@ -623,34 +626,34 @@ export const UserAccessManager: React.FC = () => {
                               className="text-slate-400 hover:text-indigo-600"
                               title={showPwd ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
                             >
-                              {showPwd ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                              {showPwd ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                             </button>
                           </div>
                         )}
                       </td>
 
-                      <td className="py-3 px-3 text-center whitespace-nowrap">
+                      <td className="py-2.5 px-2 text-center">
                         {user.status === 'approved' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold text-[11px] bg-emerald-100 text-emerald-800">
-                            <CheckCircle className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold text-[10px] bg-emerald-100 text-emerald-800">
+                            <CheckCircle className="w-3 h-3" />
                             <span>অনুমোদিত</span>
                           </span>
                         ) : user.status === 'pending' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold text-[11px] bg-amber-100 text-amber-800 animate-pulse">
-                            <Clock className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold text-[10px] bg-amber-100 text-amber-800 animate-pulse">
+                            <Clock className="w-3 h-3" />
                             <span>অপেক্ষমান</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold text-[11px] bg-rose-100 text-rose-800">
-                            <UserX className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold text-[10px] bg-rose-100 text-rose-800">
+                            <UserX className="w-3 h-3" />
                             <span>স্থগিত / বাতিল</span>
                           </span>
                         )}
                       </td>
 
-                      <td className="py-3 px-3 text-center whitespace-nowrap">
-                        <div className="inline-flex flex-col items-center gap-1">
-                          <span className="px-2 py-0.5 bg-slate-100 text-slate-700 font-bold rounded-md text-[11px]">
+                      <td className="py-2.5 px-2 text-center">
+                        <div className="inline-flex flex-col items-center gap-0.5">
+                          <span className="px-2 py-0.5 bg-slate-100 text-slate-700 font-bold rounded-md text-[10px]">
                             {user.role === 'super_admin'
                               ? 'সুপার অ্যাডমিন'
                               : user.role === 'admin'
@@ -666,35 +669,28 @@ export const UserAccessManager: React.FC = () => {
                               : 'কাস্টম'}
                           </span>
                           {(user.role === 'viewer' || user.isReadOnly) && (
-                            <span className="px-1.5 py-0.2 bg-amber-100 text-amber-800 text-[10px] font-bold rounded">
-                              🔒 শুধু দেখা (Read-Only)
+                            <span className="px-1.5 py-0.2 bg-amber-100 text-amber-800 text-[9.5px] font-bold rounded">
+                              🔒 Read-Only
+                            </span>
+                          )}
+                          {isMain || user.role === 'super_admin' ? (
+                            <span className="text-emerald-700 font-bold text-[10px]">
+                              সব মডিউল ({MODULES_CONFIG.length}টি)
+                            </span>
+                          ) : (
+                            <span className="font-semibold text-slate-600 text-[10px]">
+                              {activeModulesCount} টি মডিউল
                             </span>
                           )}
                         </div>
                       </td>
 
-                      <td className="py-3 px-3 text-center whitespace-nowrap">
-                        {isMain || user.role === 'super_admin' ? (
-                          <span className="text-emerald-700 font-bold text-xs">
-                            সব মডিউল ({MODULES_CONFIG.length}টি)
-                          </span>
-                        ) : (
-                          <span className="font-semibold text-slate-700">
-                            {activeModulesCount} টি মডিউল
-                          </span>
-                        )}
-                      </td>
-
-                      <td className="py-3 px-3 text-slate-500 whitespace-nowrap">
-                        {formatDate(user.requestedAt?.split('T')[0] || '')}
-                      </td>
-
-                      <td className="py-3 px-3 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end space-x-1.5">
+                      <td className="py-2.5 px-2 text-right">
+                        <div className="flex flex-wrap items-center justify-end gap-1">
                           {user.status === 'pending' && !isMain && (
                             <button
                               onClick={() => handleQuickApprove(user)}
-                              className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs transition"
+                              className="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-[10px] transition"
                               title="অনুমোদন করুন"
                             >
                               অনুমোদন
@@ -704,7 +700,7 @@ export const UserAccessManager: React.FC = () => {
                           {user.status === 'approved' && !isMain && (
                             <button
                               onClick={() => handleQuickReject(user)}
-                              className="px-2 py-1 bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold rounded-lg text-xs transition"
+                              className="px-2 py-1 bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold rounded-lg text-[10px] transition"
                               title="এক্সেস স্থগিত করুন"
                             >
                               স্থগিত
@@ -749,23 +745,23 @@ export const UserAccessManager: React.FC = () => {
       {/* MODAL: CREATE OR EDIT USER CREDENTIALS & PERMISSIONS */}
       {/* ==================================================== */}
       {isEditModalOpen && (isCreateMode || selectedUser) && (
-        <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+        <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-4xl w-full p-4 shadow-2xl border border-slate-200 space-y-2.5 my-auto max-h-[95vh] overflow-y-auto">
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <div className="flex items-center space-x-2">
-                <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
-                  {isCreateMode ? <UserPlus className="w-5 h-5" /> : <Key className="w-5 h-5" />}
+                <div className="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
+                  {isCreateMode ? <UserPlus className="w-4 h-4" /> : <Key className="w-4 h-4" />}
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-800">
+                  <h3 className="text-sm sm:text-base font-bold text-slate-800">
                     {isCreateMode
                       ? 'নতুন ইউজার, পাসওয়ার্ড ও দায়িত্ব সেট করুন'
                       : `এক্সেস পারমিশন পরিবর্তন: ${selectedUser?.displayName}`}
                   </h3>
-                  <p className="text-xs text-slate-500 font-mono">
+                  <p className="text-[11px] text-slate-500 font-mono">
                     {isCreateMode
-                      ? 'এই ইউজারনেম/ইমেইল ও পাসওয়ার্ড দিয়ে কর্মচারী সরাসরি লগইন করতে পারবেন'
+                      ? 'ইউজারনেম/ইমেইল ও পাসওয়ার্ড দিয়ে কর্মচারী সরাসরি লগইন করতে পারবেন'
                       : selectedUser?.email}
                   </p>
                 </div>
@@ -775,221 +771,223 @@ export const UserAccessManager: React.FC = () => {
                 onClick={() => setIsEditModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             {formError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+              <div className="p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
                 {formError}
               </div>
             )}
 
-            <form onSubmit={handleSaveAccess} className="space-y-4 text-xs">
-              {/* Credentials Section */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-indigo-50/50 p-3.5 rounded-xl border border-indigo-200/80">
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">কর্মচারীর নাম *</label>
-                  <input
-                    type="text"
-                    required
-                    value={formDisplayName}
-                    onChange={(e) => setFormDisplayName(e.target.value)}
-                    placeholder="যেমন: মো. করিম"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white font-bold focus:outline-indigo-500"
-                  />
-                </div>
+            <form onSubmit={handleSaveAccess} className="space-y-2.5 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                {/* Left Column: Credentials, Role, Presets */}
+                <div className="md:col-span-5 space-y-2.5">
+                  <div className="space-y-2 bg-indigo-50/50 p-2.5 rounded-xl border border-indigo-200/80">
+                    <div>
+                      <label className="block text-[11px] text-slate-700 font-bold mb-0.5">কর্মচারীর নাম *</label>
+                      <input
+                        type="text"
+                        required
+                        value={formDisplayName}
+                        onChange={(e) => setFormDisplayName(e.target.value)}
+                        placeholder="যেমন: মো. করিম"
+                        className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-bold focus:outline-indigo-500"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[11px] text-slate-700 font-bold mb-0.5">
+                          ইউজারনেম / ইমেইল *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          disabled={!isCreateMode}
+                          value={formIdentifier}
+                          onChange={(e) => setFormIdentifier(e.target.value)}
+                          placeholder="karim1"
+                          className={`w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono font-bold focus:outline-indigo-500 ${
+                            !isCreateMode ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white'
+                          }`}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-700 font-bold mb-0.5">
+                          {isCreateMode ? 'পাসওয়ার্ড (৬+)*' : 'নতুন পাসওয়ার্ড'}
+                        </label>
+                        <div className="relative">
+                          <input
+                            type={showFormPwd ? 'text' : 'password'}
+                            required={isCreateMode}
+                            minLength={isCreateMode ? 6 : undefined}
+                            value={formPassword}
+                            onChange={(e) => setFormPassword(e.target.value)}
+                            placeholder={isCreateMode ? '৬+ অক্ষর' : 'ঐচ্ছিক'}
+                            className="w-full pl-2.5 pr-8 py-1.5 border border-slate-300 rounded-lg bg-white font-bold focus:outline-indigo-500"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowFormPwd(!showFormPwd)}
+                            className="absolute right-2 top-2 text-slate-400 hover:text-slate-600"
+                          >
+                            {showFormPwd ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
 
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">
-                    ইউজারনেম বা ইমেইল *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    disabled={!isCreateMode}
-                    value={formIdentifier}
-                    onChange={(e) => setFormIdentifier(e.target.value)}
-                    placeholder="karim1 বা mail@gmail.com"
-                    className={`w-full px-3 py-2 border border-slate-300 rounded-xl font-mono font-bold focus:outline-indigo-500 ${
-                      !isCreateMode ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white'
-                    }`}
-                  />
-                </div>
+                  <div className="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                    <div>
+                      <label className="block text-[11px] text-slate-700 font-bold mb-0.5">অবস্থা (Status)</label>
+                      <select
+                        value={editStatus}
+                        onChange={(e) => setEditStatus(e.target.value as any)}
+                        className="w-full px-2 py-1.5 border border-slate-300 rounded-lg bg-white font-bold focus:outline-indigo-500"
+                      >
+                        <option value="approved">অনুমোদিত (Approved)</option>
+                        <option value="pending">অপেক্ষমান (Pending)</option>
+                        <option value="rejected">স্থগিত (Suspended)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-700 font-bold mb-0.5">রোল ও পদবি</label>
+                      <select
+                        value={editRole}
+                        onChange={(e) => handleRolePreset(e.target.value as any)}
+                        className="w-full px-2 py-1.5 border border-slate-300 rounded-lg bg-white font-bold focus:outline-indigo-500"
+                      >
+                        <option value="operator">মেশিন অপারেটর</option>
+                        <option value="manager">ম্যানেজার</option>
+                        <option value="accountant">হিসাবরক্ষক</option>
+                        <option value="viewer">দর্শক (Read-Only)</option>
+                        <option value="admin">অ্যাডমিন (সব মডিউল)</option>
+                        <option value="super_admin">সুপার অ্যাডমিন</option>
+                        <option value="custom">কাস্টম এক্সেস</option>
+                      </select>
+                    </div>
+                  </div>
 
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">
-                    {isCreateMode ? 'পাসওয়ার্ড * (কমপক্ষে ৬ অক্ষর)' : 'নতুন পাসওয়ার্ড (ঐচ্ছিক)'}
-                  </label>
-                  <div className="relative">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 bg-indigo-50/70 border border-indigo-200 rounded-xl p-2">
+                    <span className="text-[11px] font-bold text-indigo-950">দ্রুত প্রিসেট:</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={applyAttendanceOnlyPreset}
+                        className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] transition"
+                      >
+                        ✓ শুধু দৈনিক হাজিরা
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRolePreset('viewer')}
+                        className="px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px] transition"
+                      >
+                        🔒 Read-Only
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 flex items-start space-x-2">
                     <input
-                      type={showFormPwd ? 'text' : 'password'}
-                      required={isCreateMode}
-                      minLength={isCreateMode ? 6 : undefined}
-                      value={formPassword}
-                      onChange={(e) => setFormPassword(e.target.value)}
-                      placeholder={isCreateMode ? 'কমপক্ষে ৬ অক্ষর' : 'পরিবর্তন করতে লিখুন...'}
-                      className="w-full pl-3 pr-9 py-2 border border-slate-300 rounded-xl bg-white font-bold focus:outline-indigo-500"
+                      type="checkbox"
+                      id="editIsReadOnlyCheck"
+                      checked={editIsReadOnly}
+                      onChange={(e) => setEditIsReadOnly(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 rounded text-amber-600 focus:ring-amber-500 cursor-pointer shrink-0"
                     />
-                    <button
-                      type="button"
-                      onClick={() => setShowFormPwd(!showFormPwd)}
-                      className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
-                    >
-                      {showFormPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
+                    <label htmlFor="editIsReadOnlyCheck" className="cursor-pointer select-none">
+                      <span className="font-bold text-amber-900 block text-[11px]">
+                        শুধুমাত্র প্রদর্শন এক্সেস (Read-Only Mode)
+                      </span>
+                      <span className="text-amber-800 text-[10px] block leading-tight">
+                        অনুমোদিত মডিউল দেখতে ও সার্চ করতে পারবে, কিন্তু ডাটা যোগ/পরিবর্তন/মুছতে পারবে না।
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Right Column: Module Permissions Checkboxes */}
+                <div className="md:col-span-7 flex flex-col space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-800 text-xs">
+                      মডিউলভিত্তিক পারমিশন ({Object.values(editPermissions).filter(Boolean).length}/
+                      {MODULES_CONFIG.length} টি নির্বাচিত)
+                    </span>
+                    <div className="flex items-center space-x-2">
+                      <button
+                        type="button"
+                        onClick={selectAllModules}
+                        className="text-[11px] text-indigo-600 hover:underline font-bold"
+                      >
+                        সব সিলেক্ট
+                      </button>
+                      <span className="text-slate-300">|</span>
+                      <button
+                        type="button"
+                        onClick={deselectAllModules}
+                        className="text-[11px] text-rose-600 hover:underline font-bold"
+                      >
+                        সব বাতিল
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[340px] overflow-y-auto p-1.5 border border-slate-200 rounded-xl bg-slate-50/50">
+                    {MODULES_CONFIG.map((mod) => {
+                      const isChecked = !!editPermissions[mod.key];
+                      return (
+                        <label
+                          key={mod.key}
+                          onClick={() => toggleModule(mod.key)}
+                          className={`flex items-start space-x-2 p-2 rounded-lg border transition cursor-pointer ${
+                            isChecked
+                              ? 'bg-indigo-50/60 border-indigo-200 text-indigo-950'
+                              : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => {}}
+                            className="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="font-bold text-[11px] truncate">{mod.label}</span>
+                              <span className="text-[9px] px-1 rounded bg-slate-100 text-slate-500 font-medium shrink-0">
+                                {mod.category}
+                              </span>
+                            </div>
+                            <p className="text-[10px] text-slate-500 leading-tight truncate">
+                              {mod.description}
+                            </p>
+                          </div>
+                        </label>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
 
-              {/* Row 1: Approval Status & Role */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">একাউন্টের অবস্থা (Status)</label>
-                  <select
-                    value={editStatus}
-                    onChange={(e) => setEditStatus(e.target.value as any)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white font-bold focus:outline-indigo-500"
-                  >
-                    <option value="approved">অনুমোদিত (Approved - অ্যাক্টিভ)</option>
-                    <option value="pending">অপেক্ষমান (Pending - ব্লকড)</option>
-                    <option value="rejected">স্থগিত / অননুমোদিত (Suspended)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">রোল ও পদবি (Presets)</label>
-                  <select
-                    value={editRole}
-                    onChange={(e) => handleRolePreset(e.target.value as any)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white font-bold focus:outline-indigo-500"
-                  >
-                    <option value="operator">মেশিন অপারেটর (ছাপা, বই, প্লেট, কাটিং)</option>
-                    <option value="manager">ম্যানেজার (প্রোডাকশন, বিলিং, পার্টি, রিপোর্ট)</option>
-                    <option value="accountant">হিসাবরক্ষক (বিলিং, ক্যাশ বুক, পে-রোল)</option>
-                    <option value="viewer">দর্শক / শুধুমাত্র প্রদর্শন (Read-Only Viewer - পরিবর্তন নিষিদ্ধ)</option>
-                    <option value="admin">অ্যাডমিন (সব মডিউল এক্সেস)</option>
-                    <option value="super_admin">সুপার অ্যাডমিন (পূর্ণ এক্সেস)</option>
-                    <option value="custom">কাস্টম এক্সেস (নিজে নির্বাচন করুন)</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Dedicated Quick-Preset Bar + Read-Only Mode Card */}
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-indigo-50/70 border border-indigo-200 rounded-xl p-2.5">
-                <span className="text-[11px] font-bold text-indigo-950">দ্রুত এক্সেস প্রিসেট:</span>
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={applyAttendanceOnlyPreset}
-                    className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition"
-                  >
-                    ✓ শুধু দৈনিক হাজিরা এক্সেস
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleRolePreset('viewer')}
-                    className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] transition"
-                  >
-                    🔒 শুধু প্রদর্শন (Read-Only)
-                  </button>
-                </div>
-              </div>
-
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start space-x-3">
-                <input
-                  type="checkbox"
-                  id="editIsReadOnlyCheck"
-                  checked={editIsReadOnly}
-                  onChange={(e) => setEditIsReadOnly(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded text-amber-600 focus:ring-amber-500 cursor-pointer"
-                />
-                <label htmlFor="editIsReadOnlyCheck" className="cursor-pointer select-none space-y-0.5">
-                  <span className="font-bold text-amber-900 block text-xs">
-                    শুধুমাত্র প্রদর্শন এক্সেস (Read-Only Mode):
-                  </span>
-                  <span className="text-amber-800 text-[11px] block leading-tight">
-                    ব্যবহারকারী সকল অনুমোদিত মডিউল দেখতে ও সার্চ অপশন ব্যবহার করতে পারবে, কিন্তু নতুন কোনো ডাটা যোগ, পরিবর্তন বা মুছে ফেলতে পারবে না।
-                  </span>
-                </label>
-              </div>
-
-              {/* Granular Module Checkboxes Header */}
-              <div className="flex items-center justify-between pt-1">
-                <span className="font-bold text-slate-800 text-sm">
-                  মডিউলভিত্তিক এক্সেস পারমিশন ({Object.values(editPermissions).filter(Boolean).length}/
-                  {MODULES_CONFIG.length} টি নির্বাচিত)
-                </span>
-                <div className="flex items-center space-x-2">
-                  <button
-                    type="button"
-                    onClick={selectAllModules}
-                    className="text-xs text-indigo-600 hover:underline font-bold"
-                  >
-                    সব সিলেক্ট করুন
-                  </button>
-                  <span className="text-slate-300">|</span>
-                  <button
-                    type="button"
-                    onClick={deselectAllModules}
-                    className="text-xs text-rose-600 hover:underline font-bold"
-                  >
-                    সব বাতিল করুন
-                  </button>
-                </div>
-              </div>
-
-              {/* Checkboxes Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-72 overflow-y-auto p-1 border border-slate-200 rounded-xl bg-slate-50/50">
-                {MODULES_CONFIG.map((mod) => {
-                  const isChecked = !!editPermissions[mod.key];
-                  return (
-                    <label
-                      key={mod.key}
-                      onClick={() => toggleModule(mod.key)}
-                      className={`flex items-start space-x-2.5 p-2.5 rounded-xl border transition cursor-pointer ${
-                        isChecked
-                          ? 'bg-indigo-50/60 border-indigo-200 text-indigo-950'
-                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => {}} // handled by parent onClick
-                        className="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500"
-                      />
-                      <div className="flex-1">
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-xs">{mod.label}</span>
-                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-500 font-medium">
-                            {mod.category}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-500 leading-tight mt-0.5">
-                          {mod.description}
-                        </p>
-                      </div>
-                    </label>
-                  );
-                })}
-              </div>
-
               {/* Action Buttons */}
-              <div className="flex justify-end space-x-2 pt-3 border-t border-slate-100">
+              <div className="flex justify-end space-x-2 pt-2.5 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsEditModalOpen(false)}
-                  className="px-4 py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl font-bold"
+                  className="px-4 py-1.5 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl font-bold"
                 >
                   বাতিল
                 </button>
                 <button
                   type="submit"
                   disabled={savingForm}
-                  className="inline-flex items-center space-x-1.5 px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-xl font-bold shadow-md shadow-indigo-600/20"
+                  className="inline-flex items-center space-x-1.5 px-5 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-xl font-bold shadow-md shadow-indigo-600/20"
                 >
-                  <Save className="w-4 h-4" />
+                  <Save className="w-3.5 h-3.5" />
                   <span>
                     {savingForm
                       ? 'সংরক্ষণ হচ্ছে...'

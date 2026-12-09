@@ -88,7 +88,19 @@ export const OrderSlipManager: React.FC = () => {
   const [partySearch, setPartySearch] = useState('');
   const [isPartyDropdownOpen, setIsPartyDropdownOpen] = useState(false);
   const [machineManName, setMachineManName] = useState('');
+  const [selectedMachineMen, setSelectedMachineMen] = useState<string[]>([]);
+  const [machineManSearch, setMachineManSearch] = useState('');
   const [isMachineManDropdownOpen, setIsMachineManDropdownOpen] = useState(false);
+
+  const parseMachineMenList = (mmName?: string, mmNames?: string[]): string[] => {
+    const raw = mmNames && mmNames.length > 0 ? mmNames : (mmName || '').split(',');
+    const unique: string[] = [];
+    raw.forEach((item) => {
+      const cleaned = item.trim();
+      if (cleaned && !unique.includes(cleaned)) unique.push(cleaned);
+    });
+    return unique;
+  };
   const [slipStatus, setSlipStatus] = useState<OrderSlip['status']>('pending');
   const [slipNotes, setSlipNotes] = useState('');
   const [slipItems, setSlipItems] = useState<OrderSlipItem[]>([]);
@@ -201,6 +213,8 @@ export const OrderSlipManager: React.FC = () => {
     setPartySearch('');
     setIsPartyDropdownOpen(false);
     setMachineManName('');
+    setSelectedMachineMen([]);
+    setMachineManSearch('');
     setSlipStatus('pending');
     setSlipNotes('');
     setSlipItems([]);
@@ -221,7 +235,10 @@ export const OrderSlipManager: React.FC = () => {
     setSelectedPartyId(slip.partyId);
     setPartySearch(slip.partyName);
     setIsPartyDropdownOpen(false);
-    setMachineManName(slip.machineManName || '');
+    const initialMms = parseMachineMenList(slip.machineManName, slip.machineManNames);
+    setSelectedMachineMen(initialMms);
+    setMachineManName(initialMms.join(', '));
+    setMachineManSearch('');
     setSlipStatus(slip.status || 'pending');
     setSlipNotes(slip.notes || '');
     setSlipItems(slip.items || []);
@@ -527,13 +544,24 @@ export const OrderSlipManager: React.FC = () => {
       }
     );
 
+    const finalMms = [...selectedMachineMen];
+    if (machineManSearch.trim()) {
+      const matchedEmp = db.employees.find(
+        (emp) => emp.isActive && emp.name.trim().toLowerCase() === machineManSearch.trim().toLowerCase()
+      );
+      if (matchedEmp && !finalMms.includes(matchedEmp.name)) {
+        finalMms.push(matchedEmp.name);
+      }
+    }
+
     const payload = {
       slipNo: slipNo.trim() || `ORD-${orderSlips.length + 101}`,
       date: orderDate || today,
       partyId: finalParty.id,
       partyName: finalParty.name,
       partyPhone: finalParty.phone || '',
-      machineManName: machineManName.trim(),
+      machineManName: finalMms.join(', ') || machineManName.trim(),
+      machineManNames: finalMms,
       deliveryDate: deliveryDate || undefined,
       status: slipStatus,
       items: finalItems,
@@ -908,22 +936,22 @@ export const OrderSlipManager: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-5 sm:p-6 space-y-6">
+          <div className="p-3.5 sm:p-4 space-y-3.5">
             {errorMsg && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-center space-x-2">
+              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-center space-x-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{errorMsg}</span>
               </div>
             )}
             {successMsg && (
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center space-x-2">
+              <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center space-x-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>{successMsg}</span>
               </div>
             )}
 
             {/* Step 1: Order No, Date, Party Selection (+ Inline Add Party), Machine Man */}
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-4">
+            <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -1129,33 +1157,70 @@ export const OrderSlipManager: React.FC = () => {
                   )}
                 </div>
 
-                {/* Machine Man Selection (Searchable — only shows matching machine men) */}
+                {/* Multiple Machine Man Selection (Searchable — only shows matching machine men) */}
                 {(() => {
                   const activeEmployees = db.employees.filter((e) => e.isActive);
-                  const trimmedMm = machineManName.trim();
+                  const trimmedMm = machineManSearch.trim();
                   const matchingMachineMen = trimmedMm
                     ? activeEmployees.filter((emp) =>
                         matchesAnyField([emp.name, emp.designation, emp.employeeId], trimmedMm)
                       )
                     : [];
 
+                  const toggleMachineMan = (name: string) => {
+                    setSelectedMachineMen((prev) => {
+                      const next = prev.includes(name)
+                        ? prev.filter((item) => item !== name)
+                        : [...prev, name];
+                      setMachineManName(next.join(', '));
+                      return next;
+                    });
+                  };
+
                   return (
                     <div className="relative">
-                      <label className="block text-xs font-bold text-slate-800 mb-1">
-                        মেশিনম্যান / অপারেটরের নাম (যিনি বই ছাপাবেন)
-                      </label>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block text-xs font-bold text-slate-800">
+                          মেশিনম্যান / অপারেটরের নাম (একাধিক যোগ করা যাবে)
+                        </label>
+                        {selectedMachineMen.length > 0 && (
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                            {formatNumber(selectedMachineMen.length, lang, numFmt)} জন নির্বাচিত
+                          </span>
+                        )}
+                      </div>
+                      {selectedMachineMen.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mb-1.5">
+                          {selectedMachineMen.map((mm) => (
+                            <span
+                              key={mm}
+                              className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[10.5px] font-bold"
+                            >
+                              <span>{mm}</span>
+                              <button
+                                type="button"
+                                onClick={() => toggleMachineMan(mm)}
+                                className="hover:text-rose-200 ml-0.5"
+                                title="বাদ দিন"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      )}
                       <div className="relative">
                         <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
                         <input
                           type="text"
                           autoComplete="off"
-                          value={machineManName}
+                          value={machineManSearch}
                           onChange={(e) => {
-                            setMachineManName(e.target.value);
+                            setMachineManSearch(e.target.value);
                             setIsMachineManDropdownOpen(true);
                           }}
                           onFocus={() => {
-                            if (machineManName.trim().length > 0) {
+                            if (machineManSearch.trim().length > 0) {
                               setIsMachineManDropdownOpen(true);
                             }
                           }}
@@ -1167,42 +1232,57 @@ export const OrderSlipManager: React.FC = () => {
 
                       {isMachineManDropdownOpen && trimmedMm.length > 0 && matchingMachineMen.length > 0 && (
                         <div className="absolute left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-44 overflow-y-auto">
-                          {matchingMachineMen.map((emp) => (
-                            <button
-                              type="button"
-                              key={emp.id}
-                              onMouseDown={(e) => {
-                                e.preventDefault();
-                                setMachineManName(emp.name);
-                                setIsMachineManDropdownOpen(false);
-                              }}
-                              className="w-full text-left px-3 py-2 hover:bg-emerald-50 border-b border-slate-100 last:border-b-0 flex items-center justify-between text-xs transition"
-                            >
-                              <div>
-                                <span className="font-bold text-slate-900 block">{emp.name}</span>
-                                <span className="text-[10px] text-slate-500">{emp.designation}</span>
-                              </div>
-                              <span className="text-[10px] font-bold text-emerald-700">নির্বাচন</span>
-                            </button>
-                          ))}
+                          {matchingMachineMen.map((emp) => {
+                            const isAdded = selectedMachineMen.includes(emp.name);
+                            return (
+                              <button
+                                type="button"
+                                key={emp.id}
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  toggleMachineMan(emp.name);
+                                  setMachineManSearch('');
+                                  setIsMachineManDropdownOpen(false);
+                                }}
+                                className={`w-full text-left px-3 py-2 hover:bg-emerald-50 border-b border-slate-100 last:border-b-0 flex items-center justify-between text-xs transition ${
+                                  isAdded ? 'bg-emerald-50/70' : ''
+                                }`}
+                              >
+                                <div>
+                                  <span className="font-bold text-slate-900 block">{emp.name}</span>
+                                  <span className="text-[10px] text-slate-500">{emp.designation}</span>
+                                </div>
+                                <span className={`text-[10px] font-bold ${isAdded ? 'text-rose-600' : 'text-emerald-700'}`}>
+                                  {isAdded ? '✓ নির্বাচিত (বাদ দিন)' : '+ যোগ করুন'}
+                                </span>
+                              </button>
+                            );
+                          })}
                         </div>
                       )}
 
                       {trimmedMm.length === 0 && activeEmployees.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-1.5">
-                          {activeEmployees.slice(0, 6).map((emp) => (
-                            <button
-                              type="button"
-                              key={emp.id}
-                              onClick={() => {
-                                setMachineManName(emp.name);
-                                setIsMachineManDropdownOpen(false);
-                              }}
-                              className="px-2 py-0.5 rounded-lg text-[10px] border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
-                            >
-                              {emp.name}
-                            </button>
-                          ))}
+                          {activeEmployees.slice(0, 6).map((emp) => {
+                            const isAdded = selectedMachineMen.includes(emp.name);
+                            return (
+                              <button
+                                type="button"
+                                key={emp.id}
+                                onClick={() => {
+                                  toggleMachineMan(emp.name);
+                                  setIsMachineManDropdownOpen(false);
+                                }}
+                                className={`px-2 py-0.5 rounded-lg text-[10px] border transition ${
+                                  isAdded
+                                    ? 'bg-emerald-100 text-emerald-900 border-emerald-400 font-bold'
+                                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                                }`}
+                              >
+                                {isAdded ? `✓ ${emp.name}` : `+ ${emp.name}`}
+                              </button>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
@@ -1212,7 +1292,7 @@ export const OrderSlipManager: React.FC = () => {
             </div>
 
             {/* Step 2: Select Book (+ Inline Add Book), Auto Forma & Plates, Copy Qty -> Auto Metrics */}
-            <div className="bg-indigo-50/40 p-4 rounded-2xl border border-indigo-200 space-y-4">
+            <div className="bg-indigo-50/40 p-3 rounded-2xl border border-indigo-200 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-200 pb-2.5">
                 <h4 className="text-xs sm:text-sm font-black text-indigo-950 flex items-center space-x-2">
                   <BookOpen className="w-4 h-4 text-indigo-700" />
@@ -1657,18 +1737,18 @@ export const OrderSlipManager: React.FC = () => {
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
+                <table className="w-full text-[11px] sm:text-xs text-left">
                   <thead className="bg-slate-50 text-slate-700 font-bold border-b">
                     <tr>
-                      <th className="p-2.5 text-center">#</th>
-                      <th className="p-2.5">বইয়ের নাম</th>
-                      <th className="p-2.5">সাইজ ও কালার</th>
-                      <th className="p-2.5 text-center">ফর্মা</th>
-                      <th className="p-2.5 text-center">প্লেট</th>
-                      <th className="p-2.5 text-center">অর্ডার কপি</th>
-                      <th className="p-2.5 text-center">মোট ছাপা</th>
-                      <th className="p-2.5 text-center">শিট ও রিম</th>
-                      <th className="p-2.5 text-right">মুছুন</th>
+                      <th className="p-2 text-center">#</th>
+                      <th className="p-2">বইয়ের নাম</th>
+                      <th className="p-2">সাইজ ও কালার</th>
+                      <th className="p-2 text-center">ফর্মা</th>
+                      <th className="p-2 text-center">প্লেট</th>
+                      <th className="p-2 text-center">অর্ডার কপি</th>
+                      <th className="p-2 text-center">মোট ছাপা</th>
+                      <th className="p-2 text-center">শিট ও রিম</th>
+                      <th className="p-2 text-right">মুছুন</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1681,47 +1761,47 @@ export const OrderSlipManager: React.FC = () => {
                     ) : (
                       slipItems.map((it, idx) => (
                         <tr key={it.id} className="hover:bg-slate-50">
-                          <td className="p-2.5 text-center font-bold tabular-nums">
+                          <td className="p-2 text-center font-bold tabular-nums">
                             {formatNumber(idx + 1, lang, numFmt)}
                           </td>
-                          <td className="p-2.5">
+                          <td className="p-2">
                             <span className="font-bold text-slate-900 block">{it.bookName}</span>
                             <span className="text-[10px] text-slate-500">
                               {it.itemType === 'cover' ? '📕 কভার' : '📖 বই'}
                               {it.notes ? ` • ${it.notes}` : ''}
                             </span>
                           </td>
-                          <td className="p-2.5 text-[11px] text-slate-700">
+                          <td className="p-2 text-[11px] text-slate-700">
                             <span className="font-bold text-emerald-900 block">
                               {it.paperType || 'অফসেট পেপার'}
                             </span>
                             {it.paperSize} {it.paperGsm ? `(${it.paperGsm})` : ''} • {it.colorCount || 4} কালার
                           </td>
-                          <td className="p-2.5 text-center font-bold tabular-nums">
+                          <td className="p-2 text-center font-bold tabular-nums">
                             {formatNumber(it.forma, lang, numFmt)}
                           </td>
-                          <td className="p-2.5 text-center font-bold tabular-nums">
+                          <td className="p-2 text-center font-bold tabular-nums">
                             {formatNumber(it.plates, lang, numFmt)}
                           </td>
-                          <td className="p-2.5 text-center">
+                          <td className="p-2 text-center">
                             <SmartNumberInput
                               min={0}
                               fallbackOnBlur={0}
                               value={it.copies}
                               onValueChange={(val) => handleUpdateSlipItemCopies(it.id, val)}
-                              className="w-24 border border-indigo-300 rounded-lg px-2 py-1 text-xs font-black text-center text-indigo-900"
+                              className="w-16 sm:w-20 border border-indigo-300 rounded-lg px-1.5 py-1 text-xs font-black text-center text-indigo-900"
                             />
                           </td>
-                          <td className="p-2.5 text-center font-mono font-bold tabular-nums">
+                          <td className="p-2 text-center font-mono font-bold tabular-nums">
                             {formatNumber(it.chhapa, lang, numFmt)}
                           </td>
-                          <td className="p-2.5 text-center font-bold text-emerald-700 tabular-nums">
+                          <td className="p-2 text-center font-bold text-emerald-700 tabular-nums">
                             {formatNumber(it.reams, lang, numFmt)} রিম
                             <span className="block text-[10px] font-normal text-slate-500">
                               ({formatNumber(it.sheets, lang, numFmt)} শিট)
                             </span>
                           </td>
-                          <td className="p-2.5 text-right">
+                          <td className="p-2 text-right">
                             <button
                               type="button"
                               onClick={() => handleRemoveSlipItem(it.id)}
@@ -1738,22 +1818,22 @@ export const OrderSlipManager: React.FC = () => {
                   {slipItems.length > 0 && (
                     <tfoot className="bg-emerald-50 font-black border-t border-emerald-200 text-slate-900">
                       <tr>
-                        <td colSpan={3} className="p-2.5 text-right">
+                        <td colSpan={3} className="p-2 text-right">
                           সর্বমোট ({formatNumber(slipTotals.totalBooks, lang, numFmt)} টি বই):
                         </td>
-                        <td className="p-2.5 text-center tabular-nums">
+                        <td className="p-2 text-center tabular-nums">
                           {formatNumber(slipTotals.totalForma, lang, numFmt)}
                         </td>
-                        <td className="p-2.5 text-center tabular-nums">
+                        <td className="p-2 text-center tabular-nums">
                           {formatNumber(slipTotals.totalPlates, lang, numFmt)}
                         </td>
-                        <td className="p-2.5 text-center text-indigo-900 tabular-nums">
+                        <td className="p-2 text-center text-indigo-900 tabular-nums">
                           {formatNumber(slipTotals.totalCopies, lang, numFmt)}
                         </td>
-                        <td className="p-2.5 text-center font-mono tabular-nums">
+                        <td className="p-2 text-center font-mono tabular-nums">
                           {formatNumber(slipTotals.totalChhapa, lang, numFmt)}
                         </td>
-                        <td className="p-2.5 text-center text-emerald-800 tabular-nums">
+                        <td className="p-2 text-center text-emerald-800 tabular-nums">
                           {formatNumber(slipTotals.totalReams, lang, numFmt)} রিম
                           <span className="block text-[10px] font-semibold text-slate-600">
                             ({formatNumber(slipTotals.totalSheets, lang, numFmt)} শিট)
@@ -1892,24 +1972,23 @@ export const OrderSlipManager: React.FC = () => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
+          <table className="w-full text-[11px] sm:text-xs text-left">
             <thead className="bg-slate-100 text-slate-700 font-bold border-b">
               <tr>
-                <th className="p-3">তারিখ ও স্লিপ নং</th>
-                <th className="p-3">পার্টির নাম</th>
-                <th className="p-3">বইয়ের তালিকা</th>
-                <th className="p-3">মেশিনম্যান</th>
-                <th className="p-3 text-center">ফর্মা / প্লেট</th>
-                <th className="p-3 text-center">অর্ডার কপি</th>
-                <th className="p-3 text-center">মোট ছাপা ও রিম</th>
-                <th className="p-3 text-center">অবস্থা</th>
-                <th className="p-3 text-right no-print">অ্যাকশন</th>
+                <th className="px-2 py-2.5">তারিখ ও স্লিপ নং</th>
+                <th className="px-2 py-2.5">পার্টি ও মেশিনম্যান</th>
+                <th className="px-2 py-2.5">বইয়ের তালিকা</th>
+                <th className="px-2 py-2.5 text-center">ফর্মা / প্লেট</th>
+                <th className="px-2 py-2.5 text-center">কপি</th>
+                <th className="px-2 py-2.5 text-center">মোট ছাপা ও রিম</th>
+                <th className="px-2 py-2.5 text-center">অবস্থা</th>
+                <th className="px-2 py-2.5 text-right no-print">অ্যাকশন</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium">
               {filteredSlips.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="p-10 text-center text-slate-400">
+                  <td colSpan={8} className="p-10 text-center text-slate-400">
                     <Clock className="w-8 h-8 mx-auto mb-2 opacity-40" />
                     <p className="font-bold text-slate-600">এখনো কোনো অর্ডার স্লিপ তৈরি করা হয়নি</p>
                     <p className="text-[11px] mt-1">
@@ -1922,7 +2001,7 @@ export const OrderSlipManager: React.FC = () => {
                   const statusCfg = STATUS_CONFIG[slip.status || 'pending'];
                   return (
                     <tr key={slip.id} className="hover:bg-slate-50 transition">
-                      <td className="p-3 whitespace-nowrap">
+                      <td className="px-2 py-2.5 whitespace-nowrap">
                         <span className="font-mono font-black text-emerald-800 block">
                           {slip.slipNo}
                         </span>
@@ -1930,25 +2009,27 @@ export const OrderSlipManager: React.FC = () => {
                           {formatDate(slip.date, lang, numFmt)}
                         </span>
                       </td>
-                      <td className="p-3">
+                      <td className="px-2 py-2.5">
                         <span className="font-bold text-slate-900 block">{slip.partyName}</span>
                         {slip.partyPhone && (
-                          <span className="text-[10px] text-slate-500">{slip.partyPhone}</span>
+                          <span className="text-[10px] text-slate-500 block">{slip.partyPhone}</span>
+                        )}
+                        {slip.machineManName && (
+                          <span className="inline-block mt-0.5 text-[10px] font-semibold text-indigo-800 bg-indigo-50 px-1.5 py-0.2 rounded border border-indigo-200">
+                            মেশিন: {slip.machineManName}
+                          </span>
                         )}
                       </td>
-                      <td className="p-3">
-                        <div className="space-y-0.5 max-w-xs">
+                      <td className="px-2 py-2.5">
+                        <div className="space-y-0.5 max-w-[200px]">
                           {(slip.items || []).map((it) => (
-                            <div key={it.id} className="text-[11px] text-slate-700 truncate">
+                            <div key={it.id} className="text-[11px] text-slate-700 leading-snug">
                               • <b>{it.bookName}</b> ({formatNumber(it.copies, lang, numFmt)} কপি)
                             </div>
                           ))}
                         </div>
                       </td>
-                      <td className="p-3 font-semibold text-slate-800 whitespace-nowrap">
-                        {slip.machineManName || '-'}
-                      </td>
-                      <td className="p-3 text-center tabular-nums whitespace-nowrap">
+                      <td className="px-2 py-2.5 text-center tabular-nums">
                         <span className="font-bold text-slate-900">
                           {formatNumber(slip.totalForma, lang, numFmt)} ফর্মা
                         </span>
@@ -1956,10 +2037,10 @@ export const OrderSlipManager: React.FC = () => {
                           {formatNumber(slip.totalPlates, lang, numFmt)} প্লেট
                         </span>
                       </td>
-                      <td className="p-3 text-center font-black text-indigo-800 tabular-nums">
+                      <td className="px-2 py-2.5 text-center font-black text-indigo-800 tabular-nums">
                         {formatNumber(slip.totalCopies, lang, numFmt)}
                       </td>
-                      <td className="p-3 text-center tabular-nums whitespace-nowrap">
+                      <td className="px-2 py-2.5 text-center tabular-nums">
                         <span className="font-mono font-bold text-slate-900 block">
                           {formatNumber(slip.totalChhapa, lang, numFmt)} ছাপা
                         </span>
@@ -1967,7 +2048,7 @@ export const OrderSlipManager: React.FC = () => {
                           {formatNumber(slip.totalReams, lang, numFmt)} রিম
                         </span>
                       </td>
-                      <td className="p-3 text-center">
+                      <td className="px-2 py-2.5 text-center">
                         {!isReadOnly ? (
                           <select
                             value={slip.status || 'pending'}
@@ -1976,7 +2057,7 @@ export const OrderSlipManager: React.FC = () => {
                                 status: e.target.value as OrderSlip['status'],
                               })
                             }
-                            className={`px-2 py-1 rounded-lg text-[10px] font-bold border ${statusCfg.badgeClass}`}
+                            className={`px-1.5 py-1 rounded-lg text-[10px] font-bold border ${statusCfg.badgeClass}`}
                           >
                             <option value="pending">অপেক্ষমাণ</option>
                             <option value="printing">ছাপা চলছে</option>
@@ -1990,23 +2071,23 @@ export const OrderSlipManager: React.FC = () => {
                           </span>
                         )}
                       </td>
-                      <td className="p-3 text-right no-print whitespace-nowrap">
-                        <div className="flex justify-end space-x-1">
+                      <td className="px-2 py-2.5 text-right no-print">
+                        <div className="flex justify-end items-center space-x-0.5">
                           <button
                             type="button"
                             onClick={() => setSelectedSlipPrint(slip)}
-                            className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg text-[11px] font-bold flex items-center space-x-1 transition"
+                            className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg text-[10px] font-bold flex items-center space-x-1 transition"
                             title="মেশিনম্যান স্লিপ দেখুন, প্রিন্ট বা PDF ডাউনলোড করুন"
                           >
-                            <Printer className="w-3.5 h-3.5" />
-                            <span>স্লিপ / PDF</span>
+                            <Printer className="w-3 h-3" />
+                            <span>স্লিপ</span>
                           </button>
                           {!isReadOnly && (
                             <>
                               <button
                                 type="button"
                                 onClick={() => handleEditSlip(slip)}
-                                className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg"
+                                className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg"
                                 title="সম্পাদনা"
                               >
                                 <Edit2 className="w-3.5 h-3.5" />

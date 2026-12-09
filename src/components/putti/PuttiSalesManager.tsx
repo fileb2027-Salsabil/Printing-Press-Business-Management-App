@@ -582,26 +582,23 @@ export const PuttiSalesManager: React.FC = () => {
       {/* Sales Table */}
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
+          <table className="w-full text-[11px] sm:text-xs text-left">
             <thead className="bg-slate-100 text-slate-700 font-bold border-b">
               <tr>
-                <th className="p-3">তারিখ</th>
-                <th className="p-3">ক্রেতা (পট্টি ওয়ালা)</th>
-                <th className="p-3">পট্টির বিবরণ</th>
-                <th className="p-3 text-center">পরিমাণ (কেজি)</th>
-                <th className="p-3 text-right">দর (৳/কেজি)</th>
-                <th className="p-3 text-right font-black">মোট বিক্রি (৳)</th>
-                <th className="p-3 text-right text-indigo-700">অগ্রিম কর্তন</th>
-                <th className="p-3 text-right text-emerald-700">নগদ আদায়</th>
-                <th className="p-3 text-right text-amber-700">বাকি পাওনা</th>
-                <th className="p-3 text-center">পরিশোধের ধরন</th>
-                <th className="p-3 text-right no-print">অ্যাকশন</th>
+                <th className="px-2 py-2.5">তারিখ</th>
+                <th className="px-2 py-2.5">ক্রেতা ও পট্টি</th>
+                <th className="px-2 py-2.5 text-center">পরিমাণ ও দর</th>
+                <th className="px-2 py-2.5 text-right font-black">মোট বিক্রি (৳)</th>
+                <th className="px-2 py-2.5 text-right text-indigo-700">অগ্রিম কর্তন</th>
+                <th className="px-2 py-2.5 text-right text-emerald-700">নগদ আদায়</th>
+                <th className="px-2 py-2.5 text-right text-amber-700">বাকি ও অবস্থা</th>
+                <th className="px-2 py-2.5 text-right no-print">অ্যাকশন</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium">
               {filteredSales.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="p-8 text-center text-slate-400">
+                  <td colSpan={8} className="p-8 text-center text-slate-400">
                     কোনো পট্টি বিক্রির রেকর্ড নেই।
                   </td>
                 </tr>
@@ -613,35 +610,37 @@ export const PuttiSalesManager: React.FC = () => {
 
                   return (
                     <tr key={s.id} className="hover:bg-slate-50 transition">
-                      <td className="p-3 whitespace-nowrap">{formatDate(s.date, lang)}</td>
-                      <td className="p-3 font-bold text-slate-900">
-                        <div>{s.buyerName}</div>
-                        <div className="text-[10px] text-slate-400 font-normal">
-                          জমা অগ্রিম: ৳{getBuyerAdvanceBalance(s.buyerName)}
+                      <td className="px-2 py-2.5 whitespace-nowrap">{formatDate(s.date, lang)}</td>
+                      <td className="px-2 py-2.5">
+                        <div className="font-bold text-slate-900">{s.buyerName}</div>
+                        <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                          <span className="px-1.5 py-0.2 rounded bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-bold">
+                            {s.category}
+                          </span>
+                          <span className="text-[10px] text-slate-400 font-normal">
+                            অগ্রিম জমা: ৳{getBuyerAdvanceBalance(s.buyerName)}
+                          </span>
                         </div>
                       </td>
-                      <td className="p-3">
-                        <span className="px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 font-bold">
-                          {s.category}
-                        </span>
+                      <td className="px-2 py-2.5 text-center whitespace-nowrap">
+                        <span className="font-bold text-slate-900 block">{s.quantityKg} কেজি</span>
+                        <span className="text-[10px] text-slate-500 font-mono block">৳{s.ratePerKg}/কেজি</span>
                       </td>
-                      <td className="p-3 text-center font-bold">{s.quantityKg} কেজি</td>
-                      <td className="p-3 text-right font-mono">৳{s.ratePerKg}</td>
-                      <td className="p-3 text-right font-black text-slate-900">
+                      <td className="px-2 py-2.5 text-right font-black text-slate-900 whitespace-nowrap">
                         {formatCurrency(s.grossSale, lang)}
                       </td>
-                      <td className="p-3 text-right text-indigo-700 font-bold">
+                      <td className="px-2 py-2.5 text-right text-indigo-700 font-bold whitespace-nowrap">
                         {s.advanceReceived > 0 ? `- ${formatCurrency(s.advanceReceived, lang)}` : '-'}
                       </td>
-                      <td className="p-3 text-right text-emerald-700 font-bold">
+                      <td className="px-2 py-2.5 text-right text-emerald-700 font-bold whitespace-nowrap">
                         {s.cashReceived && s.cashReceived > 0 ? formatCurrency(s.cashReceived, lang) : '-'}
                       </td>
-                      <td className="p-3 text-right text-amber-700 font-black">
-                        {s.outstandingDue > 0 ? formatCurrency(s.outstandingDue, lang) : '-'}
-                      </td>
-                      <td className="p-3 text-center">
+                      <td className="px-2 py-2.5 text-right">
+                        <span className="text-amber-700 font-black block whitespace-nowrap">
+                          {s.outstandingDue > 0 ? formatCurrency(s.outstandingDue, lang) : '-'}
+                        </span>
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          className={`inline-block mt-0.5 px-1.5 py-0.2 rounded text-[10px] font-bold ${
                             isFullAdvance
                               ? 'bg-indigo-100 text-indigo-800'
                               : isFullCash
@@ -660,8 +659,8 @@ export const PuttiSalesManager: React.FC = () => {
                             : 'অগ্রিম ও নগদ/বাকী'}
                         </span>
                       </td>
-                      <td className="p-3 text-right no-print">
-                        <div className="flex justify-end space-x-1">
+                      <td className="px-2 py-2.5 text-right no-print">
+                        <div className="flex justify-end space-x-0.5">
                           <button
                             onClick={() => setSelectedPuttiSlip(s)}
                             className="p-1.5 text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50 rounded"
@@ -673,7 +672,7 @@ export const PuttiSalesManager: React.FC = () => {
                             <>
                               <button
                                 onClick={() => handleOpenModal(s)}
-                                className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded"
+                                className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded"
                                 title="এডিট / সংশোধন করুন"
                               >
                                 <Edit2 className="w-3.5 h-3.5" />
@@ -696,16 +695,15 @@ export const PuttiSalesManager: React.FC = () => {
             </tbody>
             <tfoot className="bg-slate-100 font-bold border-t text-slate-900">
               <tr>
-                <td colSpan={3} className="p-3 text-right">সর্বমোট:</td>
-                <td className="p-3 text-center">{totalKg} কেজি</td>
-                <td></td>
-                <td className="p-3 text-right text-slate-900 font-black text-sm">
+                <td colSpan={2} className="px-2 py-2.5 text-right">সর্বমোট:</td>
+                <td className="px-2 py-2.5 text-center whitespace-nowrap">{totalKg} কেজি</td>
+                <td className="px-2 py-2.5 text-right text-slate-900 font-black text-sm whitespace-nowrap">
                   {formatCurrency(totalGross, lang)}
                 </td>
-                <td className="p-3 text-right text-indigo-700">{formatCurrency(totalAdvances, lang)}</td>
-                <td className="p-3 text-right text-emerald-700">{formatCurrency(totalCashCollected, lang)}</td>
-                <td className="p-3 text-right text-amber-700">{formatCurrency(totalDues, lang)}</td>
-                <td colSpan={2} className="p-3 no-print"></td>
+                <td className="px-2 py-2.5 text-right text-indigo-700 whitespace-nowrap">{formatCurrency(totalAdvances, lang)}</td>
+                <td className="px-2 py-2.5 text-right text-emerald-700 whitespace-nowrap">{formatCurrency(totalCashCollected, lang)}</td>
+                <td className="px-2 py-2.5 text-right text-amber-700 whitespace-nowrap">{formatCurrency(totalDues, lang)}</td>
+                <td className="px-2 py-2.5 no-print"></td>
               </tr>
             </tfoot>
           </table>
@@ -718,96 +716,111 @@ export const PuttiSalesManager: React.FC = () => {
 
       {/* Modal: Add Advance from Putti Wala */}
       {isAdvanceModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-4 shadow-2xl border space-y-2.5 my-auto max-h-[95vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b">
-              <h3 className="text-base font-bold text-slate-900 flex items-center space-x-2">
-                <Wallet className="w-5 h-5 text-indigo-600" />
+              <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
+                <Wallet className="w-4 h-4 text-indigo-600" />
                 <span>পট্টি ওয়ালার থেকে অগ্রিম গ্রহণ</span>
               </h3>
               <button
                 onClick={() => setIsAdvanceModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1"
+                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs text-slate-500">
-              পট্টি ওয়ালার থেকে অগ্রিম টাকা নেওয়া থাকলে তা এখানে জমা করুন। পরবর্তীতে পট্টি বিক্রি করলে এই অগ্রিম থেকে স্বয়ংক্রিয়ভাবে বিয়োগ হবে।
-            </p>
-
             {advanceSuccessMessage && (
-              <div className="p-2.5 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2 animate-in fade-in duration-200">
+              <div className="p-2 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>{advanceSuccessMessage}</span>
               </div>
             )}
 
-            <form onSubmit={handleSaveAdvance} className="space-y-4">
-              <div className="relative">
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  পট্টি ওয়ালা / ক্রেতার নাম *
-                </label>
-                <input
-                  type="text"
-                  required
-                  autoComplete="off"
-                  placeholder="যেমন: আলমগীর পট্টি ওয়ালা"
-                  value={advanceForm.buyerName}
-                  onChange={(e) => {
-                    setAdvanceForm({ ...advanceForm, buyerName: e.target.value });
-                    setIsAdvBuyerDropdownOpen(true);
-                  }}
-                  onFocus={() => setIsAdvBuyerDropdownOpen(true)}
-                  onBlur={() => setTimeout(() => setIsAdvBuyerDropdownOpen(false), 160)}
-                  className="w-full border rounded-lg p-2.5 text-xs font-bold text-slate-900"
-                />
-                {isAdvBuyerDropdownOpen &&
-                  advanceForm.buyerName.trim().length > 0 &&
-                  existingBuyers.filter((b) =>
-                    matchesBilingualSearch(b, advanceForm.buyerName.trim())
-                  ).length > 0 && (
-                    <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-40 overflow-y-auto">
-                      {existingBuyers
-                        .filter((b) =>
-                          matchesBilingualSearch(b, advanceForm.buyerName.trim())
-                        )
-                        .map((b) => (
-                          <button
-                            type="button"
-                            key={b}
-                            onMouseDown={(e) => {
-                              e.preventDefault();
-                              setAdvanceForm({ ...advanceForm, buyerName: b });
-                              setIsAdvBuyerDropdownOpen(false);
-                            }}
-                            className="w-full text-left px-3 py-2 hover:bg-indigo-50 border-b border-slate-100 text-xs font-bold text-slate-800"
-                          >
-                            {b}
-                          </button>
-                        ))}
-                    </div>
-                  )}
+            <form onSubmit={handleSaveAdvance} className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="relative">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    পট্টি ওয়ালা / ক্রেতার নাম *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    autoComplete="off"
+                    placeholder="যেমন: আলমগীর পট্টি ওয়ালা"
+                    value={advanceForm.buyerName}
+                    onChange={(e) => {
+                      setAdvanceForm({ ...advanceForm, buyerName: e.target.value });
+                      setIsAdvBuyerDropdownOpen(true);
+                    }}
+                    onFocus={() => setIsAdvBuyerDropdownOpen(true)}
+                    onBlur={() => setTimeout(() => setIsAdvBuyerDropdownOpen(false), 160)}
+                    className="w-full border rounded-lg p-1.5 text-xs font-bold text-slate-900 bg-white"
+                  />
+                  {isAdvBuyerDropdownOpen &&
+                    advanceForm.buyerName.trim().length > 0 &&
+                    existingBuyers.filter((b) =>
+                      matchesBilingualSearch(b, advanceForm.buyerName.trim())
+                    ).length > 0 && (
+                      <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-36 overflow-y-auto">
+                        {existingBuyers
+                          .filter((b) =>
+                            matchesBilingualSearch(b, advanceForm.buyerName.trim())
+                          )
+                          .map((b) => (
+                            <button
+                              type="button"
+                              key={b}
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setAdvanceForm({ ...advanceForm, buyerName: b });
+                                setIsAdvBuyerDropdownOpen(false);
+                              }}
+                              className="w-full text-left px-3 py-1.5 hover:bg-indigo-50 border-b border-slate-100 text-xs font-bold text-slate-800 cursor-pointer"
+                            >
+                              {b}
+                            </button>
+                          ))}
+                      </div>
+                    )}
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    অগ্রিম গ্রহণের পরিমাণ (৳) *
+                  </label>
+                  <SmartNumberInput
+                    required
+                    min={0}
+                    fallbackOnBlur={0}
+                    value={advanceForm.amount}
+                    onValueChange={(val) =>
+                      setAdvanceForm({ ...advanceForm, amount: val })
+                    }
+                    className="w-full border rounded-lg p-1.5 text-sm font-black text-indigo-800 bg-white"
+                    placeholder="৳ 0.00"
+                  />
+                </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">তারিখ</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">তারিখ</label>
                   <input
                     type="date"
                     required
                     value={advanceForm.date}
                     onChange={(e) => setAdvanceForm({ ...advanceForm, date: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs"
+                    className="w-full border rounded-lg p-1.5 text-xs bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">পেমেন্ট মাধ্যম</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">পেমেন্ট মাধ্যম</label>
                   <select
                     value={advanceForm.paymentMethod}
                     onChange={(e) => setAdvanceForm({ ...advanceForm, paymentMethod: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs"
+                    className="w-full border rounded-lg p-1.5 text-xs bg-white"
                   >
                     <option value="cash">নগদ (Cash)</option>
                     <option value="bkash">বিকাশ</option>
@@ -817,51 +830,32 @@ export const PuttiSalesManager: React.FC = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  অগ্রিম গ্রহণের পরিমাণ (৳) *
-                </label>
-                <SmartNumberInput
-                  required
-                  min={0}
-                  fallbackOnBlur={0}
-                  value={advanceForm.amount}
-                  onValueChange={(val) =>
-                    setAdvanceForm({ ...advanceForm, amount: val })
-                  }
-                  className="w-full border rounded-lg p-2.5 text-base font-black text-indigo-800"
-                  placeholder="৳ 0.00"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">নোট / মন্তব্য</label>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2.5 border-t">
                 <input
                   type="text"
                   value={advanceForm.notes}
                   onChange={(e) => setAdvanceForm({ ...advanceForm, notes: e.target.value })}
-                  placeholder="অগ্রিমের বিবরণ বা বিশেষ নোট"
-                  className="w-full border rounded-lg p-2 text-xs"
+                  placeholder="নোট / মন্তব্য (ঐচ্ছিক)"
+                  className="flex-1 border rounded-lg p-1.5 text-xs bg-white"
                 />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-3 border-t">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsAdvanceModalOpen(false);
-                    setAdvanceSuccessMessage('');
-                  }}
-                  className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
-                >
-                  সম্পন্ন / বন্ধ করুন
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-indigo-700 hover:bg-indigo-800 text-white rounded-lg text-xs font-bold shadow-xs"
-                >
-                  অগ্রিম জমা (নতুন এন্ট্রি চালু থাকবে)
-                </button>
+                <div className="flex justify-end space-x-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsAdvanceModalOpen(false);
+                      setAdvanceSuccessMessage('');
+                    }}
+                    className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  >
+                    সম্পন্ন / বন্ধ করুন
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer"
+                  >
+                    অগ্রিম জমা (নতুন এন্ট্রি চালু থাকবে)
+                  </button>
+                </div>
               </div>
             </form>
           </div>
@@ -870,57 +864,57 @@ export const PuttiSalesManager: React.FC = () => {
 
       {/* Modal: Putti Buyer Advances Ledger */}
       {isAdvanceListModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-4 shadow-2xl border space-y-3 my-auto max-h-[95vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b">
-              <h3 className="text-base font-bold text-slate-900 flex items-center space-x-2">
-                <History className="w-5 h-5 text-indigo-600" />
+              <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
+                <History className="w-4 h-4 text-indigo-600" />
                 <span>পট্টি ওয়ালাদের অগ্রিম জমার তালিকা</span>
               </h3>
               <button
                 onClick={() => setIsAdvanceListModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1"
+                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             {puttiAdvances.length === 0 ? (
-              <p className="text-xs text-slate-400 text-center py-8">
+              <p className="text-xs text-slate-400 text-center py-6">
                 এখনও কোনো পট্টি ওয়ালার থেকে অগ্রিম গ্রহণ করা হয়নি।
               </p>
             ) : (
-              <div className="border rounded-xl overflow-hidden">
+              <div className="border rounded-xl overflow-hidden max-h-[60vh] overflow-y-auto">
                 <table className="w-full text-xs text-left">
                   <thead className="bg-slate-100 text-slate-700 font-bold border-b">
                     <tr>
-                      <th className="p-2.5">তারিখ</th>
-                      <th className="p-2.5">ক্রেতা / পট্টি ওয়ালা</th>
-                      <th className="p-2.5 text-right">গৃহীত অগ্রিম (৳)</th>
-                      <th className="p-2.5 text-right text-indigo-700">বর্তমান অবশিষ্ট অগ্রিম (৳)</th>
-                      <th className="p-2.5 text-center">মাধ্যম</th>
-                      {!isReadOnly && <th className="p-2.5 text-right">মুছুন</th>}
+                      <th className="p-2">তারিখ</th>
+                      <th className="p-2">ক্রেতা / পট্টি ওয়ালা</th>
+                      <th className="p-2 text-right">গৃহীত অগ্রিম (৳)</th>
+                      <th className="p-2 text-right text-indigo-700">বর্তমান অবশিষ্ট অগ্রিম (৳)</th>
+                      <th className="p-2 text-center">মাধ্যম</th>
+                      {!isReadOnly && <th className="p-2 text-right">মুছুন</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {puttiAdvances.map((adv) => (
                       <tr key={adv.id} className="hover:bg-slate-50">
-                        <td className="p-2.5">{formatDate(adv.date, lang)}</td>
-                        <td className="p-2.5 font-bold text-slate-900">{adv.buyerName}</td>
-                        <td className="p-2.5 text-right font-bold text-indigo-700">
+                        <td className="p-2">{formatDate(adv.date, lang)}</td>
+                        <td className="p-2 font-bold text-slate-900">{adv.buyerName}</td>
+                        <td className="p-2 text-right font-bold text-indigo-700">
                           {formatCurrency(adv.amount, lang)}
                         </td>
-                        <td className="p-2.5 text-right font-black text-emerald-800">
+                        <td className="p-2 text-right font-black text-emerald-800">
                           {formatCurrency(getBuyerAdvanceBalance(adv.buyerName), lang)}
                         </td>
-                        <td className="p-2.5 text-center uppercase text-[10px] text-slate-500">
+                        <td className="p-2 text-center uppercase text-[10px] text-slate-500">
                           {adv.paymentMethod}
                         </td>
                         {!isReadOnly && (
-                          <td className="p-2.5 text-right">
+                          <td className="p-2 text-right">
                             <button
                               onClick={() => setAdvanceToDelete(adv)}
-                              className="text-slate-400 hover:text-rose-600 p-1 rounded"
+                              className="text-slate-400 hover:text-rose-600 p-1 rounded cursor-pointer"
                               title="অগ্রিম রেকর্ড মুছুন"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -938,7 +932,7 @@ export const PuttiSalesManager: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsAdvanceListModalOpen(false)}
-                className="px-4 py-2 bg-slate-800 text-white rounded-lg text-xs font-bold hover:bg-slate-900"
+                className="px-4 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-bold hover:bg-slate-900 cursor-pointer"
               >
                 বন্ধ করুন
               </button>
@@ -949,289 +943,302 @@ export const PuttiSalesManager: React.FC = () => {
 
       {/* Modal: Add Putti Sale with Advance deduction & Cash/Due Settlement */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-slate-900 mb-3">
-              {editingSale ? 'পট্টি বিক্রির তথ্য সংশোধন (Edit)' : 'নতুন পট্টি বিক্রি এন্ট্রি'}
-            </h3>
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 mb-2.5 border-b">
+              <h3 className="text-sm font-bold text-slate-900">
+                {editingSale ? 'পট্টি বিক্রির তথ্য সংশোধন (Edit)' : 'নতুন পট্টি বিক্রি এন্ট্রি'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsModalOpen(false);
+                  setEditingSale(null);
+                  setSaleSuccessMessage('');
+                }}
+                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
             {saleSuccessMessage && (
-              <div className="mb-4 p-3 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2 animate-in fade-in duration-200">
+              <div className="mb-2.5 p-2 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>{saleSuccessMessage}</span>
               </div>
             )}
-            <form onSubmit={handleSaveSale} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">তারিখ</label>
-                  <input
-                    type="date"
-                    value={form.date}
-                    onChange={(e) => setForm({ ...form, date: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">পট্টির বিবরণ / ধরন *</label>
-                  <select
-                    value={form.category}
-                    onChange={(e) => setForm({ ...form, category: e.target.value as PuttiCategory })}
-                    className="w-full border rounded-lg p-2 text-xs font-bold text-slate-800"
-                  >
-                    {categories.map((c) => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">পরিমাণ (কেজি) *</label>
-                  <SmartNumberInput
-                    required
-                    min={0}
-                    fallbackOnBlur={0}
-                    value={form.quantityKg}
-                    onValueChange={(val) => setForm({ ...form, quantityKg: val })}
-                    className="w-full border rounded p-2 text-sm font-bold text-center"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">দর (৳ প্রতি কেজি) *</label>
-                  <SmartNumberInput
-                    required
-                    min={0}
-                    fallbackOnBlur={0}
-                    value={form.ratePerKg}
-                    onValueChange={(val) => setForm({ ...form, ratePerKg: val })}
-                    className="w-full border rounded p-2 text-sm font-bold text-center"
-                  />
-                </div>
-              </div>
-
-              {/* Buyer selection */}
-              <div className="relative">
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  ক্রেতার নাম (পট্টি ওয়ালা) *
-                </label>
-                <input
-                  type="text"
-                  required
-                  autoComplete="off"
-                  value={form.buyerName}
-                  onChange={(e) => {
-                    setForm({ ...form, buyerName: e.target.value });
-                    setIsBuyerDropdownOpen(true);
-                  }}
-                  onFocus={() => setIsBuyerDropdownOpen(true)}
-                  onBlur={() => setTimeout(() => setIsBuyerDropdownOpen(false), 160)}
-                  placeholder="ক্রেতার নাম লিখুন বা সার্চ করুন..."
-                  className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900"
-                />
-                {isBuyerDropdownOpen &&
-                  form.buyerName.trim().length > 0 &&
-                  existingBuyers.filter((b) =>
-                    matchesBilingualSearch(b, form.buyerName.trim())
-                  ).length > 0 && (
-                    <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-40 overflow-y-auto">
-                      {existingBuyers
-                        .filter((b) =>
-                          matchesBilingualSearch(b, form.buyerName.trim())
-                        )
-                        .map((b) => (
-                          <button
-                            type="button"
-                            key={b}
-                            onMouseDown={(e) => {
-                              e.preventDefault();
-                              setForm({ ...form, buyerName: b });
-                              setIsBuyerDropdownOpen(false);
-                            }}
-                            className="w-full text-left px-3 py-2 hover:bg-emerald-50 border-b border-slate-100 text-xs font-bold text-slate-800"
-                          >
-                            {b}
-                          </button>
-                        ))}
-                    </div>
-                  )}
-              </div>
-
-              {/* Total Gross Display */}
-              <div className="bg-slate-100 border p-3 rounded-xl flex justify-between items-center text-xs">
-                <span className="font-bold text-slate-700">মোট বিক্রয় মূল্য (Gross Sale):</span>
-                <span className="text-base font-black text-slate-900">
-                  {formatCurrency(grossSale, lang)}
-                </span>
-              </div>
-
-              {/* Advance Adjustment Section */}
-              <div className="border border-indigo-200 bg-indigo-50/40 p-3.5 rounded-xl space-y-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-indigo-950 flex items-center space-x-1">
-                    <Wallet className="w-4 h-4 text-indigo-600" />
-                    <span>পট্টি ওয়ালার জমা অগ্রিম স্ট্যাটাস:</span>
-                  </span>
-                  <span className="font-black text-indigo-900 text-sm">
-                    {buyerAvailableAdvance > 0
-                      ? formatCurrency(buyerAvailableAdvance, lang)
-                      : 'কোনো অগ্রিম নেই (৳ 0)'}
-                  </span>
-                </div>
-
-                {buyerAvailableAdvance > 0 ? (
-                  <div className="p-2.5 bg-white border border-indigo-200 rounded-lg space-y-2">
-                    <label className="flex items-center space-x-2 text-indigo-900 font-bold cursor-pointer">
+            <form onSubmit={handleSaveSale} className="space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+                {/* Left Column: Date, Category, Qty, Rate, Buyer */}
+                <div className="md:col-span-6 space-y-2.5">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">তারিখ</label>
                       <input
-                        type="checkbox"
-                        checked={form.deductAdvance}
-                        onChange={(e) => setForm({ ...form, deductAdvance: e.target.checked })}
-                        className="rounded text-indigo-600"
+                        type="date"
+                        value={form.date}
+                        onChange={(e) => setForm({ ...form, date: e.target.value })}
+                        className="w-full border rounded-lg p-1.5 text-xs bg-white"
                       />
-                      <span>জমা অগ্রিম থেকে বিক্রয় মূল্য বিয়োগ করুন (- ৳{calculatedAdvanceDeduction})</span>
-                    </label>
-                    <p className="text-[11px] text-slate-500">
-                      এই বিক্রির পর পট্টি ওয়ালার অবশিষ্ট অগ্রিম থাকবে:{' '}
-                      <b className="text-indigo-800">
-                        {formatCurrency(Math.max(0, buyerAvailableAdvance - calculatedAdvanceDeduction), lang)}
-                      </b>
-                    </p>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">পট্টির ধরন *</label>
+                      <select
+                        value={form.category}
+                        onChange={(e) => setForm({ ...form, category: e.target.value as PuttiCategory })}
+                        className="w-full border rounded-lg p-1.5 text-xs font-bold text-slate-800 bg-white"
+                      >
+                        {categories.map((c) => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                ) : (
-                  <p className="text-[11px] text-slate-500">
-                    * এই পট্টি ওয়ালার কাছে কোনো জমা অগ্রিম নেই। সম্পূর্ণ মূল্য নগদ অথবা বাকী হিসেবে প্রযোজ্য হবে।
-                  </p>
-                )}
-              </div>
 
-              {/* If remaining amount exists after advance deduction, specify Cash or Due */}
-              {remainingAfterAdvance > 0 && (
-                <div className="border border-amber-200 bg-amber-50/40 p-3.5 rounded-xl space-y-3 text-xs">
-                  <div className="flex justify-between items-center font-bold text-amber-950">
-                    <span>অগ্রিম বাদে প্রদেয় অবশিষ্ট টাকা:</span>
-                    <span className="text-base font-black text-amber-900">
-                      {formatCurrency(remainingAfterAdvance, lang)}
+                  <div className="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-xl border">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">পরিমাণ (কেজি) *</label>
+                      <SmartNumberInput
+                        required
+                        min={0}
+                        fallbackOnBlur={0}
+                        value={form.quantityKg}
+                        onValueChange={(val) => setForm({ ...form, quantityKg: val })}
+                        className="w-full border rounded p-1.5 text-sm font-bold text-center bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">দর (৳/কেজি) *</label>
+                      <SmartNumberInput
+                        required
+                        min={0}
+                        fallbackOnBlur={0}
+                        value={form.ratePerKg}
+                        onValueChange={(val) => setForm({ ...form, ratePerKg: val })}
+                        className="w-full border rounded p-1.5 text-sm font-bold text-center bg-white"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Buyer selection */}
+                  <div className="relative">
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                      ক্রেতার নাম (পট্টি ওয়ালা) *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      autoComplete="off"
+                      value={form.buyerName}
+                      onChange={(e) => {
+                        setForm({ ...form, buyerName: e.target.value });
+                        setIsBuyerDropdownOpen(true);
+                      }}
+                      onFocus={() => setIsBuyerDropdownOpen(true)}
+                      onBlur={() => setTimeout(() => setIsBuyerDropdownOpen(false), 160)}
+                      placeholder="ক্রেতার নাম লিখুন বা সার্চ করুন..."
+                      className="w-full border rounded-lg p-1.5 text-xs font-bold text-slate-900 bg-white"
+                    />
+                    {isBuyerDropdownOpen &&
+                      form.buyerName.trim().length > 0 &&
+                      existingBuyers.filter((b) =>
+                        matchesBilingualSearch(b, form.buyerName.trim())
+                      ).length > 0 && (
+                        <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-36 overflow-y-auto">
+                          {existingBuyers
+                            .filter((b) =>
+                              matchesBilingualSearch(b, form.buyerName.trim())
+                            )
+                            .map((b) => (
+                              <button
+                                type="button"
+                                key={b}
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  setForm({ ...form, buyerName: b });
+                                  setIsBuyerDropdownOpen(false);
+                                }}
+                                className="w-full text-left px-3 py-1.5 hover:bg-emerald-50 border-b border-slate-100 text-xs font-bold text-slate-800 cursor-pointer"
+                              >
+                                {b}
+                              </button>
+                            ))}
+                        </div>
+                      )}
+                  </div>
+
+                  <div className="bg-slate-100 border p-2.5 rounded-xl flex justify-between items-center text-xs">
+                    <span className="font-bold text-slate-700">মোট বিক্রয় মূল্য (Gross):</span>
+                    <span className="text-base font-black text-slate-900">
+                      {formatCurrency(grossSale, lang)}
                     </span>
                   </div>
+                </div>
 
-                  <div>
-                    <label className="block text-slate-700 font-semibold mb-1">
-                      অবশিষ্ট টাকা কিভাবে পরিশোধ হচ্ছে? *
-                    </label>
-                    <div className="grid grid-cols-3 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setForm({ ...form, paymentMethodChoice: 'cash' })}
-                        className={`p-2 rounded-lg font-bold text-center border transition ${
-                          form.paymentMethodChoice === 'cash'
-                            ? 'bg-emerald-700 text-white border-emerald-700'
-                            : 'bg-white text-slate-700 border-slate-300'
-                        }`}
-                      >
-                        নগদ আদায় (Cash)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setForm({ ...form, paymentMethodChoice: 'due' })}
-                        className={`p-2 rounded-lg font-bold text-center border transition ${
-                          form.paymentMethodChoice === 'due'
-                            ? 'bg-rose-700 text-white border-rose-700'
-                            : 'bg-white text-slate-700 border-slate-300'
-                        }`}
-                      >
-                        সম্পূর্ণ বাকী (Due)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setForm({
-                            ...form,
-                            paymentMethodChoice: 'partial',
-                            cashAmount: Math.round(remainingAfterAdvance / 2),
-                          })
-                        }
-                        className={`p-2 rounded-lg font-bold text-center border transition ${
-                          form.paymentMethodChoice === 'partial'
-                            ? 'bg-amber-600 text-white border-amber-600'
-                            : 'bg-white text-slate-700 border-slate-300'
-                        }`}
-                      >
-                        আংশিক নগদ
-                      </button>
+                {/* Right Column: Advance + Payment Settlement */}
+                <div className="md:col-span-6 space-y-2.5">
+                  {/* Advance Adjustment Section */}
+                  <div className="border border-indigo-200 bg-indigo-50/40 p-2.5 rounded-xl space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-indigo-950 flex items-center space-x-1 text-[11px]">
+                        <Wallet className="w-3.5 h-3.5 text-indigo-600" />
+                        <span>পট্টি ওয়ালার জমা অগ্রিম:</span>
+                      </span>
+                      <span className="font-black text-indigo-900 text-xs">
+                        {buyerAvailableAdvance > 0
+                          ? formatCurrency(buyerAvailableAdvance, lang)
+                          : 'নেই (৳ 0)'}
+                      </span>
                     </div>
+
+                    {buyerAvailableAdvance > 0 ? (
+                      <div className="p-2 bg-white border border-indigo-200 rounded-lg space-y-1">
+                        <label className="flex items-center space-x-2 text-indigo-900 font-bold cursor-pointer text-[11px]">
+                          <input
+                            type="checkbox"
+                            checked={form.deductAdvance}
+                            onChange={(e) => setForm({ ...form, deductAdvance: e.target.checked })}
+                            className="rounded text-indigo-600"
+                          />
+                          <span>অগ্রিম থেকে বিয়োগ করুন (- ৳{calculatedAdvanceDeduction})</span>
+                        </label>
+                        <p className="text-[10px] text-slate-500">
+                          অবশিষ্ট অগ্রিম থাকবে:{' '}
+                          <b className="text-indigo-800">
+                            {formatCurrency(Math.max(0, buyerAvailableAdvance - calculatedAdvanceDeduction), lang)}
+                          </b>
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-[10px] text-slate-500">
+                        জমা অগ্রিম নেই; সম্পূর্ণ মূল্য নগদ বা বাকী হিসেবে প্রযোজ্য।
+                      </p>
+                    )}
                   </div>
 
-                  {form.paymentMethodChoice === 'partial' && (
-                    <div className="grid grid-cols-2 gap-2 bg-white p-2.5 rounded-lg border">
-                      <div>
-                        <label className="block text-[11px] text-slate-600 font-bold mb-1">
-                          নগদ প্রাপ্ত টাকা (৳):
-                        </label>
-                        <SmartNumberInput
-                          min={0}
-                          max={remainingAfterAdvance}
-                          fallbackOnBlur={0}
-                          value={form.cashAmount}
-                          onValueChange={(val) =>
+                  {/* If remaining amount exists after advance deduction, specify Cash or Due */}
+                  {remainingAfterAdvance > 0 && (
+                    <div className="border border-amber-200 bg-amber-50/40 p-2.5 rounded-xl space-y-2 text-xs">
+                      <div className="flex justify-between items-center font-bold text-amber-950">
+                        <span className="text-[11px]">অগ্রিম বাদে প্রদেয় অবশিষ্ট:</span>
+                        <span className="text-sm font-black text-amber-900">
+                          {formatCurrency(remainingAfterAdvance, lang)}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setForm({ ...form, paymentMethodChoice: 'cash' })}
+                          className={`py-1.5 px-1 rounded-lg font-bold text-center text-[11px] border transition cursor-pointer ${
+                            form.paymentMethodChoice === 'cash'
+                              ? 'bg-emerald-700 text-white border-emerald-700'
+                              : 'bg-white text-slate-700 border-slate-300'
+                          }`}
+                        >
+                          নগদ আদায়
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setForm({ ...form, paymentMethodChoice: 'due' })}
+                          className={`py-1.5 px-1 rounded-lg font-bold text-center text-[11px] border transition cursor-pointer ${
+                            form.paymentMethodChoice === 'due'
+                              ? 'bg-rose-700 text-white border-rose-700'
+                              : 'bg-white text-slate-700 border-slate-300'
+                          }`}
+                        >
+                          সম্পূর্ণ বাকী
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
                             setForm({
                               ...form,
-                              cashAmount: val,
+                              paymentMethodChoice: 'partial',
+                              cashAmount: Math.round(remainingAfterAdvance / 2),
                             })
                           }
-                          className="w-full border rounded p-1.5 text-xs font-bold text-emerald-800"
-                        />
+                          className={`py-1.5 px-1 rounded-lg font-bold text-center text-[11px] border transition cursor-pointer ${
+                            form.paymentMethodChoice === 'partial'
+                              ? 'bg-amber-600 text-white border-amber-600'
+                              : 'bg-white text-slate-700 border-slate-300'
+                          }`}
+                        >
+                          আংশিক নগদ
+                        </button>
                       </div>
-                      <div>
-                        <label className="block text-[11px] text-slate-600 font-bold mb-1">
-                          অবশিষ্ট বাকী (৳):
-                        </label>
-                        <div className="p-1.5 text-xs font-black text-rose-700">
-                          {formatCurrency(finalOutstandingDue, lang)}
+
+                      {form.paymentMethodChoice === 'partial' && (
+                        <div className="grid grid-cols-2 gap-2 bg-white p-2 rounded-lg border">
+                          <div>
+                            <label className="block text-[10px] text-slate-600 font-bold mb-0.5">
+                              নগদ প্রাপ্ত টাকা (৳):
+                            </label>
+                            <SmartNumberInput
+                              min={0}
+                              max={remainingAfterAdvance}
+                              fallbackOnBlur={0}
+                              value={form.cashAmount}
+                              onValueChange={(val) =>
+                                setForm({
+                                  ...form,
+                                  cashAmount: val,
+                                })
+                              }
+                              className="w-full border rounded p-1 text-xs font-bold text-emerald-800"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] text-slate-600 font-bold mb-0.5">
+                              অবশিষ্ট বাকী (৳):
+                            </label>
+                            <div className="p-1 text-xs font-black text-rose-700">
+                              {formatCurrency(finalOutstandingDue, lang)}
+                            </div>
+                          </div>
                         </div>
+                      )}
+
+                      <div className="flex justify-between items-center text-[11px] text-slate-600 pt-1 border-t border-amber-200">
+                        <span>
+                          নগদ আদায়: <b className="text-emerald-800">{formatCurrency(finalCashReceived, lang)}</b>
+                        </span>
+                        <span>
+                          বাকি পাওনা: <b className="text-amber-800">{formatCurrency(finalOutstandingDue, lang)}</b>
+                        </span>
                       </div>
                     </div>
                   )}
-
-                  <div className="flex justify-between items-center text-[11px] text-slate-600 pt-1 border-t border-amber-200">
-                    <span>
-                      নগদ আদায়: <b className="text-emerald-800">{formatCurrency(finalCashReceived, lang)}</b>
-                    </span>
-                    <span>
-                      বাকি পাওনা: <b className="text-amber-800">{formatCurrency(finalOutstandingDue, lang)}</b>
-                    </span>
-                  </div>
                 </div>
-              )}
+              </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">মন্তব্য</label>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2.5 border-t">
                 <input
                   type="text"
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  placeholder="গাড়ি নম্বর বা বিশেষ নোট"
-                  className="w-full border rounded-lg p-2 text-xs"
+                  placeholder="মন্তব্য: গাড়ি নম্বর বা বিশেষ নোট (ঐচ্ছিক)"
+                  className="flex-1 border rounded-lg p-1.5 text-xs bg-white"
                 />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-3 border-t">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsModalOpen(false);
-                    setEditingSale(null);
-                    setSaleSuccessMessage('');
-                  }}
-                  className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
-                >
-                  {editingSale ? 'বাতিল' : 'সম্পন্ন / বন্ধ করুন'}
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-xs"
-                >
-                  {editingSale ? 'পরিবর্তন সংরক্ষণ করুন' : 'বিক্রি সংরক্ষণ (নতুন এন্ট্রি চালু থাকবে)'}
-                </button>
+                <div className="flex justify-end space-x-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsModalOpen(false);
+                      setEditingSale(null);
+                      setSaleSuccessMessage('');
+                    }}
+                    className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  >
+                    {editingSale ? 'বাতিল' : 'সম্পন্ন / বন্ধ করুন'}
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer"
+                  >
+                    {editingSale ? 'পরিবর্তন সংরক্ষণ করুন' : 'বিক্রি সংরক্ষণ (নতুন এন্ট্রি চালু থাকবে)'}
+                  </button>
+                </div>
               </div>
             </form>
           </div>

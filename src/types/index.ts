@@ -115,6 +115,7 @@ export interface Production {
   colorCount?: number; // কয় কালার ছাপা (1, 2, 3, 4 etc.)
   singleColorType?: 'black' | 'color'; // ১ কালার হলে কালো নাকি রঙিন
   operatorName?: string; // মেশিনম্যান / কে ছাপাইছে
+  operatorNames?: string[]; // একাধিক মেশিনম্যানের তালিকা
   notes?: string;
   isBilled: boolean;
   invoiceId?: string;
@@ -150,6 +151,7 @@ export interface OrderSlip {
   partyName: string;
   partyPhone?: string;
   machineManName?: string;
+  machineManNames?: string[];
   deliveryDate?: string;
   status: 'pending' | 'printing' | 'completed';
   items: OrderSlipItem[];

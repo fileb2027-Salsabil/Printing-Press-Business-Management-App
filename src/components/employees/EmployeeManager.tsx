@@ -27,6 +27,7 @@ import {
   CheckCircle,
   CheckCircle2,
   CreditCard,
+  X,
 } from 'lucide-react';
 import { PhoneLink } from '../common/PhoneLink';
 import { EmployeeIdCardModal } from './EmployeeIdCardModal';
@@ -439,114 +440,116 @@ export const EmployeeManager: React.FC = () => {
                 </button>
               )}
             </div>
-            <table className="w-full text-xs text-left">
-              <thead className="bg-slate-100 text-slate-700 font-bold border-b">
-                <tr>
-                  <th className="p-3">তারিখ</th>
-                  <th className="p-3">পেমেন্ট মাধ্যম</th>
-                  <th className="p-3">মন্তব্য</th>
-                  <th className="p-3 text-center">কর্তনের অবস্থা</th>
-                  <th className="p-3 text-right">টাকার পরিমাণ (৳)</th>
-                  <th className="p-3 text-center">অ্যাকশন</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {empAdvances.length === 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-[11px] sm:text-xs text-left">
+                <thead className="bg-slate-100 text-slate-700 font-bold border-b">
                   <tr>
-                    <td colSpan={6} className="p-6 text-center text-slate-400">
-                      কোনো অগ্রিম প্রদান করা হয়নি।
-                    </td>
+                    <th className="px-2 py-2.5">তারিখ</th>
+                    <th className="px-2 py-2.5">পেমেন্ট মাধ্যম</th>
+                    <th className="px-2 py-2.5">মন্তব্য</th>
+                    <th className="px-2 py-2.5 text-center">কর্তনের অবস্থা</th>
+                    <th className="px-2 py-2.5 text-right">টাকার পরিমাণ (৳)</th>
+                    <th className="px-2 py-2.5 text-center">অ্যাকশন</th>
                   </tr>
-                ) : (
-                  empAdvances.map((adv) => {
-                    const isEmpDue = adv.entryType === 'employee_due';
-                    return (
-                    <tr key={adv.id} className="hover:bg-slate-50">
-                      <td className="p-3">{formatDate(adv.date, lang)}</td>
-                      <td className="p-3 uppercase text-[10px] font-bold text-slate-600">
-                        {isEmpDue ? (
-                          <div className="space-y-0.5">
-                            <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 inline-block">
-                              কোম্পানী থেকে পাবে (+)
-                            </span>
-                            {(adv.targetMonth || adv.originPayrollMonth) && (
-                              <span className="block text-[10px] font-semibold text-blue-700 normal-case">
-                                মাস: {getMonthNameBengali(adv.targetMonth || adv.originPayrollMonth || '')}
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          adv.paymentMethod
-                        )}
-                      </td>
-                      <td className="p-3 text-slate-600">{adv.notes || '-'}</td>
-                      <td className="p-3 text-center">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            adv.isDeducted
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : adv.deductedAmount && adv.deductedAmount > 0
-                              ? 'bg-blue-100 text-blue-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
-                        >
-                          {adv.isDeducted
-                            ? isEmpDue
-                              ? 'বেতনে যোগ হয়েছে'
-                              : 'বেতন থেকে সমন্বিত'
-                            : adv.deductedAmount && adv.deductedAmount > 0
-                            ? `আংশিক সমন্বয় (বাকি ${formatCurrency(adv.amount - adv.deductedAmount, lang)})`
-                            : 'সম্পূর্ণ বকেয়া'}
-                        </span>
-                      </td>
-                      <td className={`p-3 text-right font-bold ${isEmpDue ? 'text-blue-700' : 'text-purple-700'}`}>
-                        {isEmpDue ? '+' : ''}{formatCurrency(adv.amount, lang)}
-                      </td>
-                      <td className="p-3 text-center">
-                        <div className="flex items-center justify-center space-x-1.5">
-                          <button
-                            onClick={() => setSelectedAdvanceSlip(adv)}
-                            className="px-2 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded text-[11px] font-bold flex items-center space-x-1"
-                            title="অগ্রিম স্লিপ প্রিন্ট করুন"
-                          >
-                            <Printer className="w-3 h-3" />
-                            <span>স্লিপ</span>
-                          </button>
-                          {!isReadOnly && (
-                            <button
-                              onClick={() => setAdvanceToDelete(adv)}
-                              className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
-                              title="অগ্রিম রেকর্ড মুছুন"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {empAdvances.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="p-6 text-center text-slate-400">
+                        কোনো অগ্রিম প্রদান করা হয়নি।
                       </td>
                     </tr>
-                  );
-                  })
-                )}
-              </tbody>
-              <tfoot className="bg-slate-100 font-bold border-t">
-                <tr>
-                  <td colSpan={4} className="p-3 text-right">মোট অবশিষ্ট অগ্রিম:</td>
-                  <td className="p-3 text-right text-purple-800 font-black">
-                    {formatCurrency(advanceBalance, lang)}
-                  </td>
-                  <td></td>
-                </tr>
-                {employeeDueBalance > 0 && (
-                  <tr className="bg-blue-50/70">
-                    <td colSpan={4} className="p-2.5 text-right text-blue-900">কোম্পানী থেকে কর্মচারীর পাওনা:</td>
-                    <td className="p-2.5 text-right text-blue-800 font-black">
-                      +{formatCurrency(employeeDueBalance, lang)}
+                  ) : (
+                    empAdvances.map((adv) => {
+                      const isEmpDue = adv.entryType === 'employee_due';
+                      return (
+                      <tr key={adv.id} className="hover:bg-slate-50">
+                        <td className="px-2 py-2.5 whitespace-nowrap">{formatDate(adv.date, lang)}</td>
+                        <td className="px-2 py-2.5 uppercase text-[10px] font-bold text-slate-600">
+                          {isEmpDue ? (
+                            <div className="space-y-0.5">
+                              <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 inline-block">
+                                কোম্পানী থেকে পাবে (+)
+                              </span>
+                              {(adv.targetMonth || adv.originPayrollMonth) && (
+                                <span className="block text-[10px] font-semibold text-blue-700 normal-case">
+                                  মাস: {getMonthNameBengali(adv.targetMonth || adv.originPayrollMonth || '')}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            adv.paymentMethod
+                          )}
+                        </td>
+                        <td className="px-2 py-2.5 text-slate-600">{adv.notes || '-'}</td>
+                        <td className="px-2 py-2.5 text-center">
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
+                              adv.isDeducted
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : adv.deductedAmount && adv.deductedAmount > 0
+                                ? 'bg-blue-100 text-blue-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {adv.isDeducted
+                              ? isEmpDue
+                                ? 'বেতনে যোগ হয়েছে'
+                                : 'বেতন থেকে সমন্বিত'
+                              : adv.deductedAmount && adv.deductedAmount > 0
+                              ? `আংশিক সমন্বয় (বাকি ${formatCurrency(adv.amount - adv.deductedAmount, lang)})`
+                              : 'সম্পূর্ণ বকেয়া'}
+                          </span>
+                        </td>
+                        <td className={`px-2 py-2.5 text-right font-bold whitespace-nowrap ${isEmpDue ? 'text-blue-700' : 'text-purple-700'}`}>
+                          {isEmpDue ? '+' : ''}{formatCurrency(adv.amount, lang)}
+                        </td>
+                        <td className="px-2 py-2.5 text-center">
+                          <div className="flex items-center justify-center space-x-1">
+                            <button
+                              onClick={() => setSelectedAdvanceSlip(adv)}
+                              className="px-2 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded text-[10px] font-bold flex items-center space-x-1"
+                              title="অগ্রিম স্লিপ প্রিন্ট করুন"
+                            >
+                              <Printer className="w-3 h-3" />
+                              <span>স্লিপ</span>
+                            </button>
+                            {!isReadOnly && (
+                              <button
+                                onClick={() => setAdvanceToDelete(adv)}
+                                className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
+                                title="অগ্রিম রেকর্ড মুছুন"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                    })
+                  )}
+                </tbody>
+                <tfoot className="bg-slate-100 font-bold border-t">
+                  <tr>
+                    <td colSpan={4} className="px-2 py-2.5 text-right">মোট অবশিষ্ট অগ্রিম:</td>
+                    <td className="px-2 py-2.5 text-right text-purple-800 font-black whitespace-nowrap">
+                      {formatCurrency(advanceBalance, lang)}
                     </td>
                     <td></td>
                   </tr>
-                )}
-              </tfoot>
-            </table>
+                  {employeeDueBalance > 0 && (
+                    <tr className="bg-blue-50/70">
+                      <td colSpan={4} className="px-2 py-2 text-right text-blue-900">কোম্পানী থেকে কর্মচারীর পাওনা:</td>
+                      <td className="px-2 py-2 text-right text-blue-800 font-black whitespace-nowrap">
+                        +{formatCurrency(employeeDueBalance, lang)}
+                      </td>
+                      <td></td>
+                    </tr>
+                  )}
+                </tfoot>
+              </table>
+            </div>
           </div>
         )}
 
@@ -556,44 +559,46 @@ export const EmployeeManager: React.FC = () => {
             <div className="p-4 bg-slate-50 border-b">
               <h3 className="text-sm font-bold text-slate-800">হাজিরা ইতিহাস</h3>
             </div>
-            <table className="w-full text-xs text-left">
-              <thead className="bg-slate-100 text-slate-700 font-bold border-b">
-                <tr>
-                  <th className="p-3">তারিখ</th>
-                  <th className="p-3 text-center">স্ট্যাটাস</th>
-                  <th className="p-3 text-center">ওভারটাইম ঘণ্টা</th>
-                  <th className="p-3">মন্তব্য</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {empAttendance.length === 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-[11px] sm:text-xs text-left">
+                <thead className="bg-slate-100 text-slate-700 font-bold border-b">
                   <tr>
-                    <td colSpan={4} className="p-6 text-center text-slate-400">
-                      হাজিরা রেকর্ড নেই।
-                    </td>
+                    <th className="px-2 py-2.5">তারিখ</th>
+                    <th className="px-2 py-2.5 text-center">স্ট্যাটাস</th>
+                    <th className="px-2 py-2.5 text-center">ওভারটাইম ঘণ্টা</th>
+                    <th className="px-2 py-2.5">মন্তব্য</th>
                   </tr>
-                ) : (
-                  empAttendance.map((a) => (
-                    <tr key={a.id} className="hover:bg-slate-50">
-                      <td className="p-3">{formatDate(a.date, lang)}</td>
-                      <td className="p-3 text-center font-bold">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] ${
-                            a.status === 'present'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-rose-100 text-rose-800'
-                          }`}
-                        >
-                          {a.status === 'present' ? '✓ উপস্থিত' : '✕ অনুপস্থিত'}
-                        </span>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {empAttendance.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="p-6 text-center text-slate-400">
+                        হাজিরা রেকর্ড নেই।
                       </td>
-                      <td className="p-3 text-center font-mono font-semibold">{a.otHours} ঘণ্টা</td>
-                      <td className="p-3 text-slate-500">{a.notes || '-'}</td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    empAttendance.map((a) => (
+                      <tr key={a.id} className="hover:bg-slate-50">
+                        <td className="px-2 py-2.5 whitespace-nowrap">{formatDate(a.date, lang)}</td>
+                        <td className="px-2 py-2.5 text-center font-bold">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] ${
+                              a.status === 'present'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-rose-100 text-rose-800'
+                            }`}
+                          >
+                            {a.status === 'present' ? '✓ উপস্থিত' : '✕ অনুপস্থিত'}
+                          </span>
+                        </td>
+                        <td className="px-2 py-2.5 text-center font-mono font-semibold">{a.otHours} ঘণ্টা</td>
+                        <td className="px-2 py-2.5 text-slate-500">{a.notes || '-'}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
@@ -603,133 +608,139 @@ export const EmployeeManager: React.FC = () => {
             <div className="p-4 bg-slate-50 border-b">
               <h3 className="text-sm font-bold text-slate-800">মাসিক বেতন শিট ও পরিশোধ ইতিহাস</h3>
             </div>
-            <table className="w-full text-xs text-left">
-              <thead className="bg-slate-100 text-slate-700 font-bold border-b">
-                <tr>
-                  <th className="p-3">মাস</th>
-                  <th className="p-3 text-center">উপস্থিতি (দিন)</th>
-                  <th className="p-3 text-right">মূল বেতন</th>
-                  <th className="p-3 text-right">বোনাস</th>
-                  <th className="p-3 text-right">OT টাকা</th>
-                  <th className="p-3 text-right">অগ্রিম কর্তন</th>
-                  <th className="p-3 text-right">নিট প্রদেয়</th>
-                  <th className="p-3 text-center">স্ট্যাটাস</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 font-medium">
-                {empPayrolls.length === 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-[11px] sm:text-xs text-left">
+                <thead className="bg-slate-100 text-slate-700 font-bold border-b">
                   <tr>
-                    <td colSpan={8} className="p-6 text-center text-slate-400">
-                      কোনো বেতন শিট তৈরি করা হয়নি।
-                    </td>
+                    <th className="px-2 py-2.5">মাস</th>
+                    <th className="px-2 py-2.5 text-center">উপস্থিতি</th>
+                    <th className="px-2 py-2.5 text-right">মূল বেতন</th>
+                    <th className="px-2 py-2.5 text-right">বোনাস</th>
+                    <th className="px-2 py-2.5 text-right">OT টাকা</th>
+                    <th className="px-2 py-2.5 text-right">অগ্রিম কর্তন</th>
+                    <th className="px-2 py-2.5 text-right">নিট প্রদেয়</th>
+                    <th className="px-2 py-2.5 text-center">স্ট্যাটাস</th>
                   </tr>
-                ) : (
-                  empPayrolls.map((pr) => (
-                    <tr key={pr.id} className="hover:bg-slate-50">
-                      <td className="p-3 font-mono font-bold">{pr.monthYear}</td>
-                      <td className="p-3 text-center">{pr.presentDays} / {pr.daysInMonth}</td>
-                      <td className="p-3 text-right">{formatCurrency(pr.attendanceSalary, lang)}</td>
-                      <td className="p-3 text-right text-emerald-700 font-bold">{formatCurrency(pr.attendanceBonus, lang)}</td>
-                      <td className="p-3 text-right">{formatCurrency(pr.otPay, lang)}</td>
-                      <td className="p-3 text-right text-purple-700 font-bold">- {formatCurrency(pr.advanceDeduction, lang)}</td>
-                      <td className="p-3 text-right font-black text-slate-900">{formatCurrency(pr.netPayable, lang)}</td>
-                      <td className="p-3 text-center">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            pr.status === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                          }`}
-                        >
-                          {pr.status === 'paid' ? 'পরিশোধিত' : 'খসড়া'}
-                        </span>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-medium">
+                  {empPayrolls.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="p-6 text-center text-slate-400">
+                        কোনো বেতন শিট তৈরি করা হয়নি।
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    empPayrolls.map((pr) => (
+                      <tr key={pr.id} className="hover:bg-slate-50">
+                        <td className="px-2 py-2.5 font-mono font-bold whitespace-nowrap">{pr.monthYear}</td>
+                        <td className="px-2 py-2.5 text-center whitespace-nowrap">{pr.presentDays} / {pr.daysInMonth}</td>
+                        <td className="px-2 py-2.5 text-right whitespace-nowrap">{formatCurrency(pr.attendanceSalary, lang)}</td>
+                        <td className="px-2 py-2.5 text-right text-emerald-700 font-bold whitespace-nowrap">{formatCurrency(pr.attendanceBonus, lang)}</td>
+                        <td className="px-2 py-2.5 text-right whitespace-nowrap">{formatCurrency(pr.otPay, lang)}</td>
+                        <td className="px-2 py-2.5 text-right text-purple-700 font-bold whitespace-nowrap">- {formatCurrency(pr.advanceDeduction, lang)}</td>
+                        <td className="px-2 py-2.5 text-right font-black text-slate-900 whitespace-nowrap">{formatCurrency(pr.netPayable, lang)}</td>
+                        <td className="px-2 py-2.5 text-center">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                              pr.status === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {pr.status === 'paid' ? 'পরিশোধিত' : 'খসড়া'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
         {/* Modal: Advance */}
         {isAdvanceModalOpen && (
-          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto">
-            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto">
-              <h3 className="text-base font-bold text-slate-900 mb-2">
-                "{selectedEmployee.name}" কে অগ্রিম প্রদান
-              </h3>
+          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+            <div className="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
+              <div className="flex items-center justify-between pb-2 mb-2.5 border-b">
+                <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                  "{selectedEmployee.name}" কে অগ্রিম / পাওনা এন্ট্রি
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAdvanceModalOpen(false);
+                    setAdvanceSuccessMessage(null);
+                  }}
+                  className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
 
               {advanceSuccessMessage && (
-                <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-bold flex items-start space-x-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div className="mb-2.5 p-2 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>{advanceSuccessMessage}</span>
                 </div>
               )}
 
-              <form onSubmit={(e) => handleSaveAdvance(e, false)} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">হিসাবের ধরন *</label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setAdvanceForm({ ...advanceForm, entryType: 'advance' })}
-                      className={`p-2 rounded-xl border text-left text-[11px] font-bold transition ${
-                        advanceForm.entryType === 'advance'
-                          ? 'bg-purple-700 text-white border-purple-700 shadow-xs'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-purple-50'
-                      }`}
-                    >
-                      <span className="block">অগ্রিম প্রদান</span>
-                      <span className={`text-[10px] font-normal ${advanceForm.entryType === 'advance' ? 'text-purple-100' : 'text-slate-500'}`}>
-                        বেতন থেকে কাটা
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAdvanceForm({ ...advanceForm, entryType: 'employee_due' })}
-                      className={`p-2 rounded-xl border text-left text-[11px] font-bold transition ${
-                        advanceForm.entryType === 'employee_due'
-                          ? 'bg-blue-700 text-white border-blue-700 shadow-xs'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50'
-                      }`}
-                    >
-                      <span className="block">কোম্পানী থেকে পাবে</span>
-                      <span className={`text-[10px] font-normal ${advanceForm.entryType === 'employee_due' ? 'text-blue-100' : 'text-slate-500'}`}>
-                        বেতনে + যোগ হবে
-                      </span>
-                    </button>
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">টাকার পরিমাণ (৳) *</label>
-                  <SmartNumberInput
-                    required
-                    min={0}
-                    fallbackOnBlur={0}
-                    value={advanceForm.amount}
-                    onValueChange={(val) => setAdvanceForm({ ...advanceForm, amount: val })}
-                    className={`w-full border rounded-lg p-2.5 text-base font-bold ${
-                      advanceForm.entryType === 'employee_due' ? 'text-blue-800' : 'text-purple-800'
+              <form onSubmit={(e) => handleSaveAdvance(e, false)} className="space-y-2.5">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAdvanceForm({ ...advanceForm, entryType: 'advance' })}
+                    className={`p-2 rounded-xl border text-left text-[11px] font-bold transition ${
+                      advanceForm.entryType === 'advance'
+                        ? 'bg-purple-700 text-white border-purple-700 shadow-xs'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-purple-50'
                     }`}
-                    placeholder="৳ টাকার অংক"
-                  />
+                  >
+                    <span className="block">অগ্রিম প্রদান (বেতন থেকে কাটা)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAdvanceForm({ ...advanceForm, entryType: 'employee_due' })}
+                    className={`p-2 rounded-xl border text-left text-[11px] font-bold transition ${
+                      advanceForm.entryType === 'employee_due'
+                        ? 'bg-blue-700 text-white border-blue-700 shadow-xs'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50'
+                    }`}
+                  >
+                    <span className="block">কোম্পানী থেকে পাবে (বেতনে + যোগ হবে)</span>
+                  </button>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">তারিখ</label>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">টাকার পরিমাণ (৳) *</label>
+                    <SmartNumberInput
+                      required
+                      min={0}
+                      fallbackOnBlur={0}
+                      value={advanceForm.amount}
+                      onValueChange={(val) => setAdvanceForm({ ...advanceForm, amount: val })}
+                      className={`w-full border rounded-lg px-2.5 py-1.5 text-sm font-bold ${
+                        advanceForm.entryType === 'employee_due' ? 'text-blue-800' : 'text-purple-800'
+                      }`}
+                      placeholder="৳ টাকার অংক"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">তারিখ</label>
                     <input
                       type="date"
                       value={advanceForm.date}
                       onChange={(e) => setAdvanceForm({ ...advanceForm, date: e.target.value })}
-                      className="w-full border rounded-lg p-2 text-xs"
+                      className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
                     />
                   </div>
                   {advanceForm.entryType === 'advance' ? (
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">পেমেন্ট মাধ্যম</label>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">পেমেন্ট মাধ্যম</label>
                       <select
                         value={advanceForm.paymentMethod}
                         onChange={(e) => setAdvanceForm({ ...advanceForm, paymentMethod: e.target.value })}
-                        className="w-full border rounded-lg p-2 text-xs"
+                        className="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white"
                       >
                         <option value="cash">নগদ (Cash)</option>
                         <option value="bank">ব্যাংক</option>
@@ -745,12 +756,13 @@ export const EmployeeManager: React.FC = () => {
                     </div>
                   )}
                 </div>
+
                 {advanceForm.entryType === 'employee_due' && (
-                  <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-1.5">
-                    <label className="block text-xs font-bold text-blue-950">
-                      কোন মাসের পাওনা (মাস ও বছর নির্বাচন করুন) *
+                  <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <label className="text-[11px] font-bold text-blue-950 shrink-0">
+                      কোন মাসের পাওনা *
                     </label>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-2 sm:w-64">
                       <select
                         value={parseInt((advanceForm.targetMonth || today.slice(0, 7)).split('-')[1] || '1', 10)}
                         onChange={(e) => {
@@ -760,7 +772,7 @@ export const EmployeeManager: React.FC = () => {
                             targetMonth: `${yr}-${String(parseInt(e.target.value, 10)).padStart(2, '0')}`,
                           });
                         }}
-                        className="w-full border border-blue-300 rounded-lg p-2 text-xs font-bold text-slate-900 bg-white"
+                        className="w-full border border-blue-300 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-900 bg-white"
                       >
                         {[
                           'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
@@ -786,29 +798,31 @@ export const EmployeeManager: React.FC = () => {
                             });
                           }
                         }}
-                        className="w-full border border-blue-300 rounded-lg p-2 text-xs font-bold text-center text-slate-900 bg-white"
+                        className="w-full border border-blue-300 rounded-lg px-2 py-1.5 text-xs font-bold text-center text-slate-900 bg-white"
                       />
                     </div>
                   </div>
                 )}
+
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">মন্তব্য</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">মন্তব্য</label>
                   <input
                     type="text"
                     value={advanceForm.notes}
                     onChange={(e) => setAdvanceForm({ ...advanceForm, notes: e.target.value })}
                     placeholder={advanceForm.entryType === 'employee_due' ? 'যেমন: পূর্বের বকেয়া বা পাওনা' : 'অগ্রিমের কারণ বা বিবরণ'}
-                    className="w-full border rounded-lg p-2 text-xs"
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
                   />
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t">
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t">
                   <button
                     type="button"
                     onClick={() => {
                       setIsAdvanceModalOpen(false);
                       setAdvanceSuccessMessage(null);
                     }}
-                    className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                    className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
                   >
                     {advanceSuccessMessage ? 'সম্পন্ন / বন্ধ করুন' : 'বাতিল'}
                   </button>
@@ -816,14 +830,14 @@ export const EmployeeManager: React.FC = () => {
                     <button
                       type="button"
                       onClick={(e) => handleSaveAdvance(e, true)}
-                      className="px-3 py-2 bg-purple-100 hover:bg-purple-200 text-purple-900 rounded-lg text-xs font-bold border border-purple-300 shadow-xs cursor-pointer flex items-center space-x-1"
+                      className="px-3 py-1.5 bg-purple-100 hover:bg-purple-200 text-purple-900 rounded-lg text-xs font-bold border border-purple-300 shadow-xs cursor-pointer flex items-center space-x-1"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>সংরক্ষণ ও আরও যোগ করুন</span>
                     </button>
                     <button
                       type="submit"
-                      className="px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer"
+                      className="px-4 py-1.5 bg-purple-700 hover:bg-purple-800 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer"
                     >
                       সংরক্ষণ ও বন্ধ করুন
                     </button>
@@ -1040,165 +1054,176 @@ export const EmployeeManager: React.FC = () => {
 
       {/* Modal: Add/Edit Employee */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-slate-900 mb-4">
-              {editingEmp ? 'কর্মচারীর তথ্য সংশোধন' : 'নতুন কর্মচারী যোগ করুন'}
-            </h3>
-            <form onSubmit={handleSave} className="space-y-4">
-              {/* Photo Upload */}
-              <div className="flex items-center space-x-4 border p-3 rounded-xl bg-slate-50">
-                {form.photoUrl ? (
-                  <img src={form.photoUrl} alt="Preview" className="w-14 h-14 rounded-xl object-cover border" />
-                ) : (
-                  <div className="w-14 h-14 rounded-xl bg-slate-200 flex items-center justify-center text-slate-400 font-bold text-xs">
-                    ছবি নেই
-                  </div>
-                )}
-                <div>
-                  <label className="cursor-pointer bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg inline-flex items-center space-x-1">
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>ছবি নির্বাচন করুন</span>
-                    <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
-                  </label>
-                  <p className="text-[10px] text-slate-500 mt-1">JPG, PNG বা WebP (সর্বোচ্চ ৩MB)</p>
-                  {photoUploadError && (
-                    <p className="text-[11px] text-rose-600 font-semibold mt-1">{photoUploadError}</p>
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 mb-2.5 border-b">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                {editingEmp ? 'কর্মচারীর তথ্য সংশোধন' : 'নতুন কর্মচারী যোগ করুন'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSave} className="space-y-2.5">
+              {/* Photo Upload Bar */}
+              <div className="flex items-center justify-between gap-3 border p-2 rounded-xl bg-slate-50">
+                <div className="flex items-center space-x-3">
+                  {form.photoUrl ? (
+                    <img src={form.photoUrl} alt="Preview" className="w-11 h-11 rounded-xl object-cover border" />
+                  ) : (
+                    <div className="w-11 h-11 rounded-xl bg-slate-200 flex items-center justify-center text-slate-400 font-bold text-[10px]">
+                      ছবি নেই
+                    </div>
                   )}
+                  <div>
+                    <p className="text-xs font-bold text-slate-800">কর্মচারীর ছবি (ঐচ্ছিক)</p>
+                    <p className="text-[10px] text-slate-500">JPG, PNG বা WebP (সর্বোচ্চ ৩MB)</p>
+                    {photoUploadError && (
+                      <p className="text-[10px] text-rose-600 font-semibold">{photoUploadError}</p>
+                    )}
+                  </div>
                 </div>
+                <label className="cursor-pointer bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg inline-flex items-center space-x-1 shrink-0">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>ছবি নির্বাচন</span>
+                  <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+                </label>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">কর্মচারীর নাম *</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">কর্মচারীর নাম *</label>
                   <input
                     type="text"
                     required
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                     placeholder="যেমন: আব্দুল করিম"
-                    className="w-full border rounded-lg p-2 text-sm"
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs font-medium"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">কর্মচারী আইডি</label>
-                  <input
-                    type="text"
-                    value={form.employeeId}
-                    onChange={(e) => setForm({ ...form, employeeId: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-sm font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">পদবি *</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">পদবি *</label>
                   <input
                     type="text"
                     required
                     value={form.designation}
                     onChange={(e) => setForm({ ...form, designation: e.target.value })}
                     placeholder="যেমন: অফসেট মেশিন অপারেটর"
-                    className="w-full border rounded-lg p-2 text-sm"
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    পিতার নাম <span className="text-slate-400 font-normal">(ঐচ্ছিক)</span>
-                  </label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">কর্মচারী আইডি</label>
                   <input
                     type="text"
-                    value={form.fatherName}
-                    onChange={(e) => setForm({ ...form, fatherName: e.target.value })}
-                    placeholder="পিতার নাম লিখুন (ঐচ্ছিক)"
-                    className="w-full border rounded-lg p-2 text-sm"
+                    value={form.employeeId}
+                    onChange={(e) => setForm({ ...form, employeeId: e.target.value })}
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs font-mono"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">ফোন নম্বর *</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">ফোন নম্বর *</label>
                   <input
                     type="text"
                     required
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
                     placeholder="০১৭XX-XXXXXX"
-                    className="w-full border rounded-lg p-2 text-sm"
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">ঠিকানা</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">
+                    পিতার নাম <span className="text-slate-400 font-normal">(ঐচ্ছিক)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={form.fatherName}
+                    onChange={(e) => setForm({ ...form, fatherName: e.target.value })}
+                    placeholder="পিতার নাম লিখুন"
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">ঠিকানা</label>
                   <input
                     type="text"
                     value={form.address}
                     onChange={(e) => setForm({ ...form, address: e.target.value })}
                     placeholder="বর্তমান/স্থায়ী ঠিকানা"
-                    className="w-full border rounded-lg p-2 text-sm"
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">যোগদানের তারিখ</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">যোগদানের তারিখ</label>
                   <input
                     type="date"
                     value={form.joiningDate}
                     onChange={(e) => setForm({ ...form, joiningDate: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs"
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">মাসিক মূল বেতন (৳) *</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">মাসিক মূল বেতন (৳) *</label>
                   <SmartNumberInput
                     required
                     min={0}
                     fallbackOnBlur={0}
                     value={form.monthlyBasicSalary}
                     onValueChange={(val) => setForm({ ...form, monthlyBasicSalary: val })}
-                    className="w-full border rounded-lg p-2 text-xs font-bold text-emerald-800"
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs font-bold text-emerald-800"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">স্বাভাবিক কর্মঘণ্টা</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">স্বাভাবিক কর্মঘণ্টা</label>
                   <SmartNumberInput
                     integer
                     min={0}
                     fallbackOnBlur={208}
                     value={form.standardMonthlyHours}
                     onValueChange={(val) => setForm({ ...form, standardMonthlyHours: val })}
-                    className="w-full border rounded-lg p-2 text-xs"
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">মন্তব্য</label>
-                <textarea
-                  rows={2}
-                  value={form.notes}
-                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  className="w-full border rounded-lg p-2 text-xs"
-                />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-3 border-t">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600"
-                >
-                  বাতিল
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold"
-                >
-                  সংরক্ষণ করুন
-                </button>
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 pt-2.5 border-t">
+                <div className="flex-1">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">মন্তব্য</label>
+                  <input
+                    type="text"
+                    value={form.notes}
+                    onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                    placeholder="কর্মচারী সম্পর্কে কোনো নোট (ঐচ্ছিক)..."
+                    className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+                <div className="flex items-center justify-end space-x-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(false)}
+                    className="px-4 py-1.5 border rounded-lg text-xs font-bold text-slate-600"
+                  >
+                    বাতিল
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold"
+                  >
+                    সংরক্ষণ করুন
+                  </button>
+                </div>
               </div>
             </form>
           </div>

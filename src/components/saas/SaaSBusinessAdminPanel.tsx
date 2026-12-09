@@ -1099,15 +1099,15 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
 
           {/* Businesses Table */}
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border border-slate-200 rounded-xl overflow-hidden">
+            <table className="w-full text-left text-[11px] sm:text-xs border border-slate-200 rounded-xl overflow-hidden">
               <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
                 <tr>
-                  <th className="py-3 px-3">ব্যবসা প্রতিষ্ঠান</th>
-                  <th className="py-3 px-3">মালিক ও যোগাযোগ</th>
-                  <th className="py-3 px-3 text-center">অবস্থা</th>
-                  <th className="py-3 px-3 text-center">প্যাকেজ ও মেয়াদ</th>
-                  <th className="py-3 px-3 text-right">মূল্য / ছাড় / বকেয়া</th>
-                  <th className="py-3 px-3 text-right">অ্যাকশন ও সাপোর্ট</th>
+                  <th className="py-2.5 px-2">ব্যবসা প্রতিষ্ঠান</th>
+                  <th className="py-2.5 px-2">মালিক ও যোগাযোগ</th>
+                  <th className="py-2.5 px-2 text-center">অবস্থা</th>
+                  <th className="py-2.5 px-2 text-center">প্যাকেজ ও মেয়াদ</th>
+                  <th className="py-2.5 px-2 text-right">মূল্য / ছাড় / বকেয়া</th>
+                  <th className="py-2.5 px-2 text-right">অ্যাকশন ও সাপোর্ট</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -1121,17 +1121,17 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                       key={biz.id}
                       className={`transition ${isActiveShop ? 'bg-emerald-50/60' : 'hover:bg-slate-50'}`}
                     >
-                      <td className="py-3 px-3">
-                        <div className="flex items-center space-x-2">
-                          <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 font-black flex items-center justify-center shrink-0">
+                      <td className="py-2.5 px-2">
+                        <div className="flex items-start space-x-2">
+                          <div className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 font-black flex items-center justify-center shrink-0">
                             {biz.name[0]}
                           </div>
-                          <div>
-                            <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                          <div className="min-w-0">
+                            <div className="font-bold text-slate-900 flex flex-wrap items-center gap-1">
                               <span>{biz.name}</span>
                               {biz.shopPassword && (
                                 <span
-                                  className="px-1.5 py-0.2 bg-slate-100 text-slate-700 rounded text-[10px] inline-flex items-center gap-0.5"
+                                  className="px-1 py-0.2 bg-slate-100 text-slate-700 rounded text-[9.5px] inline-flex items-center gap-0.5"
                                   title="দোকানে পাসওয়ার্ড সুরক্ষা চালু আছে"
                                 >
                                   <KeyRound className="w-2.5 h-2.5 text-amber-600" />
@@ -1139,76 +1139,76 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                                 </span>
                               )}
                               {biz.id === DEFAULT_BUSINESS_ID && (
-                                <span className="px-1.5 py-0.2 bg-amber-100 text-amber-800 rounded text-[10px]">
+                                <span className="px-1 py-0.2 bg-amber-100 text-amber-800 rounded text-[9.5px]">
                                   ★ মূল প্রেস
                                 </span>
                               )}
                               {isActiveShop && (
-                                <span className="px-1.5 py-0.2 bg-emerald-600 text-white rounded text-[10px]">
-                                  বর্তমানে ওপেন
+                                <span className="px-1 py-0.2 bg-emerald-600 text-white rounded text-[9.5px]">
+                                  ওপেন
                                 </span>
                               )}
                             </div>
-                            <p className="text-[11px] text-slate-500">{biz.address || 'ঠিকানা যুক্ত হয়নি'}</p>
+                            <p className="text-[10px] text-slate-500 truncate max-w-[160px]">{biz.address || 'ঠিকানা যুক্ত হয়নি'}</p>
                           </div>
                         </div>
                       </td>
 
-                      <td className="py-3 px-3">
+                      <td className="py-2.5 px-2">
                         <p className="font-bold text-slate-800">{biz.ownerName || 'অজানা'}</p>
-                        <p className="text-[11px] text-slate-500 font-mono">{biz.ownerEmail}</p>
-                        {biz.phone && <p className="text-[11px] text-emerald-700 font-semibold">{biz.phone}</p>}
+                        <p className="text-[10px] text-slate-500 font-mono break-all max-w-[150px]">{biz.ownerEmail}</p>
+                        {biz.phone && <p className="text-[10px] text-emerald-700 font-semibold">{biz.phone}</p>}
                       </td>
 
-                      <td className="py-3 px-3 text-center whitespace-nowrap">
+                      <td className="py-2.5 px-2 text-center">
                         {biz.status === 'pending' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px]">
-                            <Clock className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">
+                            <Clock className="w-3 h-3" />
                             <span>অপেক্ষমান</span>
                           </span>
                         ) : biz.status === 'suspended' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-bold text-[11px]">
-                            <XCircle className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px]">
+                            <XCircle className="w-3 h-3" />
                             <span>স্থগিত</span>
                           </span>
                         ) : exp.isExpired ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 font-bold text-[11px]">
-                            <Lock className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[10px]">
+                            <Lock className="w-3 h-3" />
                             <span>মেয়াদ শেষ</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                            <CheckCircle2 className="w-3 h-3" />
                             <span>অনুমোদিত</span>
                           </span>
                         )}
                       </td>
 
-                      <td className="py-3 px-3 text-center whitespace-nowrap">
-                        <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 font-bold block w-fit mx-auto">
+                      <td className="py-2.5 px-2 text-center">
+                        <span className="px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-800 font-bold block w-fit mx-auto text-[10px]">
                           {planLabel(biz.planType)}
                         </span>
                         {exp.daysLeft === null ? (
-                          <span className="text-[11px] text-emerald-700 font-bold">আজীবন আনলিমিটেড</span>
+                          <span className="text-[10px] text-emerald-700 font-bold">আজীবন</span>
                         ) : exp.isExpired ? (
-                          <span className="text-[11px] text-rose-600 font-bold">মেয়াদ উত্তীর্ণ ({formatDate(biz.expiresAt?.split('T')[0] || '')})</span>
+                          <span className="text-[10px] text-rose-600 font-bold block">মেয়াদ উত্তীর্ণ ({formatDate(biz.expiresAt?.split('T')[0] || '')})</span>
                         ) : (
-                          <span className="text-[11px] text-slate-600 font-semibold">
+                          <span className="text-[10px] text-slate-600 font-semibold block">
                             বাকি {exp.daysLeft} দিন ({formatDate(biz.expiresAt?.split('T')[0] || '')})
                           </span>
                         )}
                       </td>
 
-                      <td className="py-3 px-3 text-right whitespace-nowrap">
-                        <div className="font-bold text-slate-800">চূড়ান্ত: ৳{(biz.finalPrice || 0).toLocaleString()}</div>
+                      <td className="py-2.5 px-2 text-right tabular-nums">
+                        <div className="font-bold text-slate-800">৳{(biz.finalPrice || 0).toLocaleString()}</div>
                         {(biz.discountAmount || 0) > 0 && (
-                          <div className="text-[11px] text-emerald-700 font-semibold">
+                          <div className="text-[10px] text-emerald-700 font-semibold">
                             {biz.discountType === 'percent' && (biz.discountValue || 0) > 0
-                              ? `ছাড়: ${biz.discountValue}% (৳${biz.discountAmount.toLocaleString()})`
+                              ? `ছাড়: ${biz.discountValue}%`
                               : `ছাড়: ৳${biz.discountAmount.toLocaleString()}`}
                           </div>
                         )}
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-[10px] text-slate-500">
                           জমা: ৳{(biz.paidAmount || 0).toLocaleString()} •{' '}
                           <span className={due > 0 ? 'text-rose-600 font-bold' : 'text-emerald-600'}>
                             বাকি: ৳{due.toLocaleString()}
@@ -1216,12 +1216,12 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                         </div>
                       </td>
 
-                      <td className="py-3 px-3 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td className="py-2.5 px-2 text-right">
+                        <div className="flex flex-wrap items-center justify-end gap-1">
                           {biz.status === 'pending' && (
                             <button
                               onClick={() => updateRegisteredBusiness(biz.id, { status: 'approved' })}
-                              className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-[11px] transition"
+                              className="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-[10px] transition"
                               title="এই ব্যবসা প্রতিষ্ঠান অনুমোদন করুন"
                             >
                               অনুমোদন
@@ -1233,30 +1233,30 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                               switchBusiness(biz.id);
                               if (onNavigate) onNavigate('dashboard');
                             }}
-                            className={`px-2.5 py-1.5 rounded-lg font-bold text-[11px] flex items-center space-x-1 transition ${
+                            className={`px-2 py-1 rounded-lg font-bold text-[10px] flex items-center space-x-1 transition ${
                               isActiveShop
                                 ? 'bg-emerald-700 text-white'
                                 : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200'
                             }`}
                             title="এই দোকানের খাতায় প্রবেশ করে হিসাব দেখুন ও সমস্যা সমাধান করুন"
                           >
-                            <Wrench className="w-3.5 h-3.5" />
-                            <span>{isActiveShop ? 'চলমান দোকান' : 'দোকানে প্রবেশ'}</span>
+                            <Wrench className="w-3 h-3" />
+                            <span>{isActiveShop ? 'চলমান' : 'প্রবেশ'}</span>
                           </button>
 
                           <button
                             type="button"
                             onClick={() => openStaffProvisionModal(biz.id)}
-                            className="px-2 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold rounded-lg text-[11px] flex items-center space-x-1 transition"
+                            className="px-2 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold rounded-lg text-[10px] flex items-center space-x-1 transition"
                             title="এই দোকানের জন্য ইউজারনেম, পাসওয়ার্ড ও দায়িত্ব সেট করুন"
                           >
-                            <UserPlus className="w-3.5 h-3.5" />
+                            <UserPlus className="w-3 h-3" />
                             <span>ইউজার</span>
                           </button>
 
                           <button
                             onClick={() => openEditModal(biz)}
-                            className="p-1.5 bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-800 rounded-lg transition"
+                            className="p-1 bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-800 rounded-lg transition"
                             title="প্যাকেজ, মেয়াদ ও ছাড় পরিবর্তন করুন"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
@@ -1265,7 +1265,7 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                           {biz.id !== DEFAULT_BUSINESS_ID && (
                             <button
                               onClick={() => setDeleteTarget(biz)}
-                              className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg transition"
+                              className="p-1 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg transition"
                               title="তালিকা থেকে মুছে ফেলুন"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1364,15 +1364,14 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border border-slate-200 rounded-xl overflow-hidden">
+            <table className="w-full text-left text-[11px] sm:text-xs border border-slate-200 rounded-xl overflow-hidden">
               <thead className="bg-slate-50 text-slate-700 font-bold border-b">
                 <tr>
-                  <th className="p-3">ব্যবহারকারী</th>
-                  <th className="p-3">প্রেস প্রতিষ্ঠান</th>
-                  <th className="p-3">লগইন আইডি / ইমেইল ও পাসওয়ার্ড</th>
-                  <th className="p-3 text-center">অবস্থা</th>
-                  <th className="p-3 text-center">রোল ও মডিউল</th>
-                  <th className="p-3 text-right">অ্যাকশন</th>
+                  <th className="p-2">ব্যবহারকারী ও প্রেস</th>
+                  <th className="p-2">লগইন আইডি / ইমেইল ও পাসওয়ার্ড</th>
+                  <th className="p-2 text-center">অবস্থা</th>
+                  <th className="p-2 text-center">রোল ও মডিউল</th>
+                  <th className="p-2 text-right">অ্যাকশন</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -1392,7 +1391,7 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                   if (filtered.length === 0) {
                     return (
                       <tr>
-                        <td colSpan={6} className="p-8 text-center text-slate-400">
+                        <td colSpan={5} className="p-8 text-center text-slate-400">
                           কোনো স্টাফ বা ব্যবহারকারী পাওয়া যায়নি।
                         </td>
                       </tr>
@@ -1409,34 +1408,34 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
 
                     return (
                       <tr key={pwdKey} className="hover:bg-slate-50">
-                        <td className="p-3">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center shrink-0">
+                        <td className="p-2">
+                          <div className="flex items-center gap-2">
+                            <div className="w-7 h-7 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center shrink-0">
                               {(u.displayName || u.email || 'U')[0].toUpperCase()}
                             </div>
                             <div className="min-w-0">
-                              <p className="font-bold text-slate-900 truncate">
+                              <p className="font-bold text-slate-900 truncate max-w-[140px]">
                                 {u.displayName || 'নামহীন'}
                               </p>
-                              <p className="text-[11px] text-slate-400">
+                              <p className="text-[10px] font-semibold text-indigo-800 truncate max-w-[140px]">
+                                {bizObj?.name || 'মক্কা প্রিন্টার্স'}
+                              </p>
+                              <p className="text-[10px] text-slate-400">
                                 {formatDate(u.requestedAt?.split('T')[0] || '')}
                               </p>
                             </div>
                           </div>
                         </td>
-                        <td className="p-3 font-semibold text-indigo-800">
-                          {bizObj?.name || 'মক্কা প্রিন্টার্স'}
-                        </td>
-                        <td className="p-3">
+                        <td className="p-2">
                           {u.loginUsername && (
-                            <div className="inline-block px-2 py-0.5 mb-0.5 rounded bg-indigo-50 text-indigo-800 font-mono font-bold text-[11px]">
+                            <div className="inline-block px-1.5 py-0.5 mb-0.5 rounded bg-indigo-50 text-indigo-800 font-mono font-bold text-[10px]">
                               আইডি: {u.loginUsername}
                             </div>
                           )}
-                          <div className="font-mono text-[11px] text-slate-600">{u.email}</div>
+                          <div className="font-mono text-[10px] sm:text-[11px] text-slate-600 break-all max-w-[180px]">{u.email}</div>
                           {u.assignedPassword && (
-                            <div className="flex items-center gap-1.5 text-[11px] text-slate-600 mt-0.5">
-                              <span>পাসওয়ার্ড:</span>
+                            <div className="flex items-center gap-1 text-[10px] text-slate-600 mt-0.5">
+                              <span>পাস:</span>
                               <span className="font-mono font-bold text-slate-900">
                                 {showPwd ? u.assignedPassword : '••••••'}
                               </span>
@@ -1451,34 +1450,34 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                                 className="text-slate-400 hover:text-indigo-600"
                               >
                                 {showPwd ? (
-                                  <EyeOff className="w-3.5 h-3.5" />
+                                  <EyeOff className="w-3 h-3" />
                                 ) : (
-                                  <Eye className="w-3.5 h-3.5" />
+                                  <Eye className="w-3 h-3" />
                                 )}
                               </button>
                             </div>
                           )}
                         </td>
-                        <td className="p-3 text-center whitespace-nowrap">
+                        <td className="p-2 text-center">
                           {u.status === 'approved' ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold text-[11px] bg-emerald-100 text-emerald-800">
-                              <UserCheck className="w-3.5 h-3.5" />
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold text-[10px] bg-emerald-100 text-emerald-800">
+                              <UserCheck className="w-3 h-3" />
                               <span>অনুমোদিত</span>
                             </span>
                           ) : u.status === 'pending' ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold text-[11px] bg-amber-100 text-amber-800 animate-pulse">
-                              <Clock className="w-3.5 h-3.5" />
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold text-[10px] bg-amber-100 text-amber-800 animate-pulse">
+                              <Clock className="w-3 h-3" />
                               <span>অপেক্ষমান</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold text-[11px] bg-rose-100 text-rose-800">
-                              <UserX className="w-3.5 h-3.5" />
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold text-[10px] bg-rose-100 text-rose-800">
+                              <UserX className="w-3 h-3" />
                               <span>স্থগিত</span>
                             </span>
                           )}
                         </td>
-                        <td className="p-3 text-center whitespace-nowrap">
-                          <span className="px-2 py-0.5 bg-slate-100 text-slate-700 font-bold rounded-md text-[11px] block w-fit mx-auto">
+                        <td className="p-2 text-center">
+                          <span className="px-2 py-0.5 bg-slate-100 text-slate-700 font-bold rounded-md text-[10px] block w-fit mx-auto">
                             {u.role === 'super_admin'
                               ? 'সুপার অ্যাডমিন'
                               : u.role === 'admin'
@@ -1493,12 +1492,12 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                               ? 'দর্শক (Viewer)'
                               : 'কাস্টম'}
                           </span>
-                          <span className="text-[11px] text-slate-500 font-semibold">
+                          <span className="text-[10px] text-slate-500 font-semibold block mt-0.5">
                             {modCount} টি মডিউল
                           </span>
                         </td>
-                        <td className="p-3 text-right whitespace-nowrap">
-                          <div className="flex items-center justify-end gap-1.5">
+                        <td className="p-2 text-right">
+                          <div className="flex flex-wrap items-center justify-end gap-1">
                             {u.status !== 'approved' ? (
                               <button
                                 type="button"
@@ -1542,7 +1541,7 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                                   );
                                   setTimeout(() => setSavedNotice(''), 5000);
                                 }}
-                                className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-[11px]"
+                                className="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-[10px]"
                               >
                                 অনুমোদন
                               </button>
@@ -1552,7 +1551,7 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                                 onClick={() =>
                                   updateUserAccess(u.uid, { status: 'rejected' }, u.businessId)
                                 }
-                                className="px-2.5 py-1 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-lg font-bold text-[11px]"
+                                className="px-2 py-1 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-lg font-bold text-[10px]"
                               >
                                 স্থগিত
                               </button>
@@ -1625,14 +1624,14 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border border-slate-200 rounded-xl overflow-hidden">
+            <table className="w-full text-left text-[11px] sm:text-xs border border-slate-200 rounded-xl overflow-hidden">
               <thead className="bg-slate-50 text-slate-700 font-bold border-b">
                 <tr>
-                  <th className="p-3">পার্টির নাম ও ফোন</th>
-                  <th className="p-3">প্রেস প্রতিষ্ঠান</th>
-                  <th className="p-3">লগইন আইডি ও পাসওয়ার্ড</th>
-                  <th className="p-3 text-center">অবস্থা</th>
-                  <th className="p-3 text-right">অ্যাকশন</th>
+                  <th className="p-2">পার্টির নাম ও ফোন</th>
+                  <th className="p-2">প্রেস প্রতিষ্ঠান</th>
+                  <th className="p-2">লগইন আইডি ও পাসওয়ার্ড</th>
+                  <th className="p-2 text-center">অবস্থা</th>
+                  <th className="p-2 text-right">অ্যাকশন</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -1662,22 +1661,22 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                     const isPwdVisible = !!visiblePwdMap[acc.id];
                     return (
                       <tr key={acc.id} className="hover:bg-slate-50">
-                        <td className="p-3">
+                        <td className="p-2">
                           <p className="font-bold text-slate-900">{acc.partyName}</p>
-                          <p className="text-[11px] text-slate-500">
+                          <p className="text-[10px] text-slate-500">
                             {acc.contactPerson ? `${acc.contactPerson} • ` : ''}
                             {acc.phone || '-'}
                           </p>
                         </td>
-                        <td className="p-3">
+                        <td className="p-2">
                           <span className="font-semibold text-indigo-800">
                             {bizObj?.name || acc.businessName || 'সংযুক্ত নয়'}
                           </span>
                         </td>
-                        <td className="p-3">
+                        <td className="p-2">
                           <div className="font-mono font-bold text-slate-900">আইডি: {acc.loginId}</div>
-                          <div className="flex items-center gap-1.5 text-[11px] text-slate-600 mt-0.5">
-                            <span>পাসওয়ার্ড:</span>
+                          <div className="flex items-center gap-1 text-[10px] text-slate-600 mt-0.5">
+                            <span>পাস:</span>
                             <span className="font-mono font-bold">
                               {isPwdVisible ? acc.password || '—' : '••••••'}
                             </span>
@@ -1689,13 +1688,13 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                               className="text-slate-400 hover:text-slate-700"
                               title="দেখুন/লুকান"
                             >
-                              {isPwdVisible ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                              {isPwdVisible ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                             </button>
                           </div>
                         </td>
-                        <td className="p-3 text-center whitespace-nowrap">
+                        <td className="p-2 text-center">
                           <span
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold inline-block ${
                               acc.status === 'approved'
                                 ? 'bg-emerald-100 text-emerald-800'
                                 : acc.status === 'pending'
@@ -1704,21 +1703,21 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                             }`}
                           >
                             {acc.status === 'approved'
-                              ? 'চালু (Approved)'
+                              ? 'চালু'
                               : acc.status === 'pending'
-                              ? 'অপেক্ষমান (Pending)'
+                              ? 'অপেক্ষমান'
                               : acc.status === 'disabled'
-                              ? 'বন্ধ (Disabled)'
+                              ? 'বন্ধ'
                               : 'বাতিল'}
                           </span>
                         </td>
-                        <td className="p-3 text-right whitespace-nowrap">
-                          <div className="flex items-center justify-end gap-1.5">
+                        <td className="p-2 text-right">
+                          <div className="flex flex-wrap items-center justify-end gap-1">
                             {acc.status !== 'approved' ? (
                               <button
                                 type="button"
                                 onClick={() => adminUpdatePartyAccount(acc.id, { status: 'approved' })}
-                                className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-[11px]"
+                                className="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-[10px]"
                               >
                                 চালু
                               </button>
@@ -1726,7 +1725,7 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                               <button
                                 type="button"
                                 onClick={() => adminUpdatePartyAccount(acc.id, { status: 'disabled' })}
-                                className="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-lg font-bold text-[11px]"
+                                className="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-lg font-bold text-[10px]"
                               >
                                 বন্ধ
                               </button>
@@ -2129,26 +2128,26 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
 
       {/* Modal: Edit Business Subscription & Custom Discount */}
       {editingBiz && (
-        <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 my-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-4 shadow-2xl border border-slate-200 space-y-2.5 my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <div>
-                <h3 className="text-base font-bold text-slate-900">ব্যবসা ও সাবস্ক্রিপশন নিয়ন্ত্রণ: {editingBiz.name}</h3>
-                <p className="text-xs text-slate-500 font-mono">{editingBiz.ownerEmail}</p>
+                <h3 className="text-sm sm:text-base font-bold text-slate-900">ব্যবসা ও সাবস্ক্রিপশন নিয়ন্ত্রণ: {editingBiz.name}</h3>
+                <p className="text-[11px] text-slate-500 font-mono">{editingBiz.ownerEmail}</p>
               </div>
               <button onClick={() => setEditingBiz(null)} className="text-slate-400 hover:text-slate-600 p-1">
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveBusinessEdit} className="space-y-3.5 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">অনুমোদন অবস্থা (Status)</label>
+            <form onSubmit={handleSaveBusinessEdit} className="space-y-2.5 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="col-span-1 sm:col-span-2">
+                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">অনুমোদন অবস্থা (Status)</label>
                   <select
                     value={editStatus}
                     onChange={(e) => setEditStatus(e.target.value as BusinessApprovalStatus)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl font-bold bg-white"
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-bold bg-white"
                   >
                     <option value="approved">অনুমোদিত (Approved)</option>
                     <option value="pending">অপেক্ষমান (Pending)</option>
@@ -2156,12 +2155,12 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                   </select>
                 </div>
 
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">প্যাকেজ ক্যাটাগরি</label>
+                <div className="col-span-1 sm:col-span-2">
+                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">প্যাকেজ ক্যাটাগরি</label>
                   <select
                     value={editPlan}
                     onChange={(e) => handlePlanChangeInEdit(e.target.value as SubscriptionPlanType)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl font-bold bg-white"
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-bold bg-white"
                   >
                     <option value="trial">ফ্রি ট্রায়াল (Trial)</option>
                     <option value="monthly">মাসিক (Monthly)</option>
@@ -2171,37 +2170,37 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">প্যাকেজ মূল্য (৳)</label>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">প্যাকেজ মূল্য (৳)</label>
                   <SmartNumberInput
                     min={0}
                     value={editCustomPrice}
                     onValueChange={setEditCustomPrice}
-                    className="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white font-bold"
+                    className="w-full px-2 py-1.5 border border-slate-300 rounded-lg bg-white font-bold"
                   />
                 </div>
                 <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="font-bold text-emerald-700">বিশেষ ছাড়</label>
-                    <div className="inline-flex rounded-md border border-emerald-300 overflow-hidden bg-white text-[10px] font-bold">
+                  <div className="flex items-center justify-between mb-0.5">
+                    <label className="text-[11px] font-bold text-emerald-700">বিশেষ ছাড়</label>
+                    <div className="inline-flex rounded border border-emerald-300 overflow-hidden bg-white text-[10px] font-bold">
                       <button
                         type="button"
                         onClick={() => setEditDiscountType('amount')}
-                        className={`px-1.5 py-0.5 ${
+                        className={`px-1.5 py-0.2 ${
                           editDiscountType === 'amount' ? 'bg-emerald-600 text-white' : 'text-emerald-700'
                         }`}
                       >
-                        ৳ টাকা
+                        ৳
                       </button>
                       <button
                         type="button"
                         onClick={() => setEditDiscountType('percent')}
-                        className={`px-1.5 py-0.5 ${
+                        className={`px-1.5 py-0.2 ${
                           editDiscountType === 'percent' ? 'bg-emerald-600 text-white' : 'text-emerald-700'
                         }`}
                       >
-                        % শতকরা
+                        %
                       </button>
                     </div>
                   </div>
@@ -2210,16 +2209,16 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                     max={editDiscountType === 'percent' ? 100 : undefined}
                     value={editDiscountValue}
                     onValueChange={setEditDiscountValue}
-                    className="w-full px-2.5 py-2 border border-emerald-300 rounded-lg bg-white font-bold text-emerald-700"
+                    className="w-full px-2 py-1.5 border border-emerald-300 rounded-lg bg-white font-bold text-emerald-700"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-indigo-700 mb-1">জমা টাকা (৳)</label>
+                  <label className="block text-[11px] font-bold text-indigo-700 mb-0.5">জমা টাকা (৳)</label>
                   <SmartNumberInput
                     min={0}
                     value={editPaid}
                     onValueChange={setEditPaid}
-                    className="w-full px-2.5 py-2 border border-indigo-300 rounded-lg bg-white font-bold text-indigo-700"
+                    className="w-full px-2 py-1.5 border border-indigo-300 rounded-lg bg-white font-bold text-indigo-700"
                   />
                 </div>
               </div>
@@ -2229,7 +2228,7 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                 const netPrice = Math.max(0, editCustomPrice - calcDisc);
                 const netDue = Math.max(0, netPrice - editPaid);
                 return (
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-indigo-50 rounded-xl border border-indigo-200 font-bold text-indigo-900">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-indigo-50 rounded-xl border border-indigo-200 font-bold text-indigo-900">
                     <span>
                       ছাড় ({editDiscountType === 'percent' ? `${editDiscountValue}%` : `৳${editDiscountValue}`}): ৳
                       {calcDisc.toLocaleString()}
@@ -2242,10 +2241,10 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
 
               {editPlan !== 'one_time' && editPlan !== 'lifetime' && (
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">
                     নতুন মেয়াদ নির্ধারণ (আজ থেকে কত দিন চলবে)
                   </label>
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <SmartNumberInput
                       integer
                       min={0}
@@ -2253,14 +2252,14 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                       value={editRenewDays}
                       onTextValueChange={setEditRenewDays}
                       placeholder="দিন লিখুন (যেমন: 30)"
-                      className="flex-1 min-w-[100px] px-3 py-2 border border-slate-300 rounded-xl font-bold"
+                      className="flex-1 min-w-[100px] px-2.5 py-1.5 border border-slate-300 rounded-lg font-bold"
                     />
                     {[7, 14, 30, 90, 365].map((d) => (
                       <button
                         key={d}
                         type="button"
                         onClick={() => setEditRenewDays(String(d))}
-                        className="px-2.5 py-2 bg-slate-100 hover:bg-indigo-100 text-slate-700 rounded-lg font-bold"
+                        className="px-2 py-1.5 bg-slate-100 hover:bg-indigo-100 text-slate-700 rounded-lg font-bold text-[11px]"
                       >
                         {d} দিন
                       </button>
@@ -2269,51 +2268,53 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                 </div>
               )}
 
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  দোকানের নিরাপত্তা পাসওয়ার্ড (প্রবেশের সময় লাগবে)
-                </label>
-                <div className="relative">
-                  <input
-                    type={showEditShopPwd ? 'text' : 'password'}
-                    value={editShopPassword}
-                    onChange={(e) => setEditShopPassword(e.target.value)}
-                    placeholder="দোকানের পাসওয়ার্ড সেট বা পরিবর্তন করুন (ঐচ্ছিক)"
-                    className="w-full pl-3 pr-14 py-2 border border-slate-300 rounded-xl font-medium"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowEditShopPwd(!showEditShopPwd)}
-                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
-                  >
-                    {showEditShopPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">
+                    দোকানের নিরাপত্তা পাসওয়ার্ড (ঐচ্ছিক)
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showEditShopPwd ? 'text' : 'password'}
+                      value={editShopPassword}
+                      onChange={(e) => setEditShopPassword(e.target.value)}
+                      placeholder="পাসওয়ার্ড সেট/পরিবর্তন"
+                      className="w-full pl-2.5 pr-9 py-1.5 border border-slate-300 rounded-lg font-medium"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowEditShopPwd(!showEditShopPwd)}
+                      className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600"
+                    >
+                      {showEditShopPwd ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">অ্যাডমিন নোট (ঐচ্ছিক)</label>
-                <input
-                  type="text"
-                  value={editNotes}
-                  onChange={(e) => setEditNotes(e.target.value)}
-                  placeholder="পেমেন্ট বা ডিসকাউন্ট নোট..."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl"
-                />
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">অ্যাডমিন নোট (ঐচ্ছিক)</label>
+                  <input
+                    type="text"
+                    value={editNotes}
+                    onChange={(e) => setEditNotes(e.target.value)}
+                    placeholder="পেমেন্ট বা ডিসকাউন্ট নোট..."
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg"
+                  />
+                </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setEditingBiz(null)}
-                  className="px-4 py-2 border border-slate-300 rounded-xl font-bold text-slate-700"
+                  className="px-4 py-1.5 border border-slate-300 rounded-xl font-bold text-slate-700"
                 >
                   বাতিল
                 </button>
                 <button
                   type="submit"
                   disabled={savingBiz}
-                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold shadow-md"
+                  className="px-5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold shadow-md"
                 >
                   {savingBiz ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
                 </button>
@@ -2325,90 +2326,94 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
 
       {/* Modal: Add New Business Directly */}
       {isAddModalOpen && (
-        <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-base font-bold text-slate-900">নতুন প্রেস / ব্যবসা প্রতিষ্ঠান যুক্ত করুন</h3>
-              <button onClick={() => setIsAddModalOpen(false)} className="text-slate-400 hover:text-slate-600">
-                <X className="w-5 h-5" />
+        <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-4 shadow-2xl border border-slate-200 space-y-2.5 my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900">নতুন প্রেস / ব্যবসা প্রতিষ্ঠান যুক্ত করুন</h3>
+              <button onClick={() => setIsAddModalOpen(false)} className="text-slate-400 hover:text-slate-600 p-1">
+                <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleAddBusinessSubmit} className="space-y-3 text-xs">
+            <form onSubmit={handleAddBusinessSubmit} className="space-y-2.5 text-xs">
               {addBizError && (
-                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+                <div className="p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
                   {addBizError}
                 </div>
               )}
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">প্রতিষ্ঠানের নাম *</label>
-                <input
-                  type="text"
-                  required
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="যেমন: মদিনা অফসেট প্রেস"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl font-medium"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">প্রতিষ্ঠানের নাম *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    placeholder="যেমন: মদিনা অফসেট প্রেস"
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-medium"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">
+                    দোকানের নিরাপত্তা পাসওয়ার্ড * (৪+ অক্ষর)
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={4}
+                    value={newShopPassword}
+                    onChange={(e) => setNewShopPassword(e.target.value)}
+                    placeholder="গোপন পাসওয়ার্ড দিন"
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-medium"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">মোবাইল নম্বর</label>
+                  <input
+                    type="text"
+                    value={newPhone}
+                    onChange={(e) => setNewPhone(e.target.value)}
+                    placeholder="01XXXXXXXXX"
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">প্রাথমিক প্যাকেজ</label>
+                  <select
+                    value={newPlan}
+                    onChange={(e) => setNewPlan(e.target.value as SubscriptionPlanType)}
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-bold bg-white"
+                  >
+                    <option value="trial">ফ্রি ট্রায়াল ({saasRegistry.platformSettings.defaultTrialDays} দিন)</option>
+                    <option value="monthly">মাসিক প্যাকেজ (৳{saasRegistry.platformSettings.plans.monthly.basePrice})</option>
+                    <option value="yearly">বাৎসরিক প্যাকেজ (৳{saasRegistry.platformSettings.plans.yearly.basePrice})</option>
+                    <option value="one_time">এককালীন / আজীবন (৳{saasRegistry.platformSettings.plans.one_time.basePrice})</option>
+                  </select>
+                </div>
               </div>
               <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  দোকানের নিরাপত্তা পাসওয়ার্ড * (কমপক্ষে ৪ অক্ষর)
-                </label>
-                <input
-                  type="password"
-                  required
-                  minLength={4}
-                  value={newShopPassword}
-                  onChange={(e) => setNewShopPassword(e.target.value)}
-                  placeholder="এই দোকানে প্রবেশের গোপন পাসওয়ার্ড দিন"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl font-medium"
-                />
-              </div>
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">মোবাইল নম্বর</label>
-                <input
-                  type="text"
-                  value={newPhone}
-                  onChange={(e) => setNewPhone(e.target.value)}
-                  placeholder="01XXXXXXXXX"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl"
-                />
-              </div>
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">ঠিকানা</label>
+                <label className="block text-[11px] font-bold text-slate-700 mb-0.5">ঠিকানা</label>
                 <input
                   type="text"
                   value={newAddress}
                   onChange={(e) => setNewAddress(e.target.value)}
                   placeholder="প্রতিষ্ঠানের ঠিকানা"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl"
+                  className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg"
                 />
               </div>
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">প্রাথমিক প্যাকেজ</label>
-                <select
-                  value={newPlan}
-                  onChange={(e) => setNewPlan(e.target.value as SubscriptionPlanType)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl font-bold bg-white"
-                >
-                  <option value="trial">ফ্রি ট্রায়াল ({saasRegistry.platformSettings.defaultTrialDays} দিন)</option>
-                  <option value="monthly">মাসিক প্যাকেজ (৳{saasRegistry.platformSettings.plans.monthly.basePrice})</option>
-                  <option value="yearly">বাৎসরিক প্যাকেজ (৳{saasRegistry.platformSettings.plans.yearly.basePrice})</option>
-                  <option value="one_time">এককালীন / আজীবন (৳{saasRegistry.platformSettings.plans.one_time.basePrice})</option>
-                </select>
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-2 pt-2 border-t">
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 border border-slate-300 rounded-xl font-bold"
+                  className="px-4 py-1.5 border border-slate-300 rounded-xl font-bold"
                 >
                   বাতিল
                 </button>
                 <button
                   type="submit"
                   disabled={addingBiz}
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl"
+                  className="px-5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl"
                 >
                   {addingBiz ? 'যুক্ত হচ্ছে...' : 'তৈরি ও চালু করুন'}
                 </button>
@@ -2420,24 +2425,23 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
 
       {/* Edit Party Portal Account Modal (Super Admin) */}
       {editingPartyAcc && (
-        <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between border-b pb-3">
+        <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-4 shadow-2xl border border-slate-200 space-y-2.5 my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b pb-2">
               <div>
-                <h3 className="text-base font-bold text-slate-900">পার্টি পোর্টাল অ্যাকাউন্ট সম্পাদনা</h3>
-                <p className="text-xs text-slate-500">{editingPartyAcc.partyName}</p>
+                <h3 className="text-sm sm:text-base font-bold text-slate-900">পার্টি পোর্টাল অ্যাকাউন্ট সম্পাদনা — {editingPartyAcc.partyName}</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingPartyAcc(null)}
-                className="text-slate-400 hover:text-slate-600"
+                className="text-slate-400 hover:text-slate-600 p-1"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             {editPartyAccError && (
-              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+              <div className="p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
                 {editPartyAccError}
               </div>
             )}
@@ -2465,82 +2469,84 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                   setSavingPartyAcc(false);
                 }
               }}
-              className="space-y-3 text-xs"
+              className="space-y-2.5 text-xs"
             >
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">প্রেস প্রতিষ্ঠান</label>
-                <select
-                  value={editPartyBizId}
-                  onChange={(e) => setEditPartyBizId(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white font-bold"
-                >
-                  <option value="">-- অসংযুক্ত --</option>
-                  {businesses.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">পার্টি লগইন আইডি</label>
-                <input
-                  type="text"
-                  required
-                  value={editPartyLoginId}
-                  onChange={(e) => setEditPartyLoginId(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono font-bold"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর)</label>
-                <div className="relative">
-                  <input
-                    type={showEditPartyPwd ? 'text' : 'password'}
-                    required
-                    minLength={4}
-                    value={editPartyPwd}
-                    onChange={(e) => setEditPartyPwd(e.target.value)}
-                    className="w-full pl-3 pr-10 py-2 border border-slate-300 rounded-xl font-medium"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowEditPartyPwd(!showEditPartyPwd)}
-                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">প্রেস প্রতিষ্ঠান</label>
+                  <select
+                    value={editPartyBizId}
+                    onChange={(e) => setEditPartyBizId(e.target.value)}
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-bold"
                   >
-                    {showEditPartyPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                    <option value="">-- অসংযুক্ত --</option>
+                    {businesses.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">অবস্থা</label>
+                  <select
+                    value={editPartyStatus}
+                    onChange={(e) => setEditPartyStatus(e.target.value as PartyPortalAccount['status'])}
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-bold"
+                  >
+                    <option value="approved">চালু (Approved)</option>
+                    <option value="pending">অপেক্ষমান (Pending)</option>
+                    <option value="disabled">বন্ধ (Disabled)</option>
+                    <option value="rejected">বাতিল (Rejected)</option>
+                  </select>
                 </div>
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">অবস্থা</label>
-                <select
-                  value={editPartyStatus}
-                  onChange={(e) => setEditPartyStatus(e.target.value as PartyPortalAccount['status'])}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white font-bold"
-                >
-                  <option value="approved">চালু (Approved)</option>
-                  <option value="pending">অপেক্ষমান (Pending)</option>
-                  <option value="disabled">বন্ধ (Disabled)</option>
-                  <option value="rejected">বাতিল (Rejected)</option>
-                </select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">পার্টি লগইন আইডি</label>
+                  <input
+                    type="text"
+                    required
+                    value={editPartyLoginId}
+                    onChange={(e) => setEditPartyLoginId(e.target.value)}
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">পাসওয়ার্ড (৪+ অক্ষর)</label>
+                  <div className="relative">
+                    <input
+                      type={showEditPartyPwd ? 'text' : 'password'}
+                      required
+                      minLength={4}
+                      value={editPartyPwd}
+                      onChange={(e) => setEditPartyPwd(e.target.value)}
+                      className="w-full pl-2.5 pr-9 py-1.5 border border-slate-300 rounded-lg font-medium"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowEditPartyPwd(!showEditPartyPwd)}
+                      className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600"
+                    >
+                      {showEditPartyPwd ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t">
                 <button
                   type="button"
                   onClick={() => setEditingPartyAcc(null)}
-                  className="px-4 py-2 border border-slate-300 rounded-xl font-bold"
+                  className="px-4 py-1.5 border border-slate-300 rounded-xl font-bold"
                 >
                   বাতিল
                 </button>
                 <button
                   type="submit"
                   disabled={savingPartyAcc}
-                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold"
+                  className="px-5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold"
                 >
                   {savingPartyAcc ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
                 </button>
@@ -2552,23 +2558,23 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
 
       {/* Modal: Super Admin Staff Credential Provisioning */}
       {isStaffModalOpen && (
-        <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-4xl w-full p-4 shadow-2xl border border-slate-200 space-y-2.5 my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <div className="flex items-center space-x-2">
-                <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
-                  <UserPlus className="w-5 h-5" />
+                <div className="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+                  <UserPlus className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900">
                     {editingStaffTarget
                       ? `এক্সেস ও পাসওয়ার্ড সম্পাদনা: ${editingStaffTarget.displayName}`
                       : 'সুপার এডমিন: ইউজারনেম, পাসওয়ার্ড ও দায়িত্ব সেট করুন'}
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-[11px] text-slate-500">
                     {editingStaffTarget
                       ? editingStaffTarget.email
-                      : 'যেকোনো প্রেসের জন্য ইউজার আইডি/ইমেইল ও পাসওয়ার্ড তৈরি করুন — কর্মচারী সরাসরি লগইন করে নির্ধারিত দায়িত্ব পালন করবেন'}
+                      : 'যেকোনো প্রেসের জন্য ইউজার আইডি/ইমেইল ও পাসওয়ার্ড তৈরি করুন'}
                   </p>
                 </div>
               </div>
@@ -2580,199 +2586,205 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                 }}
                 className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             {staffError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+              <div className="p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
                 {staffError}
               </div>
             )}
 
-            <form onSubmit={handleSaveStaffUser} className="space-y-4 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">প্রেস / দোকান নির্বাচন করুন *</label>
-                  <select
-                    value={staffBizId}
-                    disabled={!!editingStaffTarget}
-                    onChange={(e) => setStaffBizId(e.target.value)}
-                    className={`w-full px-3 py-2 border border-slate-300 rounded-xl font-bold focus:outline-indigo-500 ${
-                      editingStaffTarget ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white'
-                    }`}
-                  >
-                    {businesses.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">রোল / পদবি *</label>
-                  <select
-                    value={staffRole}
-                    onChange={(e) => applyStaffRolePreset(e.target.value as any)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white font-bold focus:outline-indigo-500"
-                  >
-                    <option value="manager">ম্যানেজার</option>
-                    <option value="operator">মেশিন অপারেটর</option>
-                    <option value="accountant">হিসাবরক্ষক</option>
-                    <option value="viewer">দর্শক (Read-Only)</option>
-                    <option value="admin">প্রেস অ্যাডমিন (সব মডিউল)</option>
-                    <option value="super_admin">সুপার অ্যাডমিন</option>
-                    <option value="custom">কাস্টম (নিজে নির্বাচন করুন)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">অবস্থা (Status)</label>
-                  <select
-                    value={staffStatusField}
-                    onChange={(e) => setStaffStatusField(e.target.value as AppUserAccess['status'])}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white font-bold focus:outline-indigo-500"
-                  >
-                    <option value="approved">অনুমোদিত (সরাসরি লগইন)</option>
-                    <option value="pending">অপেক্ষমান (Pending)</option>
-                    <option value="rejected">স্থগিত (Suspended)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-indigo-50/50 p-3.5 rounded-xl border border-indigo-200/80">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">ব্যবহারকারীর নাম *</label>
-                  <input
-                    type="text"
-                    required
-                    value={staffName}
-                    onChange={(e) => setStaffName(e.target.value)}
-                    placeholder="যেমন: মো. করিম"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white font-bold focus:outline-indigo-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">ইউজারনেম বা ইমেইল *</label>
-                  <input
-                    type="text"
-                    required
-                    disabled={!!editingStaffTarget}
-                    value={staffIdentifier}
-                    onChange={(e) => setStaffIdentifier(e.target.value)}
-                    placeholder="karim1 বা mail@gmail.com"
-                    className={`w-full px-3 py-2 border border-slate-300 rounded-xl font-mono font-bold focus:outline-indigo-500 ${
-                      editingStaffTarget ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white'
-                    }`}
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    {editingStaffTarget ? 'নতুন পাসওয়ার্ড (ঐচ্ছিক)' : 'পাসওয়ার্ড * (কমপক্ষে ৬ অক্ষর)'}
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showStaffPwd ? 'text' : 'password'}
-                      required={!editingStaffTarget}
-                      minLength={editingStaffTarget ? undefined : 6}
-                      value={staffPassword}
-                      onChange={(e) => setStaffPassword(e.target.value)}
-                      placeholder={editingStaffTarget ? 'পরিবর্তন করতে লিখুন...' : 'কমপক্ষে ৬ অক্ষর'}
-                      className="w-full pl-3 pr-9 py-2 border border-slate-300 rounded-xl bg-white font-bold focus:outline-indigo-500"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowStaffPwd(!showStaffPwd)}
-                      className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
-                    >
-                      {showStaffPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start space-x-3">
-                <input
-                  type="checkbox"
-                  id="superAdminStaffReadOnly"
-                  checked={staffReadOnly}
-                  onChange={(e) => setStaffReadOnly(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded text-amber-600 cursor-pointer"
-                />
-                <label htmlFor="superAdminStaffReadOnly" className="cursor-pointer select-none">
-                  <span className="font-bold text-amber-900 block">
-                    শুধুমাত্র প্রদর্শন মোড (Read-Only):
-                  </span>
-                  <span className="text-amber-800 text-[11px] block">
-                    নতুন ডাটা যোগ বা পরিবর্তন করতে পারবে না, কেবল অনুমোদিত মডিউল দেখতে পারবে।
-                  </span>
-                </label>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-bold text-slate-800 text-sm">
-                    দায়িত্ব ও মডিউল অনুমতি ({Object.values(staffPerms).filter(Boolean).length} টি নির্বাচিত)
-                  </span>
-                  <div className="flex items-center space-x-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const all: any = { settings: true, userAccess: false };
-                        ALL_CONFIGURABLE_MODULES.forEach((m) => (all[m.key] = true));
-                        setStaffPerms(all);
-                      }}
-                      className="text-xs text-indigo-600 hover:underline font-bold"
-                    >
-                      সব সিলেক্ট
-                    </button>
-                    <span className="text-slate-300">|</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const none: any = { settings: false, userAccess: false };
-                        ALL_CONFIGURABLE_MODULES.forEach((m) => (none[m.key] = false));
-                        setStaffPerms(none);
-                      }}
-                      className="text-xs text-rose-600 hover:underline font-bold"
-                    >
-                      সব বাতিল
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto p-2 border border-slate-200 rounded-xl bg-slate-50/50">
-                  {ALL_CONFIGURABLE_MODULES.map((mod) => {
-                    const checked = !!staffPerms[mod.key];
-                    return (
-                      <label
-                        key={mod.key}
-                        className={`flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition ${
-                          checked
-                            ? 'bg-indigo-50/70 border-indigo-200 text-indigo-950'
-                            : 'bg-white border-slate-200 text-slate-600'
+            <form onSubmit={handleSaveStaffUser} className="space-y-2.5 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                {/* Left Column: Shop, Role, Credentials, Read-Only */}
+                <div className="md:col-span-5 space-y-2.5">
+                  <div className="space-y-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-0.5">প্রেস / দোকান নির্বাচন করুন *</label>
+                      <select
+                        value={staffBizId}
+                        disabled={!!editingStaffTarget}
+                        onChange={(e) => setStaffBizId(e.target.value)}
+                        className={`w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-bold focus:outline-indigo-500 ${
+                          editingStaffTarget ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white'
                         }`}
                       >
-                        <div className="flex items-center space-x-2">
+                        {businesses.map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-700 mb-0.5">রোল / পদবি *</label>
+                        <select
+                          value={staffRole}
+                          onChange={(e) => applyStaffRolePreset(e.target.value as any)}
+                          className="w-full px-2 py-1.5 border border-slate-300 rounded-lg bg-white font-bold focus:outline-indigo-500"
+                        >
+                          <option value="manager">ম্যানেজার</option>
+                          <option value="operator">মেশিন অপারেটর</option>
+                          <option value="accountant">হিসাবরক্ষক</option>
+                          <option value="viewer">দর্শক (Read-Only)</option>
+                          <option value="admin">প্রেস অ্যাডমিন</option>
+                          <option value="super_admin">সুপার অ্যাডমিন</option>
+                          <option value="custom">কাস্টম</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-700 mb-0.5">অবস্থা (Status)</label>
+                        <select
+                          value={staffStatusField}
+                          onChange={(e) => setStaffStatusField(e.target.value as AppUserAccess['status'])}
+                          className="w-full px-2 py-1.5 border border-slate-300 rounded-lg bg-white font-bold focus:outline-indigo-500"
+                        >
+                          <option value="approved">অনুমোদিত</option>
+                          <option value="pending">অপেক্ষমান</option>
+                          <option value="rejected">স্থগিত</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 bg-indigo-50/50 p-2.5 rounded-xl border border-indigo-200/80">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-0.5">ব্যবহারকারীর নাম *</label>
+                      <input
+                        type="text"
+                        required
+                        value={staffName}
+                        onChange={(e) => setStaffName(e.target.value)}
+                        placeholder="যেমন: মো. করিম"
+                        className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-bold focus:outline-indigo-500"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-700 mb-0.5">ইউজারনেম / ইমেইল *</label>
+                        <input
+                          type="text"
+                          required
+                          disabled={!!editingStaffTarget}
+                          value={staffIdentifier}
+                          onChange={(e) => setStaffIdentifier(e.target.value)}
+                          placeholder="karim1"
+                          className={`w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono font-bold focus:outline-indigo-500 ${
+                            editingStaffTarget ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white'
+                          }`}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-700 mb-0.5">
+                          {editingStaffTarget ? 'নতুন পাসওয়ার্ড' : 'পাসওয়ার্ড (৬+)*'}
+                        </label>
+                        <div className="relative">
                           <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() =>
-                              setStaffPerms((prev) => ({ ...prev, [mod.key]: !prev[mod.key] }))
-                            }
-                            className="rounded text-indigo-600"
+                            type={showStaffPwd ? 'text' : 'password'}
+                            required={!editingStaffTarget}
+                            minLength={editingStaffTarget ? undefined : 6}
+                            value={staffPassword}
+                            onChange={(e) => setStaffPassword(e.target.value)}
+                            placeholder={editingStaffTarget ? 'ঐচ্ছিক' : '৬+ অক্ষর'}
+                            className="w-full pl-2.5 pr-8 py-1.5 border border-slate-300 rounded-lg bg-white font-bold focus:outline-indigo-500"
                           />
-                          <span className="font-bold">{mod.label}</span>
+                          <button
+                            type="button"
+                            onClick={() => setShowStaffPwd(!showStaffPwd)}
+                            className="absolute right-2 top-2 text-slate-400 hover:text-slate-600"
+                          >
+                            {showStaffPwd ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          </button>
                         </div>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
-                          {mod.category}
-                        </span>
-                      </label>
-                    );
-                  })}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 flex items-start space-x-2">
+                    <input
+                      type="checkbox"
+                      id="superAdminStaffReadOnly"
+                      checked={staffReadOnly}
+                      onChange={(e) => setStaffReadOnly(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 rounded text-amber-600 cursor-pointer shrink-0"
+                    />
+                    <label htmlFor="superAdminStaffReadOnly" className="cursor-pointer select-none">
+                      <span className="font-bold text-amber-900 block text-[11px]">
+                        শুধুমাত্র প্রদর্শন মোড (Read-Only)
+                      </span>
+                      <span className="text-amber-800 text-[10px] block leading-tight">
+                        নতুন ডাটা যোগ বা পরিবর্তন করতে পারবে না, কেবল অনুমোদিত মডিউল দেখতে পারবে।
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Right Column: Module Permissions Checkboxes */}
+                <div className="md:col-span-7 flex flex-col space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-800 text-xs">
+                      দায়িত্ব ও মডিউল অনুমতি ({Object.values(staffPerms).filter(Boolean).length} টি নির্বাচিত)
+                    </span>
+                    <div className="flex items-center space-x-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const all: any = { settings: true, userAccess: false };
+                          ALL_CONFIGURABLE_MODULES.forEach((m) => (all[m.key] = true));
+                          setStaffPerms(all);
+                        }}
+                        className="text-[11px] text-indigo-600 hover:underline font-bold"
+                      >
+                        সব সিলেক্ট
+                      </button>
+                      <span className="text-slate-300">|</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const none: any = { settings: false, userAccess: false };
+                          ALL_CONFIGURABLE_MODULES.forEach((m) => (none[m.key] = false));
+                          setStaffPerms(none);
+                        }}
+                        className="text-[11px] text-rose-600 hover:underline font-bold"
+                      >
+                        সব বাতিল
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[310px] overflow-y-auto p-1.5 border border-slate-200 rounded-xl bg-slate-50/50">
+                    {ALL_CONFIGURABLE_MODULES.map((mod) => {
+                      const checked = !!staffPerms[mod.key];
+                      return (
+                        <label
+                          key={mod.key}
+                          className={`flex items-center justify-between p-2 rounded-lg border cursor-pointer transition ${
+                            checked
+                              ? 'bg-indigo-50/70 border-indigo-200 text-indigo-950'
+                              : 'bg-white border-slate-200 text-slate-600'
+                          }`}
+                        >
+                          <div className="flex items-center space-x-2 min-w-0">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                setStaffPerms((prev) => ({ ...prev, [mod.key]: !prev[mod.key] }))
+                              }
+                              className="rounded text-indigo-600 shrink-0"
+                            />
+                            <span className="font-bold text-[11px] truncate">{mod.label}</span>
+                          </div>
+                          <span className="text-[9px] px-1 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0 ml-1">
+                            {mod.category}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
@@ -2783,16 +2795,16 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                     setIsStaffModalOpen(false);
                     setEditingStaffTarget(null);
                   }}
-                  className="px-4 py-2 border border-slate-300 rounded-xl font-bold text-slate-700"
+                  className="px-4 py-1.5 border border-slate-300 rounded-xl font-bold text-slate-700"
                 >
                   বাতিল
                 </button>
                 <button
                   type="submit"
                   disabled={savingStaff}
-                  className="inline-flex items-center space-x-1.5 px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-xl font-bold shadow-md"
+                  className="inline-flex items-center space-x-1.5 px-5 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-xl font-bold shadow-md"
                 >
-                  <Save className="w-4 h-4" />
+                  <Save className="w-3.5 h-3.5" />
                   <span>
                     {savingStaff
                       ? 'সংরক্ষণ হচ্ছে...'
@@ -2809,18 +2821,18 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
 
       {/* Modal: Super Admin Own Login Password Setup */}
       {isMyPwdModalOpen && (
-        <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-4 shadow-2xl border border-slate-200 space-y-2.5 my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <div className="flex items-center space-x-2">
-                <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
-                  <KeyRound className="w-5 h-5" />
+                <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                  <KeyRound className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900">
                     সুপার অ্যাডমিন পাসওয়ার্ড সেট / পরিবর্তন
                   </h3>
-                  <p className="text-xs text-slate-500 font-mono">
+                  <p className="text-[11px] text-slate-500 font-mono">
                     {currentUser?.email || 'fileb2027@gmail.com'}
                   </p>
                 </div>
@@ -2830,12 +2842,12 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                 onClick={() => setIsMyPwdModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             {myPwdError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+              <div className="p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
                 {myPwdError}
               </div>
             )}
@@ -2868,63 +2880,65 @@ export const SaaSBusinessAdminPanel: React.FC<SaaSBusinessAdminPanelProps> = ({ 
                   setSavingMyPwd(false);
                 }
               }}
-              className="space-y-3 text-xs"
+              className="space-y-2.5 text-xs"
             >
-              <p className="text-[11px] text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-200 leading-relaxed">
-                Google দিয়ে লগইন করা অবস্থায় এখান থেকে আপনার ইমেইলের জন্য পাসওয়ার্ড সেট করলে পরবর্তীতে <strong>Vercel / মোবাইল / পিসি</strong> যেকোনো জায়গা থেকে ইমেইল ও পাসওয়ার্ড দিয়ে সরাসরি লগইন করতে পারবেন।
+              <p className="text-[11px] text-slate-600 bg-slate-50 p-2 rounded-xl border border-slate-200 leading-snug">
+                Google দিয়ে লগইন করা অবস্থায় পাসওয়ার্ড সেট করলে পরবর্তীতে <strong>Vercel / মোবাইল / পিসি</strong> যেকোনো জায়গা থেকে ইমেইল ও পাসওয়ার্ড দিয়ে সরাসরি লগইন করতে পারবেন।
               </p>
 
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  নতুন পাসওয়ার্ড * (কমপক্ষে ৬ অক্ষর)
-                </label>
-                <div className="relative">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">
+                    নতুন পাসওয়ার্ড * (৬+ অক্ষর)
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showMyPwd ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      value={myNewPwd}
+                      onChange={(e) => setMyNewPwd(e.target.value)}
+                      placeholder="পছন্দের পাসওয়ার্ড"
+                      className="w-full pl-2.5 pr-8 py-1.5 border border-slate-300 rounded-lg font-bold focus:outline-indigo-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowMyPwd(!showMyPwd)}
+                      className="absolute right-2 top-2 text-slate-400 hover:text-slate-600"
+                    >
+                      {showMyPwd ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-0.5">
+                    পাসওয়ার্ড নিশ্চিত করুন *
+                  </label>
                   <input
                     type={showMyPwd ? 'text' : 'password'}
                     required
                     minLength={6}
-                    value={myNewPwd}
-                    onChange={(e) => setMyNewPwd(e.target.value)}
-                    placeholder="আপনার পছন্দের পাসওয়ার্ড লিখুন"
-                    className="w-full pl-3 pr-9 py-2 border border-slate-300 rounded-xl font-bold focus:outline-indigo-500"
+                    value={myConfirmPwd}
+                    onChange={(e) => setMyConfirmPwd(e.target.value)}
+                    placeholder="আবার লিখুন"
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-bold focus:outline-indigo-500"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowMyPwd(!showMyPwd)}
-                    className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
-                  >
-                    {showMyPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
                 </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  পাসওয়ার্ড নিশ্চিত করুন *
-                </label>
-                <input
-                  type={showMyPwd ? 'text' : 'password'}
-                  required
-                  minLength={6}
-                  value={myConfirmPwd}
-                  onChange={(e) => setMyConfirmPwd(e.target.value)}
-                  placeholder="আবার পাসওয়ার্ড লিখুন"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl font-bold focus:outline-indigo-500"
-                />
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsMyPwdModalOpen(false)}
-                  className="px-4 py-2 border border-slate-300 rounded-xl font-bold text-slate-700"
+                  className="px-4 py-1.5 border border-slate-300 rounded-xl font-bold text-slate-700"
                 >
                   বাতিল
                 </button>
                 <button
                   type="submit"
                   disabled={savingMyPwd}
-                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-xl font-bold"
+                  className="px-5 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-xl font-bold"
                 >
                   {savingMyPwd ? 'সেট হচ্ছে...' : 'পাসওয়ার্ড সংরক্ষণ করুন'}
                 </button>

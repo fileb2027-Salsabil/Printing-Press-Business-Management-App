@@ -1223,16 +1223,16 @@ export const InkOrderSlipManager: React.FC = () => {
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
+                <table className="w-full text-[11px] sm:text-xs text-left">
                   <thead className="bg-slate-50 text-slate-700 font-bold border-b">
                     <tr>
-                      <th className="p-2.5 text-center">#</th>
-                      <th className="p-2.5">মালামালের বিবরণ</th>
-                      <th className="p-2.5 text-center">পরিমাণ</th>
-                      <th className="p-2.5">একক</th>
-                      <th className="p-2.5 text-center">দর (৳ — ঐচ্ছিক)</th>
-                      <th className="p-2.5 text-right">মোট (৳)</th>
-                      <th className="p-2.5 text-right">মুছুন</th>
+                      <th className="px-2 py-2 text-center">#</th>
+                      <th className="px-2 py-2">মালামালের বিবরণ</th>
+                      <th className="px-2 py-2 text-center">পরিমাণ</th>
+                      <th className="px-2 py-2">একক</th>
+                      <th className="px-2 py-2 text-center">দর (৳)</th>
+                      <th className="px-2 py-2 text-right">মোট (৳)</th>
+                      <th className="px-2 py-2 text-right">মুছুন</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1245,27 +1245,27 @@ export const InkOrderSlipManager: React.FC = () => {
                     ) : (
                       slipItems.map((it, idx) => (
                         <tr key={it.id} className="hover:bg-slate-50">
-                          <td className="p-2.5 text-center font-bold tabular-nums">
+                          <td className="px-2 py-2 text-center font-bold tabular-nums">
                             {formatNumber(idx + 1, lang, numFmt)}
                           </td>
-                          <td className="p-2.5">
+                          <td className="px-2 py-2">
                             <span className="font-bold text-slate-900 block">{it.itemName}</span>
                             {it.notes && (
                               <span className="text-[10px] text-slate-500">{it.notes}</span>
                             )}
                           </td>
-                          <td className="p-2.5 text-center">
+                          <td className="px-2 py-2 text-center">
                             <SmartNumberInput
                               min={0}
                               value={it.quantity}
                               onTextValueChange={(val) =>
                                 handleUpdateSlipItemField(it.id, 'quantity', val)
                               }
-                              className="w-20 border border-indigo-300 rounded-lg px-2 py-1 text-xs font-black text-center"
+                              className="w-16 sm:w-20 border border-indigo-300 rounded-lg px-1.5 py-1 text-xs font-black text-center"
                             />
                           </td>
-                          <td className="p-2.5 font-bold text-slate-700">{it.unit}</td>
-                          <td className="p-2.5 text-center">
+                          <td className="px-2 py-2 font-bold text-slate-700">{it.unit}</td>
+                          <td className="px-2 py-2 text-center">
                             <SmartNumberInput
                               min={0}
                               clearableToEmpty
@@ -1274,15 +1274,15 @@ export const InkOrderSlipManager: React.FC = () => {
                               onTextValueChange={(val) =>
                                 handleUpdateSlipItemField(it.id, 'unitPrice', val)
                               }
-                              className="w-24 border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-center"
+                              className="w-16 sm:w-20 border border-slate-300 rounded-lg px-1.5 py-1 text-xs font-bold text-center"
                             />
                           </td>
-                          <td className="p-2.5 text-right font-bold text-emerald-800 tabular-nums">
+                          <td className="px-2 py-2 text-right font-bold text-emerald-800 tabular-nums">
                             {it.totalAmount
                               ? formatCurrency(it.totalAmount, lang)
                               : <span className="text-slate-400 font-normal">দর বাকি</span>}
                           </td>
-                          <td className="p-2.5 text-right">
+                          <td className="px-2 py-2 text-right">
                             <button
                               type="button"
                               onClick={() => handleRemoveSlipItem(it.id)}
@@ -1436,22 +1436,21 @@ export const InkOrderSlipManager: React.FC = () => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
+          <table className="w-full text-[11px] sm:text-xs text-left">
             <thead className="bg-slate-100 text-slate-700 font-bold border-b">
               <tr>
-                <th className="p-3">তারিখ ও স্লিপ নং</th>
-                <th className="p-3">কালির দোকান</th>
-                <th className="p-3">মালামালের বিবরণ</th>
-                <th className="p-3">বাহক</th>
-                <th className="p-3 text-right">দর / মোট টাকা</th>
-                <th className="p-3 text-center">অবস্থা</th>
-                <th className="p-3 text-right no-print">অ্যাকশন</th>
+                <th className="px-2 py-2.5">তারিখ ও স্লিপ নং</th>
+                <th className="px-2 py-2.5">দোকান ও বাহক</th>
+                <th className="px-2 py-2.5">মালামালের বিবরণ</th>
+                <th className="px-2 py-2.5 text-right">দর / মোট টাকা</th>
+                <th className="px-2 py-2.5 text-center">অবস্থা</th>
+                <th className="px-2 py-2.5 text-right no-print">অ্যাকশন</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium">
               {filteredSlips.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-10 text-center text-slate-400">
+                  <td colSpan={6} className="p-10 text-center text-slate-400">
                     <Clock className="w-8 h-8 mx-auto mb-2 opacity-40" />
                     <p className="font-bold text-slate-600">
                       এখনো কোনো কালির দোকানের স্লিপ তৈরি করা হয়নি
@@ -1469,7 +1468,7 @@ export const InkOrderSlipManager: React.FC = () => {
                   );
                   return (
                     <tr key={slip.id} className="hover:bg-slate-50 transition">
-                      <td className="p-3 whitespace-nowrap">
+                      <td className="px-2 py-2.5">
                         <span className="font-mono font-black text-emerald-800 block">
                           {slip.slipNo}
                         </span>
@@ -1477,14 +1476,19 @@ export const InkOrderSlipManager: React.FC = () => {
                           {formatDate(slip.date, lang, numFmt)}
                         </span>
                       </td>
-                      <td className="p-3">
+                      <td className="px-2 py-2.5">
                         <span className="font-bold text-slate-900 block">{slip.supplierName}</span>
                         {slip.supplierPhone && (
-                          <span className="text-[10px] text-slate-500">{slip.supplierPhone}</span>
+                          <span className="text-[10px] text-slate-500 block">{slip.supplierPhone}</span>
+                        )}
+                        {slip.carrierName && (
+                          <span className="text-[10px] font-semibold text-slate-600 block">
+                            বাহক: {slip.carrierName}
+                          </span>
                         )}
                       </td>
-                      <td className="p-3">
-                        <div className="space-y-0.5 max-w-xs">
+                      <td className="px-2 py-2.5">
+                        <div className="space-y-0.5 max-w-[210px]">
                           {(slip.items || []).map((it) => (
                             <div key={it.id} className="text-[11px] text-slate-700 truncate">
                               • <b>{it.itemName}</b> ({formatNumber(it.quantity, lang, numFmt)}{' '}
@@ -1493,17 +1497,14 @@ export const InkOrderSlipManager: React.FC = () => {
                           ))}
                         </div>
                       </td>
-                      <td className="p-3 font-semibold text-slate-700 whitespace-nowrap">
-                        {slip.carrierName || '-'}
-                      </td>
-                      <td className="p-3 text-right whitespace-nowrap">
+                      <td className="px-2 py-2.5 text-right">
                         {hasRate ? (
                           <div>
                             <span className="font-black text-emerald-800 tabular-nums block">
                               {formatCurrency(slip.totalEstimatedAmount || 0, lang)}
                             </span>
                             {slip.postedToPurchases && (
-                              <span className="text-[9.5px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                              <span className="text-[9.5px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 inline-block mt-0.5">
                                 ✓ খাতায় যুক্ত
                               </span>
                             )}
@@ -1514,7 +1515,7 @@ export const InkOrderSlipManager: React.FC = () => {
                           </span>
                         )}
                       </td>
-                      <td className="p-3 text-center">
+                      <td className="px-2 py-2.5 text-center">
                         {!isReadOnly ? (
                           <select
                             value={slip.status || 'pending'}
@@ -1523,7 +1524,7 @@ export const InkOrderSlipManager: React.FC = () => {
                                 status: e.target.value as InkOrderSlip['status'],
                               })
                             }
-                            className={`px-2 py-1 rounded-lg text-[10px] font-bold border ${statusCfg.badgeClass}`}
+                            className={`px-1.5 py-1 rounded-lg text-[10px] font-bold border max-w-[115px] ${statusCfg.badgeClass}`}
                           >
                             <option value="pending">অপেক্ষমাণ</option>
                             <option value="sent">দোকানে প্রেরিত</option>
@@ -1537,16 +1538,16 @@ export const InkOrderSlipManager: React.FC = () => {
                           </span>
                         )}
                       </td>
-                      <td className="p-3 text-right no-print whitespace-nowrap">
-                        <div className="flex justify-end space-x-1">
+                      <td className="px-2 py-2.5 text-right no-print">
+                        <div className="flex flex-wrap justify-end gap-1">
                           {!isReadOnly && (
                             <button
                               type="button"
                               onClick={() => handleOpenPricingModal(slip)}
-                              className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-[11px] font-bold flex items-center space-x-1 transition"
+                              className="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-[10px] font-bold flex items-center space-x-1 transition"
                               title="মালামাল আসার পর দর বসান ও মূল খাতায় যুক্ত করুন"
                             >
-                              <DollarSign className="w-3.5 h-3.5" />
+                              <DollarSign className="w-3 h-3" />
                               <span>{hasRate ? 'দর' : 'দর বসান'}</span>
                             </button>
                           )}
@@ -1556,11 +1557,11 @@ export const InkOrderSlipManager: React.FC = () => {
                               setIncludePriceInPrint(hasRate);
                               setSelectedSlipPrint(slip);
                             }}
-                            className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg text-[11px] font-bold flex items-center space-x-1 transition"
+                            className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg text-[10px] font-bold flex items-center space-x-1 transition"
                             title="স্লিপ দেখুন, প্রিন্ট বা PDF ডাউনলোড করুন"
                           >
-                            <Printer className="w-3.5 h-3.5" />
-                            <span>স্লিপ / PDF</span>
+                            <Printer className="w-3 h-3" />
+                            <span>স্লিপ</span>
                           </button>
                           {!isReadOnly && (
                             <>
@@ -1595,11 +1596,11 @@ export const InkOrderSlipManager: React.FC = () => {
 
       {/* Post-Delivery Rate Entry Modal */}
       {pricingSlip && (
-        <div className="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 my-auto max-h-[92vh] overflow-y-auto">
-            <div className="bg-emerald-900 text-white px-5 py-3.5 flex items-center justify-between rounded-t-2xl">
+        <div className="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 my-auto max-h-[95vh] overflow-y-auto">
+            <div className="bg-emerald-900 text-white px-4 py-2.5 flex items-center justify-between rounded-t-2xl">
               <div>
-                <h3 className="text-sm sm:text-base font-bold flex items-center space-x-2">
+                <h3 className="text-sm font-bold flex items-center space-x-1.5">
                   <DollarSign className="w-4 h-4 text-amber-300" />
                   <span>পরে দর বসান — {pricingSlip.slipNo}</span>
                 </h3>
@@ -1611,27 +1612,27 @@ export const InkOrderSlipManager: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setPricingSlip(null)}
-                className="p-1.5 text-emerald-200 hover:text-white rounded-lg"
+                className="p-1 text-emerald-200 hover:text-white rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSavePostDeliveryPricing} className="p-5 space-y-4">
+            <form onSubmit={handleSavePostDeliveryPricing} className="p-4 space-y-2.5">
               {pricingError && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">
+                <div className="p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">
                   {pricingError}
                 </div>
               )}
 
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
+              <div className="border border-slate-200 rounded-xl overflow-hidden max-h-60 overflow-y-auto">
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-100 text-slate-700 font-bold border-b">
+                  <thead className="bg-slate-100 text-slate-700 font-bold border-b sticky top-0">
                     <tr>
-                      <th className="p-2.5">মালামালের নাম</th>
-                      <th className="p-2.5 text-center">পরিমাণ</th>
-                      <th className="p-2.5 text-center">একক দর (৳)</th>
-                      <th className="p-2.5 text-right">মোট (৳)</th>
+                      <th className="p-2">মালামালের নাম</th>
+                      <th className="p-2 text-center">পরিমাণ</th>
+                      <th className="p-2 text-center">একক দর (৳)</th>
+                      <th className="p-2 text-right">মোট (৳)</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1640,11 +1641,11 @@ export const InkOrderSlipManager: React.FC = () => {
                       const rowTotal = Math.round(rateNum * (it.quantity || 0));
                       return (
                         <tr key={it.id}>
-                          <td className="p-2.5 font-bold text-slate-900">{it.itemName}</td>
-                          <td className="p-2.5 text-center font-semibold">
+                          <td className="p-2 font-bold text-slate-900">{it.itemName}</td>
+                          <td className="p-2 text-center font-semibold">
                             {formatNumber(it.quantity, lang, numFmt)} {it.unit}
                           </td>
-                          <td className="p-2.5 text-center">
+                          <td className="p-2 text-center">
                             <SmartNumberInput
                               min={0}
                               clearableToEmpty
@@ -1656,10 +1657,10 @@ export const InkOrderSlipManager: React.FC = () => {
                                 }))
                               }
                               placeholder="দর লিখুন"
-                              className="w-28 border border-emerald-300 rounded-lg px-2.5 py-1.5 text-xs font-black text-center bg-white"
+                              className="w-28 border border-emerald-300 rounded-lg px-2 py-1 text-xs font-black text-center bg-white"
                             />
                           </td>
-                          <td className="p-2.5 text-right font-bold text-emerald-800 tabular-nums">
+                          <td className="p-2 text-right font-bold text-emerald-800 tabular-nums">
                             {rowTotal > 0 ? formatCurrency(rowTotal, lang) : '-'}
                           </td>
                         </tr>
@@ -1668,10 +1669,10 @@ export const InkOrderSlipManager: React.FC = () => {
                   </tbody>
                   <tfoot className="bg-emerald-50 border-t font-black text-slate-900">
                     <tr>
-                      <td colSpan={3} className="p-2.5 text-right">
+                      <td colSpan={3} className="p-2 text-right">
                         সর্বমোট বিল:
                       </td>
-                      <td className="p-2.5 text-right text-emerald-900 tabular-nums">
+                      <td className="p-2 text-right text-emerald-900 tabular-nums">
                         {formatCurrency(pricingGrandTotal, lang)}
                       </td>
                     </tr>
@@ -1680,7 +1681,7 @@ export const InkOrderSlipManager: React.FC = () => {
               </div>
 
               {!pricingSlip.postedToPurchases ? (
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                   <label className="flex items-center space-x-2 text-xs font-bold text-slate-800 cursor-pointer">
                     <input
                       type="checkbox"
@@ -1694,9 +1695,9 @@ export const InkOrderSlipManager: React.FC = () => {
                   </label>
 
                   {postToLedger && (
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-0.5">
                       <div>
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
                           পেমেন্ট ধরন
                         </label>
                         <select
@@ -1704,7 +1705,7 @@ export const InkOrderSlipManager: React.FC = () => {
                           onChange={(e) =>
                             setPaymentType(e.target.value as 'due' | 'cash' | 'partial')
                           }
-                          className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white"
+                          className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white"
                         >
                           <option value="due">বাকি (Due)</option>
                           <option value="cash">নগদ (Cash)</option>
@@ -1714,7 +1715,7 @@ export const InkOrderSlipManager: React.FC = () => {
 
                       {paymentType === 'partial' && (
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                          <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
                             নগদ প্রদান (৳)
                           </label>
                           <SmartNumberInput
@@ -1722,13 +1723,13 @@ export const InkOrderSlipManager: React.FC = () => {
                             clearableToEmpty
                             value={paidAmount}
                             onTextValueChange={setPaidAmount}
-                            className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white"
+                            className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white"
                           />
                         </div>
                       )}
 
                       <div>
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
                           পেমেন্ট মাধ্যম
                         </label>
                         <input
@@ -1736,26 +1737,26 @@ export const InkOrderSlipManager: React.FC = () => {
                           value={paymentMethod}
                           onChange={(e) => setPaymentMethod(e.target.value)}
                           placeholder="নগদ / বিকাশ / ব্যাংক"
-                          className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"
+                          className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
                           চালান / মেমো নং
                         </label>
                         <input
                           type="text"
                           value={invoiceNo}
                           onChange={(e) => setInvoiceNo(e.target.value)}
-                          className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono bg-white"
+                          className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-mono bg-white"
                         />
                       </div>
                     </div>
                   )}
                 </div>
               ) : (
-                <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800">
+                <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800">
                   ✓ এই স্লিপটি ইতিমধ্যে কালির দোকানের মূল খাতায় যুক্ত করা হয়েছে (দর আপডেট হলে কেবল স্লিপে আপডেট হবে)।
                 </div>
               )}
@@ -1764,13 +1765,13 @@ export const InkOrderSlipManager: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPricingSlip(null)}
-                  className="px-4 py-2 border border-slate-300 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-50"
+                  className="px-4 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-50"
                 >
                   বাতিল
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shadow-sm transition"
+                  className="px-5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shadow-sm transition"
                 >
                   ✓ দর সংরক্ষণ করুন
                 </button>

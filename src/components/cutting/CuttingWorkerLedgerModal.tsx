@@ -194,10 +194,10 @@ export const CuttingWorkerLedgerModal: React.FC<CuttingWorkerLedgerModalProps> =
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-      <div className="bg-white rounded-3xl max-w-4xl w-full p-6 shadow-2xl border border-slate-200 space-y-5 my-6 max-h-[92vh] flex flex-col">
+    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+      <div className="bg-white rounded-2xl max-w-4xl w-full p-4 shadow-2xl border border-slate-200 space-y-3 my-auto max-h-[95vh] flex flex-col">
         {/* Modal Header */}
-        <div className="flex items-start justify-between border-b border-slate-100 pb-4 shrink-0">
+        <div className="flex items-start justify-between border-b border-slate-100 pb-2.5 shrink-0">
           <div className="flex items-center space-x-3.5">
             {worker.photoUrl ? (
               <img
@@ -354,18 +354,18 @@ export const CuttingWorkerLedgerModal: React.FC<CuttingWorkerLedgerModalProps> =
         {/* Tab 1: Works List */}
         <div className="flex-1 overflow-y-auto">
           {subTab === 'works' && (
-            <div className="border border-slate-200 rounded-2xl overflow-hidden">
-              <table className="w-full text-xs text-left">
+            <div className="border border-slate-200 rounded-2xl overflow-x-auto">
+              <table className="w-full text-[11px] sm:text-xs text-left">
                 <thead className="bg-slate-50 text-slate-700 font-bold border-b">
                   <tr>
-                    <th className="p-3">তারিখ</th>
-                    <th className="p-3">পার্টি</th>
-                    <th className="p-3 text-center">কাটা রিম</th>
-                    <th className="p-3 text-right">দর (৳)</th>
-                    <th className="p-3 text-right font-black">মোট বিল</th>
-                    <th className="p-3 text-right">পরিশোধিত</th>
-                    <th className="p-3 text-center">অবস্থা</th>
-                    <th className="p-3 text-right">স্লিপ</th>
+                    <th className="px-2 py-2">তারিখ</th>
+                    <th className="px-2 py-2">পার্টি</th>
+                    <th className="px-2 py-2 text-center">কাটা রিম</th>
+                    <th className="px-2 py-2 text-right">দর (৳)</th>
+                    <th className="px-2 py-2 text-right font-black">মোট বিল</th>
+                    <th className="px-2 py-2 text-right">পরিশোধিত</th>
+                    <th className="px-2 py-2 text-center">অবস্থা</th>
+                    <th className="px-2 py-2 text-right">স্লিপ</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
@@ -382,11 +382,11 @@ export const CuttingWorkerLedgerModal: React.FC<CuttingWorkerLedgerModalProps> =
                       const isWorkerDue = r.recordType === 'worker_due';
                       return (
                         <tr key={r.id} className="hover:bg-slate-50 transition">
-                          <td className="p-3 whitespace-nowrap">{formatDate(r.date, lang)}</td>
-                          <td className="p-3 font-semibold text-slate-800">
+                          <td className="px-2 py-2">{formatDate(r.date, lang)}</td>
+                          <td className="px-2 py-2 font-semibold text-slate-800">
                             {isWorkerDue ? (
                               <div className="space-y-0.5">
-                                <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold inline-block">
+                                <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold inline-block">
                                   কোম্পানী থেকে পাবে (+)
                                 </span>
                                 {r.targetMonth && (
@@ -399,19 +399,19 @@ export const CuttingWorkerLedgerModal: React.FC<CuttingWorkerLedgerModalProps> =
                               r.partyName || '-'
                             )}
                           </td>
-                          <td className="p-3 text-center font-bold text-slate-900">
-                            {isWorkerDue ? <span className="text-blue-700 text-[11px]">বকেয়া পাওনা</span> : `${r.reams} রিম`}
+                          <td className="px-2 py-2 text-center font-bold text-slate-900">
+                            {isWorkerDue ? <span className="text-blue-700 text-[10px]">বকেয়া পাওনা</span> : `${r.reams} রিম`}
                           </td>
-                          <td className="p-3 text-right font-mono">{isWorkerDue ? '-' : `৳${r.ratePerReam}`}</td>
-                          <td className={`p-3 text-right font-black ${isWorkerDue ? 'text-blue-800' : 'text-slate-900'}`}>
+                          <td className="px-2 py-2 text-right font-mono">{isWorkerDue ? '-' : `৳${r.ratePerReam}`}</td>
+                          <td className={`px-2 py-2 text-right font-black ${isWorkerDue ? 'text-blue-800' : 'text-slate-900'}`}>
                             {isWorkerDue ? '+' : ''}{formatCurrency(r.totalCost, lang)}
                           </td>
-                          <td className="p-3 text-right font-bold text-emerald-700">
+                          <td className="px-2 py-2 text-right font-bold text-emerald-700">
                             {formatCurrency(paid, lang)}
                           </td>
-                          <td className="p-3 text-center">
+                          <td className="px-2 py-2 text-center">
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
                                 isDue
                                   ? 'bg-rose-100 text-rose-800 border border-rose-200'
                                   : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
@@ -424,7 +424,7 @@ export const CuttingWorkerLedgerModal: React.FC<CuttingWorkerLedgerModalProps> =
                                 : 'পরিশোধিত'}
                             </span>
                           </td>
-                          <td className="p-3 text-right">
+                          <td className="px-2 py-2 text-right">
                             <button
                               onClick={() => onViewSlip(r)}
                               className="p-1 text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50 rounded"
@@ -444,16 +444,16 @@ export const CuttingWorkerLedgerModal: React.FC<CuttingWorkerLedgerModalProps> =
 
           {/* Tab 2: Payments List */}
           {subTab === 'payments' && (
-            <div className="border border-slate-200 rounded-2xl overflow-hidden">
-              <table className="w-full text-xs text-left">
+            <div className="border border-slate-200 rounded-2xl overflow-x-auto">
+              <table className="w-full text-[11px] sm:text-xs text-left">
                 <thead className="bg-slate-50 text-slate-700 font-bold border-b">
                   <tr>
-                    <th className="p-3">তারিখ</th>
-                    <th className="p-3">ভাউচার / আইডি</th>
-                    <th className="p-3">মাধ্যম</th>
-                    <th className="p-3">বিবরণ / মন্তব্য</th>
-                    <th className="p-3 text-right font-black">প্রদত্ত টাকা</th>
-                    {!isReadOnly && <th className="p-3 text-right">অ্যাকশন</th>}
+                    <th className="px-2 py-2">তারিখ</th>
+                    <th className="px-2 py-2">ভাউচার / আইডি</th>
+                    <th className="px-2 py-2">মাধ্যম</th>
+                    <th className="px-2 py-2">বিবরণ / মন্তব্য</th>
+                    <th className="px-2 py-2 text-right font-black">প্রদত্ত টাকা</th>
+                    {!isReadOnly && <th className="px-2 py-2 text-right">অ্যাকশন</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
@@ -466,19 +466,19 @@ export const CuttingWorkerLedgerModal: React.FC<CuttingWorkerLedgerModalProps> =
                   ) : (
                     ledger.payments.map((p) => (
                       <tr key={p.id} className="hover:bg-slate-50 transition">
-                        <td className="p-3 whitespace-nowrap">{formatDate(p.date, lang)}</td>
-                        <td className="p-3 font-mono text-slate-500">
+                        <td className="px-2 py-2">{formatDate(p.date, lang)}</td>
+                        <td className="px-2 py-2 font-mono text-slate-500">
                           {p.referenceNo || p.id.slice(-6)}
                         </td>
-                        <td className="p-3 uppercase font-mono text-[11px] font-bold text-slate-700">
+                        <td className="px-2 py-2 uppercase font-mono text-[10px] font-bold text-slate-700">
                           {p.paymentMethod}
                         </td>
-                        <td className="p-3 text-slate-700">{p.description}</td>
-                        <td className="p-3 text-right font-black text-emerald-700 text-sm">
+                        <td className="px-2 py-2 text-slate-700">{p.description}</td>
+                        <td className="px-2 py-2 text-right font-black text-emerald-700 text-xs sm:text-sm">
                           {formatCurrency(p.amount, lang)}
                         </td>
                         {!isReadOnly && (
-                          <td className="p-3 text-right">
+                          <td className="px-2 py-2 text-right">
                             <button
                               onClick={() => setPaymentToDelete(p)}
                               className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition"

@@ -31,6 +31,7 @@ import {
   Wallet,
   Clock,
   CheckCircle2,
+  X,
 } from 'lucide-react';
 import { PhoneLink } from '../common/PhoneLink';
 
@@ -472,24 +473,23 @@ export const PaperCuttingManager: React.FC = () => {
           {/* Table */}
           <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
+              <table className="w-full text-[11px] sm:text-xs text-left">
                 <thead className="bg-slate-100 text-slate-700 font-bold border-b">
                   <tr>
-                    <th className="p-3">তারিখ</th>
-                    <th className="p-3">কাটিং ম্যান</th>
-                    <th className="p-3">পার্টির নাম</th>
-                    <th className="p-3 text-center">কাটা রিম</th>
-                    <th className="p-3 text-right">প্রতি রিমের দর (৳)</th>
-                    <th className="p-3 text-right font-black">মোট বিল (৳)</th>
-                    <th className="p-3 text-center">পেমেন্ট অবস্থা</th>
-                    <th className="p-3">মন্তব্য</th>
-                    <th className="p-3 text-right no-print">অ্যাকশন</th>
+                    <th className="px-2 py-2.5">তারিখ</th>
+                    <th className="px-2 py-2.5">কাটিং ম্যান</th>
+                    <th className="px-2 py-2.5">পার্টি ও মন্তব্য</th>
+                    <th className="px-2 py-2.5 text-center">কাটা রিম</th>
+                    <th className="px-2 py-2.5 text-right">দর (৳/রিম)</th>
+                    <th className="px-2 py-2.5 text-right font-black">মোট বিল (৳)</th>
+                    <th className="px-2 py-2.5 text-center">অবস্থা</th>
+                    <th className="px-2 py-2.5 text-right no-print">অ্যাকশন</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
                   {filteredRecords.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="p-8 text-center text-slate-400">
+                      <td colSpan={8} className="p-8 text-center text-slate-400">
                         কোনো কাগজ কাটিং রেকর্ড নেই।
                       </td>
                     </tr>
@@ -500,9 +500,9 @@ export const PaperCuttingManager: React.FC = () => {
                       const isWorkerDue = r.recordType === 'worker_due';
                       return (
                         <tr key={r.id} className="hover:bg-slate-50 transition">
-                          <td className="p-3 whitespace-nowrap">{formatDate(r.date, lang)}</td>
-                          <td className="p-3 font-bold text-slate-900">{r.cuttingWorkerName}</td>
-                          <td className="p-3 text-slate-600">
+                          <td className="px-2 py-2.5 whitespace-nowrap">{formatDate(r.date, lang)}</td>
+                          <td className="px-2 py-2.5 font-bold text-slate-900">{r.cuttingWorkerName}</td>
+                          <td className="px-2 py-2.5 text-slate-600 max-w-[180px]">
                             {isWorkerDue ? (
                               <div className="space-y-0.5">
                                 <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold inline-block">
@@ -515,19 +515,26 @@ export const PaperCuttingManager: React.FC = () => {
                                 )}
                               </div>
                             ) : (
-                              r.partyName || '-'
+                              <span className="font-semibold text-slate-700 block">{r.partyName || '-'}</span>
+                            )}
+                            {r.notes && (
+                              <span className="text-[10px] text-slate-500 block truncate" title={r.notes}>
+                                {r.notes}
+                              </span>
                             )}
                           </td>
-                          <td className="p-3 text-center font-bold text-slate-800">
+                          <td className="px-2 py-2.5 text-center font-bold text-slate-800 whitespace-nowrap">
                             {isWorkerDue ? <span className="text-blue-700 text-[11px]">বকেয়া পাওনা</span> : `${r.reams} রিম`}
                           </td>
-                          <td className="p-3 text-right font-mono">{isWorkerDue ? '-' : `৳${r.ratePerReam}`}</td>
-                          <td className={`p-3 text-right font-black text-sm ${isWorkerDue ? 'text-blue-800' : 'text-slate-900'}`}>
+                          <td className="px-2 py-2.5 text-right font-mono whitespace-nowrap">
+                            {isWorkerDue ? '-' : `৳${r.ratePerReam}`}
+                          </td>
+                          <td className={`px-2 py-2.5 text-right font-black text-sm whitespace-nowrap ${isWorkerDue ? 'text-blue-800' : 'text-slate-900'}`}>
                             {isWorkerDue ? '+' : ''}{formatCurrency(r.totalCost, lang)}
                           </td>
-                          <td className="p-3 text-center">
+                          <td className="px-2 py-2.5 text-center">
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                 isDue
                                   ? 'bg-rose-100 text-rose-800 border border-rose-200'
                                   : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
@@ -540,9 +547,8 @@ export const PaperCuttingManager: React.FC = () => {
                                 : 'পরিশোধিত'}
                             </span>
                           </td>
-                          <td className="p-3 text-slate-500">{r.notes || '-'}</td>
-                          <td className="p-3 text-right no-print">
-                            <div className="flex justify-end space-x-1">
+                          <td className="px-2 py-2.5 text-right no-print">
+                            <div className="flex justify-end space-x-0.5">
                               <button
                                 onClick={() => setSelectedCuttingSlip(r)}
                                 className="p-1.5 text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50 rounded"
@@ -568,11 +574,11 @@ export const PaperCuttingManager: React.FC = () => {
                 </tbody>
                 <tfoot className="bg-slate-100 font-bold border-t text-slate-900">
                   <tr>
-                    <td colSpan={3} className="p-3 text-right">সর্বমোট:</td>
-                    <td className="p-3 text-center text-slate-800">{totalCuttingReams} রিম</td>
+                    <td colSpan={3} className="px-2 py-2.5 text-right">সর্বমোট:</td>
+                    <td className="px-2 py-2.5 text-center text-slate-800 whitespace-nowrap">{totalCuttingReams} রিম</td>
                     <td></td>
-                    <td className="p-3 text-right text-rose-700 text-sm">{formatCurrency(totalCuttingCost, lang)}</td>
-                    <td colSpan={3}></td>
+                    <td className="px-2 py-2.5 text-right text-rose-700 text-sm whitespace-nowrap">{formatCurrency(totalCuttingCost, lang)}</td>
+                    <td colSpan={2}></td>
                   </tr>
                 </tfoot>
               </table>
@@ -717,224 +723,243 @@ export const PaperCuttingManager: React.FC = () => {
 
       {/* Modal: Add Cutting Record */}
       {isRecordModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-slate-900 mb-3">
-              নতুন কাগজ কাটিং এন্ট্রি
-            </h3>
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 mb-2.5 border-b">
+              <h3 className="text-sm font-bold text-slate-900">
+                নতুন কাগজ কাটিং এন্ট্রি
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsRecordModalOpen(false);
+                  setRecordSuccessMessage('');
+                }}
+                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
             {recordSuccessMessage && (
-              <div className="mb-4 p-3 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2 animate-in fade-in duration-200">
+              <div className="mb-2.5 p-2 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>{recordSuccessMessage}</span>
               </div>
             )}
-            <form onSubmit={handleSaveRecord} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">কাটিং ম্যান নির্বাচন করুন *</label>
-                <select
-                  required
-                  value={recordForm.cuttingWorkerId}
-                  onChange={(e) => handleWorkerSelect(e.target.value)}
-                  className="w-full border rounded-lg p-2 text-xs font-bold text-slate-900"
-                >
-                  <option value="">কাটিং ম্যান বাছুন</option>
-                  {db.cuttingWorkers.map((w) => (
-                    <option key={w.id} value={w.id}>{w.name} (দর: ৳{w.defaultRatePerReam})</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">তারিখ</label>
-                  <input
-                    type="date"
-                    value={recordForm.date}
-                    onChange={(e) => setRecordForm({ ...recordForm, date: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">পার্টি (ঐচ্ছিক)</label>
-                  <select
-                    value={recordForm.partyId}
-                    onChange={(e) => setRecordForm({ ...recordForm, partyId: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs"
-                  >
-                    <option value="">পার্টি বাছুন</option>
-                    {db.parties.map((p) => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">কাটা রিমের সংখ্যা *</label>
-                  <SmartNumberInput
-                    required
-                    min={0}
-                    fallbackOnBlur={0}
-                    value={recordForm.reams}
-                    onValueChange={(val) => setRecordForm({ ...recordForm, reams: val })}
-                    className="w-full border rounded p-2 text-sm font-bold text-center"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">প্রতি রিমের দর (৳) *</label>
-                  <SmartNumberInput
-                    required
-                    min={0}
-                    fallbackOnBlur={0}
-                    value={recordForm.ratePerReam}
-                    onValueChange={(val) => setRecordForm({ ...recordForm, ratePerReam: val })}
-                    className="w-full border rounded p-2 text-sm font-bold text-center"
-                  />
-                </div>
-              </div>
-
-              <div className="bg-rose-50 border border-rose-200 p-3 rounded-xl flex justify-between items-center text-xs">
-                <span className="font-semibold text-rose-800">মোট কাটিং কাজের বিল:</span>
-                <span className="text-base font-black text-rose-700">
-                  {formatCurrency(calculateCuttingCost(recordForm.reams, recordForm.ratePerReam), lang)}
-                </span>
-              </div>
-
-              {/* Cutting Worker Payment Status in Form */}
-              <div className="bg-slate-50 border border-slate-200 p-3 rounded-xl space-y-2.5">
-                <span className="font-bold text-xs text-slate-800 block">
-                  কাটিংম্যানের টাকা পরিশোধ অবস্থা:
-                </span>
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const cost = calculateCuttingCost(recordForm.reams, recordForm.ratePerReam);
-                      setRecordForm({
-                        ...recordForm,
-                        paymentStatus: 'paid',
-                        paidAmount: cost,
-                      });
-                    }}
-                    className={`py-1.5 px-2 rounded-lg text-xs font-bold border transition ${
-                      recordForm.paymentStatus === 'paid'
-                        ? 'bg-emerald-700 text-white border-emerald-700'
-                        : 'bg-white text-slate-700 border-slate-300'
-                    }`}
-                  >
-                    নগদ পরিশোধ
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRecordForm({
-                        ...recordForm,
-                        paymentStatus: 'due',
-                        paidAmount: 0,
-                      });
-                    }}
-                    className={`py-1.5 px-2 rounded-lg text-xs font-bold border transition ${
-                      recordForm.paymentStatus === 'due'
-                        ? 'bg-rose-700 text-white border-rose-700'
-                        : 'bg-white text-slate-700 border-slate-300'
-                    }`}
-                  >
-                    বকেয়া রাখা
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRecordForm({
-                        ...recordForm,
-                        paymentStatus: 'partial',
-                      });
-                    }}
-                    className={`py-1.5 px-2 rounded-lg text-xs font-bold border transition ${
-                      recordForm.paymentStatus === 'partial'
-                        ? 'bg-indigo-700 text-white border-indigo-700'
-                        : 'bg-white text-slate-700 border-slate-300'
-                    }`}
-                  >
-                    আংশিক পরিশোধ
-                  </button>
-                </div>
-
-                {recordForm.paymentStatus === 'partial' && (
+            <form onSubmit={handleSaveRecord} className="space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+                {/* Left Column */}
+                <div className="md:col-span-6 space-y-2.5">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                      এখন কত টাকা পরিশোধ করা হয়েছে? (৳) *
-                    </label>
-                    <SmartNumberInput
-                      required
-                      min={0}
-                      max={calculateCuttingCost(recordForm.reams, recordForm.ratePerReam)}
-                      fallbackOnBlur={0}
-                      value={recordForm.paidAmount}
-                      onValueChange={(val) =>
-                        setRecordForm({
-                          ...recordForm,
-                          paidAmount: val,
-                        })
-                      }
-                      className="w-full border rounded p-1.5 text-xs font-bold"
-                    />
-                  </div>
-                )}
-
-                {recordForm.paymentStatus !== 'due' && (
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                      পেমেন্ট মাধ্যম
-                    </label>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">কাটিং ম্যান নির্বাচন করুন *</label>
                     <select
-                      value={recordForm.paymentMethod}
-                      onChange={(e) =>
-                        setRecordForm({ ...recordForm, paymentMethod: e.target.value })
-                      }
-                      className="w-full border rounded p-1.5 text-xs font-medium"
+                      required
+                      value={recordForm.cuttingWorkerId}
+                      onChange={(e) => handleWorkerSelect(e.target.value)}
+                      className="w-full border rounded-lg p-1.5 text-xs font-bold text-slate-900 bg-white"
                     >
-                      <option value="cash">নগদ (Cash)</option>
-                      <option value="bkash">বিকাশ (bKash)</option>
-                      <option value="nagad">নগদ (Nagad)</option>
-                      <option value="bank">ব্যাংক (Bank)</option>
+                      <option value="">কাটিং ম্যান বাছুন</option>
+                      {db.cuttingWorkers.map((w) => (
+                        <option key={w.id} value={w.id}>{w.name} (দর: ৳{w.defaultRatePerReam})</option>
+                      ))}
                     </select>
                   </div>
-                )}
 
-                <p className="text-[10px] text-emerald-700 font-semibold pt-1 border-t border-slate-200">
-                  ✓ এই কাজের রিম ও বিল স্বয়ংক্রিয়ভাবে সংশ্লিষ্ট কাটিংম্যানের খাতায় যুক্ত হবে।
-                </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">তারিখ</label>
+                      <input
+                        type="date"
+                        value={recordForm.date}
+                        onChange={(e) => setRecordForm({ ...recordForm, date: e.target.value })}
+                        className="w-full border rounded-lg p-1.5 text-xs bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">পার্টি (ঐচ্ছিক)</label>
+                      <select
+                        value={recordForm.partyId}
+                        onChange={(e) => setRecordForm({ ...recordForm, partyId: e.target.value })}
+                        className="w-full border rounded-lg p-1.5 text-xs bg-white"
+                      >
+                        <option value="">পার্টি বাছুন</option>
+                        {db.parties.map((p) => (
+                          <option key={p.id} value={p.id}>{p.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-xl border">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">কাটা রিমের সংখ্যা *</label>
+                      <SmartNumberInput
+                        required
+                        min={0}
+                        fallbackOnBlur={0}
+                        value={recordForm.reams}
+                        onValueChange={(val) => setRecordForm({ ...recordForm, reams: val })}
+                        className="w-full border rounded p-1.5 text-sm font-bold text-center bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">প্রতি রিমের দর (৳) *</label>
+                      <SmartNumberInput
+                        required
+                        min={0}
+                        fallbackOnBlur={0}
+                        value={recordForm.ratePerReam}
+                        onValueChange={(val) => setRecordForm({ ...recordForm, ratePerReam: val })}
+                        className="w-full border rounded p-1.5 text-sm font-bold text-center bg-white"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Column */}
+                <div className="md:col-span-6 space-y-2.5">
+                  <div className="bg-rose-50 border border-rose-200 p-2.5 rounded-xl flex justify-between items-center text-xs">
+                    <span className="font-semibold text-rose-800">মোট কাটিং কাজের বিল:</span>
+                    <span className="text-base font-black text-rose-700">
+                      {formatCurrency(calculateCuttingCost(recordForm.reams, recordForm.ratePerReam), lang)}
+                    </span>
+                  </div>
+
+                  {/* Cutting Worker Payment Status in Form */}
+                  <div className="bg-slate-50 border border-slate-200 p-2.5 rounded-xl space-y-2">
+                    <span className="font-bold text-[11px] text-slate-800 block">
+                      কাটিংম্যানের টাকা পরিশোধ অবস্থা:
+                    </span>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const cost = calculateCuttingCost(recordForm.reams, recordForm.ratePerReam);
+                          setRecordForm({
+                            ...recordForm,
+                            paymentStatus: 'paid',
+                            paidAmount: cost,
+                          });
+                        }}
+                        className={`py-1.5 px-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                          recordForm.paymentStatus === 'paid'
+                            ? 'bg-emerald-700 text-white border-emerald-700'
+                            : 'bg-white text-slate-700 border-slate-300'
+                        }`}
+                      >
+                        নগদ পরিশোধ
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRecordForm({
+                            ...recordForm,
+                            paymentStatus: 'due',
+                            paidAmount: 0,
+                          });
+                        }}
+                        className={`py-1.5 px-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                          recordForm.paymentStatus === 'due'
+                            ? 'bg-rose-700 text-white border-rose-700'
+                            : 'bg-white text-slate-700 border-slate-300'
+                        }`}
+                      >
+                        বকেয়া রাখা
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRecordForm({
+                            ...recordForm,
+                            paymentStatus: 'partial',
+                          });
+                        }}
+                        className={`py-1.5 px-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                          recordForm.paymentStatus === 'partial'
+                            ? 'bg-indigo-700 text-white border-indigo-700'
+                            : 'bg-white text-slate-700 border-slate-300'
+                        }`}
+                      >
+                        আংশিক পরিশোধ
+                      </button>
+                    </div>
+
+                    {recordForm.paymentStatus !== 'due' && (
+                      <div className={`grid ${recordForm.paymentStatus === 'partial' ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
+                        {recordForm.paymentStatus === 'partial' && (
+                          <div>
+                            <label className="block text-[10px] font-semibold text-slate-700 mb-0.5">
+                              পরিশোধিত টাকা (৳) *
+                            </label>
+                            <SmartNumberInput
+                              required
+                              min={0}
+                              max={calculateCuttingCost(recordForm.reams, recordForm.ratePerReam)}
+                              fallbackOnBlur={0}
+                              value={recordForm.paidAmount}
+                              onValueChange={(val) =>
+                                setRecordForm({
+                                  ...recordForm,
+                                  paidAmount: val,
+                                })
+                              }
+                              className="w-full border rounded p-1.5 text-xs font-bold bg-white"
+                            />
+                          </div>
+                        )}
+                        <div>
+                          <label className="block text-[10px] font-semibold text-slate-700 mb-0.5">
+                            পেমেন্ট মাধ্যম
+                          </label>
+                          <select
+                            value={recordForm.paymentMethod}
+                            onChange={(e) =>
+                              setRecordForm({ ...recordForm, paymentMethod: e.target.value })
+                            }
+                            className="w-full border rounded p-1.5 text-xs font-medium bg-white"
+                          >
+                            <option value="cash">নগদ (Cash)</option>
+                            <option value="bkash">বিকাশ (bKash)</option>
+                            <option value="nagad">নগদ (Nagad)</option>
+                            <option value="bank">ব্যাংক (Bank)</option>
+                          </select>
+                        </div>
+                      </div>
+                    )}
+
+                    <p className="text-[10px] text-emerald-700 font-semibold pt-1 border-t border-slate-200">
+                      ✓ কাজের রিম ও বিল স্বয়ংক্রিয়ভাবে কাটিংম্যানের খাতায় যুক্ত হবে।
+                    </p>
+                  </div>
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">মন্তব্য</label>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2.5 border-t">
                 <input
                   type="text"
                   value={recordForm.notes}
                   onChange={(e) => setRecordForm({ ...recordForm, notes: e.target.value })}
-                  placeholder="কাগজের সাইজ বা কাটিং বিবরণ"
-                  className="w-full border rounded-lg p-2 text-xs"
+                  placeholder="মন্তব্য: কাগজের সাইজ বা কাটিং বিবরণ (ঐচ্ছিক)"
+                  className="flex-1 border rounded-lg p-1.5 text-xs bg-white"
                 />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-3 border-t">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsRecordModalOpen(false);
-                    setRecordSuccessMessage('');
-                  }}
-                  className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
-                >
-                  সম্পন্ন / বন্ধ করুন
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-xs"
-                >
-                  সংরক্ষণ (নতুন এন্ট্রি চালু থাকবে)
-                </button>
+                <div className="flex justify-end space-x-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsRecordModalOpen(false);
+                      setRecordSuccessMessage('');
+                    }}
+                    className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  >
+                    সম্পন্ন / বন্ধ করুন
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer"
+                  >
+                    সংরক্ষণ (নতুন এন্ট্রি চালু থাকবে)
+                  </button>
+                </div>
               </div>
             </form>
           </div>
@@ -943,107 +968,120 @@ export const PaperCuttingManager: React.FC = () => {
 
       {/* Modal: Add Worker */}
       {isWorkerModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-slate-900 mb-3">
-              {editingWorker ? 'কাটিং ম্যান তথ্য এডিট / সংশোধন' : 'নতুন কাটিং ম্যান যোগ করুন'}
-            </h3>
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 mb-2.5 border-b">
+              <h3 className="text-sm font-bold text-slate-900">
+                {editingWorker ? 'কাটিং ম্যান তথ্য এডিট / সংশোধন' : 'নতুন কাটিং ম্যান যোগ করুন'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsWorkerModalOpen(false);
+                  setWorkerSuccessMessage('');
+                }}
+                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
             {workerSuccessMessage && (
-              <div className="mb-4 p-3 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2 animate-in fade-in duration-200">
+              <div className="mb-2.5 p-2 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center space-x-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>{workerSuccessMessage}</span>
               </div>
             )}
-            <form onSubmit={handleSaveWorker} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">নাম *</label>
-                <input
-                  type="text"
-                  required
-                  value={workerForm.name}
-                  onChange={(e) => setWorkerForm({ ...workerForm, name: e.target.value })}
-                  placeholder="যেমন: ফারুক কাটিং ম্যান"
-                  className="w-full border rounded-lg p-2 text-xs"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">ফোন নম্বর</label>
+            <form onSubmit={handleSaveWorker} className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">নাম *</label>
                   <input
                     type="text"
-                    value={workerForm.phone}
-                    onChange={(e) => setWorkerForm({ ...workerForm, phone: e.target.value })}
-                    className="w-full border rounded-lg p-2 text-xs"
+                    required
+                    value={workerForm.name}
+                    onChange={(e) => setWorkerForm({ ...workerForm, name: e.target.value })}
+                    placeholder="যেমন: ফারুক কাটিং ম্যান"
+                    className="w-full border rounded-lg p-1.5 text-xs bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">ডিফল্ট দর (৳/রিম)</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">ডিফল্ট দর (৳/রিম)</label>
                   <SmartNumberInput
                     min={0}
                     fallbackOnBlur={0}
                     value={workerForm.defaultRatePerReam}
                     onValueChange={(val) => setWorkerForm({ ...workerForm, defaultRatePerReam: val })}
-                    className="w-full border rounded-lg p-2 text-xs"
+                    className="w-full border rounded-lg p-1.5 text-xs bg-white"
                   />
                 </div>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">ঠিকানা</label>
-                <input
-                  type="text"
-                  value={workerForm.address}
-                  onChange={(e) => setWorkerForm({ ...workerForm, address: e.target.value })}
-                  className="w-full border rounded-lg p-2 text-xs"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">ফোন নম্বর</label>
+                  <input
+                    type="text"
+                    value={workerForm.phone}
+                    onChange={(e) => setWorkerForm({ ...workerForm, phone: e.target.value })}
+                    className="w-full border rounded-lg p-1.5 text-xs bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">ঠিকানা</label>
+                  <input
+                    type="text"
+                    value={workerForm.address}
+                    onChange={(e) => setWorkerForm({ ...workerForm, address: e.target.value })}
+                    className="w-full border rounded-lg p-1.5 text-xs bg-white"
+                  />
+                </div>
               </div>
 
               {/* Photo */}
-              <div className="border p-3 rounded-lg bg-slate-50 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-700">ছবি (ঐচ্ছিক):</span>
-                  <label className="cursor-pointer text-xs font-bold text-indigo-700 hover:underline">
-                    {workerForm.photoUrl ? 'ছবি পরিবর্তন করুন' : 'ছবি আপলোড করুন'}
-                    <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
-                  </label>
-                </div>
-                {workerForm.photoUrl && (
-                  <div className="flex items-center space-x-3 pt-1 border-t border-slate-200">
+              <div className="border p-2.5 rounded-lg bg-slate-50 flex items-center justify-between gap-3">
+                <div className="flex items-center space-x-2.5">
+                  {workerForm.photoUrl && (
                     <img
                       src={workerForm.photoUrl}
                       alt="Preview"
-                      className="w-12 h-12 rounded-lg object-cover border"
+                      className="w-9 h-9 rounded-lg object-cover border"
                     />
-                    <div className="flex-1">
-                      <span className="text-[11px] text-emerald-700 font-bold block">ছবি যুক্ত আছে</span>
+                  )}
+                  <div>
+                    <span className="text-xs font-semibold text-slate-700 block">ছবি (ঐচ্ছিক)</span>
+                    {workerForm.photoUrl && (
                       <button
                         type="button"
                         onClick={() => setWorkerForm((prev) => ({ ...prev, photoUrl: '' }))}
-                        className="text-[10px] text-rose-600 hover:underline font-bold"
+                        className="text-[10px] text-rose-600 hover:underline font-bold cursor-pointer"
                       >
                         ছবি মুছে ফেলুন
                       </button>
-                    </div>
+                    )}
                   </div>
-                )}
+                </div>
+                <label className="cursor-pointer text-xs font-bold text-indigo-700 hover:underline">
+                  {workerForm.photoUrl ? 'ছবি পরিবর্তন করুন' : 'ছবি আপলোড করুন'}
+                  <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+                </label>
               </div>
               {workerUploadError && (
                 <p className="text-[11px] text-rose-600 font-semibold">{workerUploadError}</p>
               )}
 
-              <div className="flex justify-end space-x-2 pt-3 border-t">
+              <div className="flex justify-end space-x-2 pt-2.5 border-t">
                 <button
                   type="button"
                   onClick={() => {
                     setIsWorkerModalOpen(false);
                     setWorkerSuccessMessage('');
                   }}
-                  className="px-4 py-2 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
+                  className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
                 >
                   {editingWorker ? 'বাতিল' : 'সম্পন্ন / বন্ধ করুন'}
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-indigo-700 hover:bg-indigo-800 text-white rounded-lg text-xs font-bold shadow-xs"
+                  className="px-4 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer"
                 >
                   {editingWorker ? 'আপডেট করুন' : 'সংরক্ষণ (নতুন এন্ট্রি চালু থাকবে)'}
                 </button>
