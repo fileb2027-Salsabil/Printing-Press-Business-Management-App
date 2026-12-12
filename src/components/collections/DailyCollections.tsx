@@ -6,7 +6,9 @@ import { matchesAnyField } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { DuplicateConfirmModal } from '../common/DuplicateConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { DuplicateMatchItem, isSameNormalized } from '../../utils/duplicateCheck';
 import {
   SectorChartPanel,
   VerticalBarChart,
@@ -41,6 +43,8 @@ export const DailyCollections: React.FC = () => {
   const [collectionToDelete, setCollectionToDelete] = useState<Collection | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatchItem[]>([]);
+  const [pendingDuplicateAction, setPendingDuplicateAction] = useState<(() => void) | null>(null);
 
   const [form, setForm] = useState({
     date: today,
@@ -114,28 +118,52 @@ export const DailyCollections: React.FC = () => {
       return;
     }
 
-    addCollection({
-      receiptNo: form.receiptNo,
-      date: form.date,
-      partyId: selectedParty.id,
-      partyName: selectedParty.name,
-      amount: form.amount,
-      paymentMethod: form.paymentMethod,
-      invoiceId: form.invoiceId || undefined,
-      notes: form.notes,
-    });
+    const executeCreate = () => {
+      addCollection({
+        receiptNo: form.receiptNo,
+        date: form.date,
+        partyId: selectedParty.id,
+        partyName: selectedParty.name,
+        amount: form.amount,
+        paymentMethod: form.paymentMethod,
+        invoiceId: form.invoiceId || undefined,
+        notes: form.notes,
+      });
 
-    setSuccessMessage(`কালেকশন (${formatCurrency(form.amount, lang)}) সফলভাবে জমা হয়েছে! নতুন এন্ট্রি করতে পারেন।`);
-    setTimeout(() => setSuccessMessage(''), 4500);
+      setSuccessMessage(`কালেকশন (${formatCurrency(form.amount, lang)}) সফলভাবে জমা হয়েছে! নতুন এন্ট্রি করতে পারেন।`);
+      setTimeout(() => setSuccessMessage(''), 4500);
 
-    // Reset fields ready for next entry
-    setForm((prev) => ({
-      ...prev,
-      amount: 0,
-      receiptNo: `REC-${Date.now().toString().slice(-6)}`,
-      invoiceId: '',
-      notes: '',
-    }));
+      // Reset fields ready for next entry
+      setForm((prev) => ({
+        ...prev,
+        amount: 0,
+        receiptNo: `REC-${Date.now().toString().slice(-6)}`,
+        invoiceId: '',
+        notes: '',
+      }));
+    };
+
+    const matches: DuplicateMatchItem[] = db.collections
+      .filter(
+        (col) =>
+          col.date === form.date &&
+          (col.partyId === selectedParty.id || isSameNormalized(col.partyName, selectedParty.name))
+      )
+      .map((col) => ({
+        id: col.id,
+        date: col.date,
+        name: col.partyName,
+        detail: col.receiptNo ? `রসিদ: ${col.receiptNo}` : 'পার্টি কালেকশন',
+        amountText: formatCurrency(col.amount, lang),
+      }));
+
+    if (matches.length > 0) {
+      setDuplicateMatches(matches);
+      setPendingDuplicateAction(() => executeCreate);
+      return;
+    }
+
+    executeCreate();
   };
 
   const handleDelete = (col: Collection) => {
@@ -612,6 +640,21 @@ export const DailyCollections: React.FC = () => {
           }
         }}
         onCancel={() => setCollectionToDelete(null)}
+      />
+
+      <DuplicateConfirmModal
+        isOpen={duplicateMatches.length > 0}
+        matches={duplicateMatches}
+        onConfirm={() => {
+          const action = pendingDuplicateAction;
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+          if (action) action();
+        }}
+        onCancel={() => {
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+        }}
       />
     </div>
   );

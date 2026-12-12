@@ -7,7 +7,9 @@ import { matchesAnyField } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { DuplicateConfirmModal } from '../common/DuplicateConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { DuplicateMatchItem, isSameNormalized } from '../../utils/duplicateCheck';
 import { SectorChartPanel, HorizontalBarList, DonutChartCard } from '../common/SectorCharts';
 import {
   UserCheck,
@@ -61,6 +63,10 @@ export const EmployeeManager: React.FC = () => {
   const [advanceSuccessMessage, setAdvanceSuccessMessage] = useState<string | null>(null);
   const [selectedAdvanceSlip, setSelectedAdvanceSlip] = useState<EmployeeAdvance | null>(null);
   const [selectedCardEmp, setSelectedCardEmp] = useState<Employee | null>(null);
+  const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatchItem[]>([]);
+  const [duplicateModalTitle, setDuplicateModalTitle] = useState<string | undefined>(undefined);
+  const [duplicateModalSubtitle, setDuplicateModalSubtitle] = useState<string | undefined>(undefined);
+  const [pendingDuplicateAction, setPendingDuplicateAction] = useState<(() => void) | null>(null);
 
   // Form states
   const [form, setForm] = useState({
@@ -158,10 +164,35 @@ export const EmployeeManager: React.FC = () => {
 
     if (editingEmp) {
       updateEmployee(editingEmp.id, form);
+      setIsModalOpen(false);
     } else {
-      addEmployee(form);
+      const executeCreateEmp = () => {
+        addEmployee(form);
+        setIsModalOpen(false);
+      };
+
+      const matches: DuplicateMatchItem[] = db.employees
+        .filter((emp) => isSameNormalized(emp.name, form.name))
+        .map((emp) => ({
+          id: emp.id,
+          date: emp.joiningDate,
+          name: `${emp.name} (${emp.employeeId})`,
+          detail: `${emp.designation}${emp.phone ? ` • ${emp.phone}` : ''}`,
+          amountText: formatCurrency(emp.monthlyBasicSalary, lang),
+        }));
+
+      if (matches.length > 0) {
+        setDuplicateModalTitle('সতর্কতা: একই নামে কর্মচারী রয়েছে!');
+        setDuplicateModalSubtitle(
+          `"${form.name.trim()}" নামে আগে থেকেই কর্মচারী তালিকাভুক্ত আছেন। আপনি কি নিশ্চিতভাবে আবার যোগ করতে চান?`
+        );
+        setDuplicateMatches(matches);
+        setPendingDuplicateAction(() => executeCreateEmp);
+        return;
+      }
+
+      executeCreateEmp();
     }
-    setIsModalOpen(false);
   };
 
   const handleOpenNewAdvance = () => {
@@ -216,33 +247,60 @@ export const EmployeeManager: React.FC = () => {
       return;
     }
 
-    addAdvance({
-      employeeId: selectedEmployee.id,
-      employeeName: selectedEmployee.name,
-      entryType: advanceForm.entryType,
-      targetMonth: isEmpDue ? advanceForm.targetMonth : undefined,
-      amount: roundedAmt,
-      date: advanceForm.date,
-      paymentMethod: isEmpDue ? 'receivable' : advanceForm.paymentMethod,
-      notes: advanceForm.notes,
-    });
+    const executeCreateAdvance = () => {
+      addAdvance({
+        employeeId: selectedEmployee.id,
+        employeeName: selectedEmployee.name,
+        entryType: advanceForm.entryType,
+        targetMonth: isEmpDue ? advanceForm.targetMonth : undefined,
+        amount: roundedAmt,
+        date: advanceForm.date,
+        paymentMethod: isEmpDue ? 'receivable' : advanceForm.paymentMethod,
+        notes: advanceForm.notes,
+      });
 
-    if (stayOpen) {
-      const mLabel = advanceForm.targetMonth ? ` (${getMonthNameBengali(advanceForm.targetMonth)})` : '';
-      setAdvanceSuccessMessage(
-        isEmpDue
-          ? `✓ "${selectedEmployee.name}" কোম্পানী থেকে পাবে ৳${roundedAmt}${mLabel} হিসেবে যুক্ত হয়েছে (বেতনে যোগ হবে)।`
-          : `✓ "${selectedEmployee.name}" এর জন্য ৳${roundedAmt} অগ্রিম সফলভাবে জমা হয়েছে! আরও এন্ট্রি করতে পারেন।`
-      );
-      setAdvanceForm((prev) => ({
-        ...prev,
-        amount: 0,
-        notes: '',
+      if (stayOpen) {
+        const mLabel = advanceForm.targetMonth ? ` (${getMonthNameBengali(advanceForm.targetMonth)})` : '';
+        setAdvanceSuccessMessage(
+          isEmpDue
+            ? `✓ "${selectedEmployee.name}" কোম্পানী থেকে পাবে ৳${roundedAmt}${mLabel} হিসেবে যুক্ত হয়েছে (বেতনে যোগ হবে)।`
+            : `✓ "${selectedEmployee.name}" এর জন্য ৳${roundedAmt} অগ্রিম সফলভাবে জমা হয়েছে! আরও এন্ট্রি করতে পারেন।`
+        );
+        setAdvanceForm((prev) => ({
+          ...prev,
+          amount: 0,
+          notes: '',
+        }));
+      } else {
+        setIsAdvanceModalOpen(false);
+        setAdvanceSuccessMessage(null);
+      }
+    };
+
+    const matches: DuplicateMatchItem[] = db.advances
+      .filter(
+        (adv) =>
+          adv.date === advanceForm.date &&
+          (adv.employeeId === selectedEmployee.id ||
+            isSameNormalized(adv.employeeName, selectedEmployee.name))
+      )
+      .map((adv) => ({
+        id: adv.id,
+        date: adv.date,
+        name: adv.employeeName,
+        detail: adv.entryType === 'employee_due' ? 'কোম্পানী থেকে পাওনা' : 'অগ্রিম প্রদান',
+        amountText: formatCurrency(adv.amount, lang),
       }));
-    } else {
-      setIsAdvanceModalOpen(false);
-      setAdvanceSuccessMessage(null);
+
+    if (matches.length > 0) {
+      setDuplicateModalTitle(undefined);
+      setDuplicateModalSubtitle(undefined);
+      setDuplicateMatches(matches);
+      setPendingDuplicateAction(() => executeCreateAdvance);
+      return;
     }
+
+    executeCreateAdvance();
   };
 
   const filteredEmployees = sortEmployeesByDesignation(
@@ -910,6 +968,23 @@ export const EmployeeManager: React.FC = () => {
             </div>
           </div>
         )}
+
+        <DuplicateConfirmModal
+          isOpen={duplicateMatches.length > 0}
+          title={duplicateModalTitle}
+          subtitle={duplicateModalSubtitle}
+          matches={duplicateMatches}
+          onConfirm={() => {
+            const action = pendingDuplicateAction;
+            setDuplicateMatches([]);
+            setPendingDuplicateAction(null);
+            if (action) action();
+          }}
+          onCancel={() => {
+            setDuplicateMatches([]);
+            setPendingDuplicateAction(null);
+          }}
+        />
       </div>
     );
   }
@@ -1336,6 +1411,23 @@ export const EmployeeManager: React.FC = () => {
           onClose={() => setSelectedCardEmp(null)}
         />
       )}
+
+      <DuplicateConfirmModal
+        isOpen={duplicateMatches.length > 0}
+        title={duplicateModalTitle}
+        subtitle={duplicateModalSubtitle}
+        matches={duplicateMatches}
+        onConfirm={() => {
+          const action = pendingDuplicateAction;
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+          if (action) action();
+        }}
+        onCancel={() => {
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+        }}
+      />
     </div>
   );
 };

@@ -5,7 +5,9 @@ import { calculateProductionMetrics, formatDate, formatNumber, roundToPrecision 
 import { matchesAnyField } from '../../utils/bilingualSearch';
 import { PrintHeader, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { DuplicateConfirmModal } from '../common/DuplicateConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { DuplicateMatchItem, isSameNormalized } from '../../utils/duplicateCheck';
 import {
   SectorChartPanel,
   DonutChartCard,
@@ -73,6 +75,8 @@ export const OrderSlipManager: React.FC = () => {
   const [isBuilderOpen, setIsBuilderOpen] = useState<boolean>(false);
   const [editingSlip, setEditingSlip] = useState<OrderSlip | null>(null);
   const [slipToDelete, setSlipToDelete] = useState<OrderSlip | null>(null);
+  const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatchItem[]>([]);
+  const [pendingDuplicateAction, setPendingDuplicateAction] = useState<(() => void) | null>(null);
 
   // List filter states
   const [search, setSearch] = useState('');
@@ -569,23 +573,49 @@ export const OrderSlipManager: React.FC = () => {
       notes: slipNotes.trim(),
     };
 
-    let savedSlip: OrderSlip;
-    if (editingSlip) {
-      updateOrderSlip(editingSlip.id, payload);
-      savedSlip = {
-        ...editingSlip,
-        ...payload,
-        updatedAt: new Date().toISOString(),
-      };
-    } else {
-      savedSlip = addOrderSlip(payload);
+    const finalizeSlip = () => {
+      let savedSlip: OrderSlip;
+      if (editingSlip) {
+        updateOrderSlip(editingSlip.id, payload);
+        savedSlip = {
+          ...editingSlip,
+          ...payload,
+          updatedAt: new Date().toISOString(),
+        };
+      } else {
+        savedSlip = addOrderSlip(payload);
+      }
+
+      setIsBuilderOpen(false);
+      setEditingSlip(null);
+      if (openPrintAfterSave) {
+        setSelectedSlipPrint(savedSlip);
+      }
+    };
+
+    if (!editingSlip) {
+      const matches: DuplicateMatchItem[] = orderSlips
+        .filter(
+          (s) =>
+            s.date === payload.date &&
+            (s.partyId === payload.partyId || isSameNormalized(s.partyName, payload.partyName))
+        )
+        .map((s) => ({
+          id: s.id,
+          date: s.date,
+          name: s.partyName,
+          detail: `স্লিপ: ${s.slipNo} • ${s.totalBooks}টি বই`,
+          amountText: `${formatNumber(s.totalCopies, numFmt)} কপি`,
+        }));
+
+      if (matches.length > 0) {
+        setDuplicateMatches(matches);
+        setPendingDuplicateAction(() => finalizeSlip);
+        return;
+      }
     }
 
-    setIsBuilderOpen(false);
-    setEditingSlip(null);
-    if (openPrintAfterSave) {
-      setSelectedSlipPrint(savedSlip);
-    }
+    finalizeSlip();
   };
 
   // Filtered list of saved Order Slips
@@ -2125,6 +2155,21 @@ export const OrderSlipManager: React.FC = () => {
           }
         }}
         onCancel={() => setSlipToDelete(null)}
+      />
+
+      <DuplicateConfirmModal
+        isOpen={duplicateMatches.length > 0}
+        matches={duplicateMatches}
+        onConfirm={() => {
+          const action = pendingDuplicateAction;
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+          if (action) action();
+        }}
+        onCancel={() => {
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+        }}
       />
     </div>
   );

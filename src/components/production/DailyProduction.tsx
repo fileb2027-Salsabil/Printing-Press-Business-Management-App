@@ -6,7 +6,9 @@ import { matchesAnyField } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { DuplicateConfirmModal } from '../common/DuplicateConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { DuplicateMatchItem, isSameNormalized } from '../../utils/duplicateCheck';
 import {
   Printer,
   Plus,
@@ -53,6 +55,8 @@ export const DailyProduction: React.FC = () => {
   const [warningMessage, setWarningMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatchItem[]>([]);
+  const [pendingDuplicateAction, setPendingDuplicateAction] = useState<(() => void) | null>(null);
 
   // Ref to automatically focus first input for continuous data entry
   const partyInputRef = useRef<HTMLInputElement>(null);
@@ -386,23 +390,61 @@ export const DailyProduction: React.FC = () => {
       updateProduction(editingProd.id, payload);
       setIsModalOpen(false);
     } else {
-      addProduction(payload);
-      setSuccessMessage(`প্রডাকশন (${form.itemType === 'cover' ? 'কভার' : 'বই'}) সফলভাবে সেভ হয়েছে! নতুন এন্ট্রি করতে পারেন।`);
-      setTimeout(() => setSuccessMessage(''), 4000);
-      // Reset numeric and detail fields ready for next entry while preserving date and selected party
-      setForm((prev) => ({
-        ...prev,
-        chhapa: 1000,
-        copies: 1000,
-        sheets: 500,
-        reams: 1,
-        notes: '',
-      }));
-      // Automatically return focus to the first field so user never needs to touch the mouse
-      setTimeout(() => {
-        partyInputRef.current?.focus();
-        partyInputRef.current?.select();
-      }, 50);
+      const executeCreate = () => {
+        addProduction(payload);
+        setSuccessMessage(`প্রডাকশন (${form.itemType === 'cover' ? 'কভার' : 'বই'}) সফলভাবে সেভ হয়েছে! নতুন এন্ট্রি করতে পারেন।`);
+        setTimeout(() => setSuccessMessage(''), 4000);
+        // Reset numeric and detail fields ready for next entry while preserving date and selected party
+        setForm((prev) => ({
+          ...prev,
+          chhapa: 1000,
+          copies: 1000,
+          sheets: 500,
+          reams: 1,
+          notes: '',
+        }));
+        // Automatically return focus to the first field so user never needs to touch the mouse
+        setTimeout(() => {
+          partyInputRef.current?.focus();
+          partyInputRef.current?.select();
+        }, 50);
+      };
+
+      const targetPartyObj = db.parties.find((p) => p.id === finalPartyId);
+      const targetBookObj = db.books.find((b) => b.id === finalBookId);
+
+      const matches: DuplicateMatchItem[] = db.productions
+        .filter((p) => {
+          if (p.date !== form.date) return false;
+          const pBook = db.books.find((b) => b.id === p.bookId);
+          const sameBook =
+            p.bookId === finalBookId ||
+            (targetBookObj && pBook && isSameNormalized(pBook.name, targetBookObj.name));
+          const sameParty =
+            p.partyId === finalPartyId ||
+            (targetPartyObj &&
+              isSameNormalized(db.parties.find((pty) => pty.id === p.partyId)?.name, targetPartyObj.name));
+          return Boolean(sameBook && sameParty);
+        })
+        .map((p) => {
+          const pBook = db.books.find((b) => b.id === p.bookId);
+          const pParty = db.parties.find((pty) => pty.id === p.partyId);
+          return {
+            id: p.id,
+            date: p.date,
+            name: `${pBook?.name || 'বই'} (${pParty?.name || 'পার্টি'})`,
+            detail: `${p.itemType === 'cover' ? 'কভার' : 'বই'} • ${formatNumber(p.forma, numFmt)} ফর্মা • ${formatNumber(p.plates, numFmt)} প্লেট`,
+            amountText: `${formatNumber(p.copies, numFmt)} কপি`,
+          };
+        });
+
+      if (matches.length > 0) {
+        setDuplicateMatches(matches);
+        setPendingDuplicateAction(() => executeCreate);
+        return;
+      }
+
+      executeCreate();
     }
   };
 
@@ -1770,6 +1812,21 @@ export const DailyProduction: React.FC = () => {
           }
         }}
         onCancel={() => setProdToDelete(null)}
+      />
+
+      <DuplicateConfirmModal
+        isOpen={duplicateMatches.length > 0}
+        matches={duplicateMatches}
+        onConfirm={() => {
+          const action = pendingDuplicateAction;
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+          if (action) action();
+        }}
+        onCancel={() => {
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+        }}
       />
     </div>
   );

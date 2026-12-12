@@ -5,7 +5,9 @@ import { formatCurrency, formatDate, formatNumber } from '../../utils/calculatio
 import { matchesAnyField, matchesBilingualSearch } from '../../utils/bilingualSearch';
 import { PrintHeader, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { DuplicateConfirmModal } from '../common/DuplicateConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { DuplicateMatchItem, isSameNormalized } from '../../utils/duplicateCheck';
 import { SectorChartPanel, HorizontalBarList, DonutChartCard } from '../common/SectorCharts';
 import {
   Droplet,
@@ -85,6 +87,8 @@ export const InkOrderSlipManager: React.FC = () => {
   const [isBuilderOpen, setIsBuilderOpen] = useState<boolean>(false);
   const [editingSlip, setEditingSlip] = useState<InkOrderSlip | null>(null);
   const [slipToDelete, setSlipToDelete] = useState<InkOrderSlip | null>(null);
+  const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatchItem[]>([]);
+  const [pendingDuplicateAction, setPendingDuplicateAction] = useState<(() => void) | null>(null);
 
   // List filter states
   const [search, setSearch] = useState('');
@@ -336,25 +340,51 @@ export const InkOrderSlipManager: React.FC = () => {
       notes: slipNotes.trim() || undefined,
     };
 
-    let savedSlip: InkOrderSlip;
-    if (editingSlip) {
-      updateInkOrderSlip(editingSlip.id, payload);
-      savedSlip = { ...editingSlip, ...payload, updatedAt: new Date().toISOString() };
-    } else {
-      savedSlip = addInkOrderSlip(payload);
+    const finalizeSlip = () => {
+      let savedSlip: InkOrderSlip;
+      if (editingSlip) {
+        updateInkOrderSlip(editingSlip.id, payload);
+        savedSlip = { ...editingSlip, ...payload, updatedAt: new Date().toISOString() };
+      } else {
+        savedSlip = addInkOrderSlip(payload);
+      }
+
+      setIsBuilderOpen(false);
+      setEditingSlip(null);
+
+      if (openPrintAfter) {
+        const hasRate = savedSlip.items.some((i) => Number(i.unitPrice || 0) > 0);
+        setIncludePriceInPrint(hasRate);
+        setSelectedSlipPrint(savedSlip);
+      } else {
+        setSuccessMsg(`কালির দোকান অর্ডার স্লিপ "${savedSlip.slipNo}" সংরক্ষিত হয়েছে!`);
+        setTimeout(() => setSuccessMsg(''), 3500);
+      }
+    };
+
+    if (!editingSlip) {
+      const matches: DuplicateMatchItem[] = inkOrderSlips
+        .filter(
+          (s) =>
+            s.date === payload.date &&
+            (s.supplierId === payload.supplierId || isSameNormalized(s.supplierName, payload.supplierName))
+        )
+        .map((s) => ({
+          id: s.id,
+          date: s.date,
+          name: s.supplierName,
+          detail: `স্লিপ: ${s.slipNo} • ${s.totalItems}টি আইটেম`,
+          amountText: s.totalEstimatedAmount > 0 ? formatCurrency(s.totalEstimatedAmount) : undefined,
+        }));
+
+      if (matches.length > 0) {
+        setDuplicateMatches(matches);
+        setPendingDuplicateAction(() => finalizeSlip);
+        return;
+      }
     }
 
-    setIsBuilderOpen(false);
-    setEditingSlip(null);
-
-    if (openPrintAfter) {
-      const hasRate = savedSlip.items.some((i) => Number(i.unitPrice || 0) > 0);
-      setIncludePriceInPrint(hasRate);
-      setSelectedSlipPrint(savedSlip);
-    } else {
-      setSuccessMsg(`কালির দোকান অর্ডার স্লিপ "${savedSlip.slipNo}" সংরক্ষিত হয়েছে!`);
-      setTimeout(() => setSuccessMsg(''), 3500);
-    }
+    finalizeSlip();
   };
 
   // Open Post-Delivery Rate Entry Modal
@@ -1793,6 +1823,21 @@ export const InkOrderSlipManager: React.FC = () => {
           }
         }}
         onCancel={() => setSlipToDelete(null)}
+      />
+
+      <DuplicateConfirmModal
+        isOpen={duplicateMatches.length > 0}
+        matches={duplicateMatches}
+        onConfirm={() => {
+          const action = pendingDuplicateAction;
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+          if (action) action();
+        }}
+        onCancel={() => {
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+        }}
       />
     </div>
   );

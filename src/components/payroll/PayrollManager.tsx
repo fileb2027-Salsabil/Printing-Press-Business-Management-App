@@ -6,7 +6,9 @@ import { matchesAnyField } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { DuplicateConfirmModal } from '../common/DuplicateConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { DuplicateMatchItem, isSameNormalized } from '../../utils/duplicateCheck';
 import { SectorChartPanel, HorizontalBarList, DonutChartCard } from '../common/SectorCharts';
 import {
   Banknote,
@@ -61,6 +63,8 @@ export const PayrollManager: React.FC = () => {
   const [advanceSearch, setAdvanceSearch] = useState('');
   const [advanceEmployeeFilter, setAdvanceEmployeeFilter] = useState('');
   const [advanceSuccessMessage, setAdvanceSuccessMessage] = useState<string | null>(null);
+  const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatchItem[]>([]);
+  const [pendingDuplicateAction, setPendingDuplicateAction] = useState<(() => void) | null>(null);
   const [advanceForm, setAdvanceForm] = useState({
     employeeId: '',
     entryType: 'advance' as 'advance' | 'employee_due',
@@ -221,33 +225,57 @@ export const PayrollManager: React.FC = () => {
       setIsAdvanceModalOpen(false);
       setEditingAdvance(null);
     } else {
-      addAdvance({
-        employeeId: emp.id,
-        employeeName: emp.name,
-        entryType: advanceForm.entryType,
-        targetMonth: isCompanyOwed ? advanceForm.targetMonth : undefined,
-        amount: Math.round(amt),
-        date: advanceForm.date,
-        paymentMethod: isCompanyOwed ? 'receivable' : advanceForm.paymentMethod,
-        notes: advanceForm.notes,
-      });
+      const executeCreateAdvance = () => {
+        addAdvance({
+          employeeId: emp.id,
+          employeeName: emp.name,
+          entryType: advanceForm.entryType,
+          targetMonth: isCompanyOwed ? advanceForm.targetMonth : undefined,
+          amount: Math.round(amt),
+          date: advanceForm.date,
+          paymentMethod: isCompanyOwed ? 'receivable' : advanceForm.paymentMethod,
+          notes: advanceForm.notes,
+        });
 
-      if (stayOpen) {
-        const monthLbl = advanceForm.targetMonth ? ` (${getMonthNameBengali(advanceForm.targetMonth)})` : '';
-        setAdvanceSuccessMessage(
-          isCompanyOwed
-            ? `✓ "${emp.name}" কোম্পানী থেকে পাবে ৳${Math.round(amt)}${monthLbl} হিসেবে যুক্ত হয়েছে (বেতনে যোগ হবে)।`
-            : `✓ "${emp.name}" এর জন্য ৳${Math.round(amt)} সফলভাবে অগ্রিম হিসেবে জমা হয়েছে। আপনি চাইলে আরও এন্ট্রি করতে পারেন।`
-        );
-        // Reset amount and notes for next entry, keep employee or let user pick another
-        setAdvanceForm((prev) => ({
-          ...prev,
-          amount: '',
-          notes: '',
+        if (stayOpen) {
+          const monthLbl = advanceForm.targetMonth ? ` (${getMonthNameBengali(advanceForm.targetMonth)})` : '';
+          setAdvanceSuccessMessage(
+            isCompanyOwed
+              ? `✓ "${emp.name}" কোম্পানী থেকে পাবে ৳${Math.round(amt)}${monthLbl} হিসেবে যুক্ত হয়েছে (বেতনে যোগ হবে)।`
+              : `✓ "${emp.name}" এর জন্য ৳${Math.round(amt)} সফলভাবে অগ্রিম হিসেবে জমা হয়েছে। আপনি চাইলে আরও এন্ট্রি করতে পারেন।`
+          );
+          // Reset amount and notes for next entry, keep employee or let user pick another
+          setAdvanceForm((prev) => ({
+            ...prev,
+            amount: '',
+            notes: '',
+          }));
+        } else {
+          setIsAdvanceModalOpen(false);
+        }
+      };
+
+      const matches: DuplicateMatchItem[] = db.advances
+        .filter(
+          (adv) =>
+            adv.date === advanceForm.date &&
+            (adv.employeeId === emp.id || isSameNormalized(adv.employeeName, emp.name))
+        )
+        .map((adv) => ({
+          id: adv.id,
+          date: adv.date,
+          name: adv.employeeName,
+          detail: adv.entryType === 'employee_due' ? 'কোম্পানী থেকে পাওনা' : 'অগ্রিম প্রদান',
+          amountText: formatCurrency(adv.amount, lang),
         }));
-      } else {
-        setIsAdvanceModalOpen(false);
+
+      if (matches.length > 0) {
+        setDuplicateMatches(matches);
+        setPendingDuplicateAction(() => executeCreateAdvance);
+        return;
       }
+
+      executeCreateAdvance();
     }
   };
 
@@ -2325,6 +2353,21 @@ export const PayrollManager: React.FC = () => {
           </div>
         </div>
       )}
+
+      <DuplicateConfirmModal
+        isOpen={duplicateMatches.length > 0}
+        matches={duplicateMatches}
+        onConfirm={() => {
+          const action = pendingDuplicateAction;
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+          if (action) action();
+        }}
+        onCancel={() => {
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+        }}
+      />
     </div>
   );
 };

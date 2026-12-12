@@ -6,7 +6,9 @@ import { matchesAnyField } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { DuplicateConfirmModal } from '../common/DuplicateConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { DuplicateMatchItem, isSameNormalized } from '../../utils/duplicateCheck';
 import {
   SectorChartPanel,
   HorizontalBarList,
@@ -71,6 +73,10 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
 
   const [search, setSearch] = useState('');
   const [selectedPartyId, setSelectedPartyId] = useState<string | null>(initialPartyId || null);
+  const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatchItem[]>([]);
+  const [duplicateModalTitle, setDuplicateModalTitle] = useState<string | undefined>(undefined);
+  const [duplicateModalSubtitle, setDuplicateModalSubtitle] = useState<string | undefined>(undefined);
+  const [pendingDuplicateAction, setPendingDuplicateAction] = useState<(() => void) | null>(null);
   const [activeTab, setActiveTab] = useState<'summary' | 'productions' | 'books' | 'invoices' | 'collections' | 'ledger' | 'statement'>('summary');
 
   useEffect(() => {
@@ -210,26 +216,7 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
       canManagePartyPortal &&
       (portalForm.enabled || portalForm.loginId.trim().length > 0 || (editingParty?.portalLoginId || '').length > 0);
 
-    if (editingParty) {
-      updateParty(editingParty.id, partyForm);
-      if (hasPortalInput) {
-        setSavingPortal(true);
-        try {
-          const res = await upsertPartyPortalCredentials(
-            editingParty.id,
-            portalForm,
-            { ...editingParty, ...partyForm }
-          );
-          if (!res.success) {
-            setPortalError(res.error || 'পার্টি পোর্টাল লগইন সেটআপ ব্যর্থ হয়েছে।');
-            return;
-          }
-        } finally {
-          setSavingPortal(false);
-        }
-      }
-      setIsAddModalOpen(false);
-    } else {
+    const executeCreateParty = async () => {
       const created = addParty(partyForm);
       if (hasPortalInput && created.id) {
         setSavingPortal(true);
@@ -263,6 +250,50 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
         loginId: '',
         password: '',
       });
+    };
+
+    if (editingParty) {
+      updateParty(editingParty.id, partyForm);
+      if (hasPortalInput) {
+        setSavingPortal(true);
+        try {
+          const res = await upsertPartyPortalCredentials(
+            editingParty.id,
+            portalForm,
+            { ...editingParty, ...partyForm }
+          );
+          if (!res.success) {
+            setPortalError(res.error || 'পার্টি পোর্টাল লগইন সেটআপ ব্যর্থ হয়েছে।');
+            return;
+          }
+        } finally {
+          setSavingPortal(false);
+        }
+      }
+      setIsAddModalOpen(false);
+    } else {
+      const matches: DuplicateMatchItem[] = db.parties
+        .filter((p) => isSameNormalized(p.name, partyForm.name))
+        .map((p) => ({
+          id: p.id,
+          name: p.name,
+          detail: p.phone ? `ফোন: ${p.phone}` : p.address || 'নিবন্ধিত পার্টি',
+          amountText: p.openingDue ? `পূর্বের বাকি: ${formatCurrency(p.openingDue, lang)}` : undefined,
+        }));
+
+      if (matches.length > 0) {
+        setDuplicateModalTitle('সতর্কতা: একই নামে পার্টি ইতিমধ্যে রয়েছে!');
+        setDuplicateModalSubtitle(
+          `"${partyForm.name.trim()}" নামে আগে থেকেই পার্টি নিবন্ধিত আছে। আপনি কি নিশ্চিতভাবেই একই নামে নতুন আরেকটি পার্টি যোগ করতে চান?`
+        );
+        setDuplicateMatches(matches);
+        setPendingDuplicateAction(() => () => {
+          void executeCreateParty();
+        });
+        return;
+      }
+
+      await executeCreateParty();
     }
   };
 
@@ -318,40 +349,90 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
   const handleSaveBook = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedParty || !bookForm.name.trim()) return;
-    addBook({
-      ...bookForm,
-      isActive: true,
-      partyIds: [selectedParty.id],
-    });
-    setBookSuccessMessage(`বই "${bookForm.name}" সফলভাবে এই পার্টির তালিকায় যুক্ত হয়েছে!`);
-    setBookForm({
-      name: '',
-      code: '',
-      forma: 1,
-      plates: 4,
-      size: '২৩×৩৬',
-      defaultRate: db.settings.globalDefaultRatePerForma || 450,
-      pagesInfo: '',
-      notes: '',
-    });
+
+    const executeCreateBook = () => {
+      addBook({
+        ...bookForm,
+        isActive: true,
+        partyIds: [selectedParty.id],
+      });
+      setBookSuccessMessage(`বই "${bookForm.name}" সফলভাবে এই পার্টির তালিকায় যুক্ত হয়েছে!`);
+      setBookForm({
+        name: '',
+        code: '',
+        forma: 1,
+        plates: 4,
+        size: '২৩×৩৬',
+        defaultRate: db.settings.globalDefaultRatePerForma || 450,
+        pagesInfo: '',
+        notes: '',
+      });
+    };
+
+    const matches: DuplicateMatchItem[] = db.books
+      .filter((b) => isSameNormalized(b.name, bookForm.name))
+      .map((b) => ({
+        id: b.id,
+        name: b.name,
+        detail: `${b.code || ''} • ফর্মা: ${b.forma}`,
+      }));
+
+    if (matches.length > 0) {
+      setDuplicateModalTitle('সতর্কতা: একই নামে বই ইতিমধ্যে রয়েছে!');
+      setDuplicateModalSubtitle(
+        `"${bookForm.name.trim()}" নামে আগে থেকেই বই যুক্ত আছে। আপনি কি নিশ্চিতভাবেই একই নামে আরেকটি বই যোগ করতে চান?`
+      );
+      setDuplicateMatches(matches);
+      setPendingDuplicateAction(() => executeCreateBook);
+      return;
+    }
+
+    executeCreateBook();
   };
 
   // Add collection for this party
   const handleSaveCollection = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedParty || collectionForm.amount <= 0) return;
-    addCollection({
-      ...collectionForm,
-      partyId: selectedParty.id,
-      partyName: selectedParty.name,
-    });
-    setCollectionSuccessMessage(`কালেকশন সফলভাবে জমা হয়েছে (${formatCurrency(collectionForm.amount, lang)})!`);
-    setCollectionForm((prev) => ({
-      ...prev,
-      amount: 0,
-      receiptNo: `REC-${Date.now().toString().slice(-4)}`,
-      notes: '',
-    }));
+
+    const executeCreateCollection = () => {
+      addCollection({
+        ...collectionForm,
+        partyId: selectedParty.id,
+        partyName: selectedParty.name,
+      });
+      setCollectionSuccessMessage(`কালেকশন সফলভাবে জমা হয়েছে (${formatCurrency(collectionForm.amount, lang)})!`);
+      setCollectionForm((prev) => ({
+        ...prev,
+        amount: 0,
+        receiptNo: `REC-${Date.now().toString().slice(-4)}`,
+        notes: '',
+      }));
+    };
+
+    const matches: DuplicateMatchItem[] = db.collections
+      .filter(
+        (col) =>
+          col.date === collectionForm.date &&
+          (col.partyId === selectedParty.id || isSameNormalized(col.partyName, selectedParty.name))
+      )
+      .map((col) => ({
+        id: col.id,
+        date: col.date,
+        name: col.partyName,
+        detail: col.receiptNo ? `রসিদ: ${col.receiptNo}` : 'পার্টি কালেকশন',
+        amountText: formatCurrency(col.amount, lang),
+      }));
+
+    if (matches.length > 0) {
+      setDuplicateModalTitle(undefined);
+      setDuplicateModalSubtitle(undefined);
+      setDuplicateMatches(matches);
+      setPendingDuplicateAction(() => executeCreateCollection);
+      return;
+    }
+
+    executeCreateCollection();
   };
 
   // When a party is selected, show their full ledger / khata
@@ -1222,6 +1303,23 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
             </div>
           </div>
         )}
+
+        <DuplicateConfirmModal
+          isOpen={duplicateMatches.length > 0}
+          title={duplicateModalTitle}
+          subtitle={duplicateModalSubtitle}
+          matches={duplicateMatches}
+          onConfirm={() => {
+            const action = pendingDuplicateAction;
+            setDuplicateMatches([]);
+            setPendingDuplicateAction(null);
+            if (action) action();
+          }}
+          onCancel={() => {
+            setDuplicateMatches([]);
+            setPendingDuplicateAction(null);
+          }}
+        />
       </div>
     );
   }
@@ -1757,6 +1855,23 @@ export const PartyManager: React.FC<PartyManagerProps> = ({
           }
         }}
         onCancel={() => setPartyToDelete(null)}
+      />
+
+      <DuplicateConfirmModal
+        isOpen={duplicateMatches.length > 0}
+        title={duplicateModalTitle}
+        subtitle={duplicateModalSubtitle}
+        matches={duplicateMatches}
+        onConfirm={() => {
+          const action = pendingDuplicateAction;
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+          if (action) action();
+        }}
+        onCancel={() => {
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+        }}
       />
     </div>
   );

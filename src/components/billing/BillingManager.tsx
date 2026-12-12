@@ -6,7 +6,9 @@ import { matchesAnyField } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { DuplicateConfirmModal } from '../common/DuplicateConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { DuplicateMatchItem, isSameNormalized } from '../../utils/duplicateCheck';
 import {
   SectorChartPanel,
   VerticalBarChart,
@@ -41,6 +43,8 @@ export const BillingManager: React.FC = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
   const [invToDelete, setInvToDelete] = useState<Invoice | null>(null);
+  const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatchItem[]>([]);
+  const [pendingDuplicateAction, setPendingDuplicateAction] = useState<(() => void) | null>(null);
 
   // Form State for new invoice
   const [selectedPartyId, setSelectedPartyId] = useState('');
@@ -499,25 +503,49 @@ export const BillingManager: React.FC = () => {
       return;
     }
 
-    const saved = addInvoice({
-      invoiceNo,
-      date: invoiceDate,
-      partyId: selectedParty.id,
-      partyName: selectedParty.name,
-      items: customItems,
-      subtotal,
-      discount,
-      extraCharges,
-      grandTotal,
-      includePreviousDue,
-      previousDue: effectivePreviousDue,
-      paidAmount,
-      currentDue: netDueAfterBill,
-      notes: invoiceNotes,
-    });
+    const executeCreateInvoice = () => {
+      const saved = addInvoice({
+        invoiceNo,
+        date: invoiceDate,
+        partyId: selectedParty.id,
+        partyName: selectedParty.name,
+        items: customItems,
+        subtotal,
+        discount,
+        extraCharges,
+        grandTotal,
+        includePreviousDue,
+        previousDue: effectivePreviousDue,
+        paidAmount,
+        currentDue: netDueAfterBill,
+        notes: invoiceNotes,
+      });
 
-    setIsCreateModalOpen(false);
-    setSelectedInvoice(saved);
+      setIsCreateModalOpen(false);
+      setSelectedInvoice(saved);
+    };
+
+    const matches: DuplicateMatchItem[] = db.invoices
+      .filter(
+        (inv) =>
+          inv.date === invoiceDate &&
+          (inv.partyId === selectedParty.id || isSameNormalized(inv.partyName, selectedParty.name))
+      )
+      .map((inv) => ({
+        id: inv.id,
+        date: inv.date,
+        name: inv.partyName,
+        detail: `বিল নং: ${inv.invoiceNo} • ${inv.items.length} আইটেম`,
+        amountText: formatCurrency(inv.grandTotal, lang),
+      }));
+
+    if (matches.length > 0) {
+      setDuplicateMatches(matches);
+      setPendingDuplicateAction(() => executeCreateInvoice);
+      return;
+    }
+
+    executeCreateInvoice();
   };
 
   const handleDeleteInvoice = (inv: Invoice) => {
@@ -1613,6 +1641,21 @@ export const BillingManager: React.FC = () => {
           }
         }}
         onCancel={() => setInvToDelete(null)}
+      />
+
+      <DuplicateConfirmModal
+        isOpen={duplicateMatches.length > 0}
+        matches={duplicateMatches}
+        onConfirm={() => {
+          const action = pendingDuplicateAction;
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+          if (action) action();
+        }}
+        onCancel={() => {
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+        }}
       />
     </div>
   );

@@ -6,7 +6,9 @@ import { matchesAnyField } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { DuplicateConfirmModal } from '../common/DuplicateConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { DuplicateMatchItem, isSameNormalized } from '../../utils/duplicateCheck';
 import {
   SectorChartPanel,
   VerticalBarChart,
@@ -49,6 +51,8 @@ export const PaperStockManager: React.FC = () => {
   const [selectedStockSlip, setSelectedStockSlip] = useState<PaperStockRecord | null>(null);
   const [formError, setFormError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatchItem[]>([]);
+  const [pendingDuplicateAction, setPendingDuplicateAction] = useState<(() => void) | null>(null);
   const [partySearch, setPartySearch] = useState('');
   const [isPartyDropdownOpen, setIsPartyDropdownOpen] = useState(false);
 
@@ -187,14 +191,48 @@ export const PaperStockManager: React.FC = () => {
       updatePaperStock(editingStock.id, payload);
       setIsModalOpen(false);
     } else {
-      addPaperStock(payload);
-      setSuccessMessage(`কাগজের স্টক সফলভাবে সংরক্ষিত হয়েছে (${payload.reams} রিম, ${payload.paperType})! নতুন এন্ট্রি করতে পারেন।`);
-      setForm((prev) => ({
-        ...prev,
-        reams: 20,
-        challanNo: `CH-${Date.now().toString().slice(-4)}`,
-        notes: '',
-      }));
+      const executeCreate = () => {
+        addPaperStock(payload);
+        setSuccessMessage(`কাগজের স্টক সফলভাবে সংরক্ষিত হয়েছে (${payload.reams} রিম, ${payload.paperType})! নতুন এন্ট্রি করতে পারেন।`);
+        setForm((prev) => ({
+          ...prev,
+          reams: 20,
+          challanNo: `CH-${Date.now().toString().slice(-4)}`,
+          notes: '',
+        }));
+      };
+
+      const matches: DuplicateMatchItem[] = stocks
+        .filter((r) => {
+          if (r.date !== payload.date || r.type !== payload.type) return false;
+          if (payload.partyName) {
+            const sameParty =
+              (payload.partyId && r.partyId === payload.partyId) ||
+              isSameNormalized(r.partyName, payload.partyName);
+            const samePaper = isSameNormalized(r.paperType, payload.paperType);
+            return sameParty && samePaper;
+          }
+          return (
+            isSameNormalized(r.paperType, payload.paperType) &&
+            isSameNormalized(r.company, payload.company) &&
+            isSameNormalized(r.size, payload.size)
+          );
+        })
+        .map((r) => ({
+          id: r.id,
+          date: r.date,
+          name: r.partyName ? `${r.partyName} — ${r.paperType}` : `${r.paperType} (${r.company})`,
+          detail: `${r.type === 'inward' ? 'জমা' : 'খরচ'} • ${r.size}${r.gsm ? ` • ${r.gsm}` : ''}`,
+          amountText: `${r.reams} রিম`,
+        }));
+
+      if (matches.length > 0) {
+        setDuplicateMatches(matches);
+        setPendingDuplicateAction(() => executeCreate);
+        return;
+      }
+
+      executeCreate();
     }
   };
 
@@ -1072,6 +1110,21 @@ export const PaperStockManager: React.FC = () => {
           danger={true}
         />
       )}
+
+      <DuplicateConfirmModal
+        isOpen={duplicateMatches.length > 0}
+        matches={duplicateMatches}
+        onConfirm={() => {
+          const action = pendingDuplicateAction;
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+          if (action) action();
+        }}
+        onCancel={() => {
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+        }}
+      />
     </div>
   );
 };

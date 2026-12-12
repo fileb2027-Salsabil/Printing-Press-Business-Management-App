@@ -5,8 +5,10 @@ import { formatCurrency, formatDate, formatNumber } from '../../utils/calculatio
 import { matchesAnyField, matchesBilingualSearch } from '../../utils/bilingualSearch';
 import { PrintHeader, PrintSignatures, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { DuplicateConfirmModal } from '../common/DuplicateConfirmModal';
 import { PhoneLink } from '../common/PhoneLink';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { DuplicateMatchItem, isSameNormalized } from '../../utils/duplicateCheck';
 import { SectorChartPanel, HorizontalBarList, DonutChartCard } from '../common/SectorCharts';
 import {
   Droplet,
@@ -78,6 +80,10 @@ export const InkSupplierManager: React.FC = () => {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [editingPayment, setEditingPayment] = useState<InkSupplierPayment | null>(null);
   const [paymentSupplierId, setPaymentSupplierId] = useState<string>('');
+  const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatchItem[]>([]);
+  const [duplicateModalTitle, setDuplicateModalTitle] = useState<string | undefined>(undefined);
+  const [duplicateModalSubtitle, setDuplicateModalSubtitle] = useState<string | undefined>(undefined);
+  const [pendingDuplicateAction, setPendingDuplicateAction] = useState<(() => void) | null>(null);
 
   const [deleteConfirm, setDeleteConfirm] = useState<{
     isOpen: boolean;
@@ -233,18 +239,41 @@ export const InkSupplierManager: React.FC = () => {
         openingDue: Number(supplierForm.openingDue) || 0,
         notes: supplierForm.notes.trim() || undefined,
       });
+      setIsSupplierModalOpen(false);
     } else {
-      addInkSupplier({
-        name: supplierForm.name.trim(),
-        proprietor: supplierForm.proprietor.trim() || undefined,
-        phone: supplierForm.phone.trim() || undefined,
-        address: supplierForm.address.trim() || undefined,
-        openingDue: Number(supplierForm.openingDue) || 0,
-        notes: supplierForm.notes.trim() || undefined,
-      });
-    }
+      const executeCreateSupplier = () => {
+        addInkSupplier({
+          name: supplierForm.name.trim(),
+          proprietor: supplierForm.proprietor.trim() || undefined,
+          phone: supplierForm.phone.trim() || undefined,
+          address: supplierForm.address.trim() || undefined,
+          openingDue: Number(supplierForm.openingDue) || 0,
+          notes: supplierForm.notes.trim() || undefined,
+        });
+        setIsSupplierModalOpen(false);
+      };
 
-    setIsSupplierModalOpen(false);
+      const matches: DuplicateMatchItem[] = (db.inkSuppliers || [])
+        .filter((s) => isSameNormalized(s.name, supplierForm.name))
+        .map((s) => ({
+          id: s.id,
+          name: s.name,
+          detail: s.phone ? `ফোন: ${s.phone}` : s.address || 'কালির দোকান',
+          amountText: s.openingDue ? `পূর্বের বাকি: ${formatCurrency(s.openingDue)}` : undefined,
+        }));
+
+      if (matches.length > 0) {
+        setDuplicateModalTitle('সতর্কতা: একই নামে কালির দোকান রয়েছে!');
+        setDuplicateModalSubtitle(
+          `"${supplierForm.name.trim()}" নামে আগে থেকেই কালির দোকান যুক্ত আছে। আপনি কি নিশ্চিতভাবে আবার যোগ করতে চান?`
+        );
+        setDuplicateMatches(matches);
+        setPendingDuplicateAction(() => executeCreateSupplier);
+        return;
+      }
+
+      executeCreateSupplier();
+    }
   };
 
   // Open purchase modal
@@ -339,43 +368,70 @@ export const InkSupplierManager: React.FC = () => {
       setEditingPurchase(null);
       setLastSavedNotice(null);
     } else {
-      addInkPurchase({
-        supplierId: purchaseForm.supplierId,
-        supplierName,
-        date: purchaseForm.date,
-        itemName: savedItemName,
-        unit: purchaseForm.unit,
-        quantity: Number(purchaseForm.quantity) || 1,
-        unitPrice: Number(purchaseForm.unitPrice) || 0,
-        totalAmount,
-        paidAmount: paid,
-        paymentType: purchaseForm.paymentType,
-        paymentMethod: purchaseForm.paymentMethod,
-        carrierName: purchaseForm.carrierName.trim() || undefined,
-        invoiceOrChallanNo: purchaseForm.invoiceOrChallanNo.trim() || undefined,
-        notes: purchaseForm.notes.trim() || undefined,
-      });
+      const executeCreatePurchase = () => {
+        addInkPurchase({
+          supplierId: purchaseForm.supplierId,
+          supplierName,
+          date: purchaseForm.date,
+          itemName: savedItemName,
+          unit: purchaseForm.unit,
+          quantity: Number(purchaseForm.quantity) || 1,
+          unitPrice: Number(purchaseForm.unitPrice) || 0,
+          totalAmount,
+          paidAmount: paid,
+          paymentType: purchaseForm.paymentType,
+          paymentMethod: purchaseForm.paymentMethod,
+          carrierName: purchaseForm.carrierName.trim() || undefined,
+          invoiceOrChallanNo: purchaseForm.invoiceOrChallanNo.trim() || undefined,
+          notes: purchaseForm.notes.trim() || undefined,
+        });
 
-      if (!closeImmediately && keepDialogOpen) {
-        // Keep modal open for next item entry
-        setLastSavedNotice(
-          `"${savedItemName}" (${formatNumber(savedQuantity)} ${savedUnit} - ${formatCurrency(totalAmount)}) সফলভাবে যুক্ত হয়েছে!`
-        );
-        setPurchaseForm((prev) => ({
-          ...prev,
-          itemName: '',
-          quantity: 1,
-          unitPrice: 0,
-          paidAmount: 0,
-          notes: '',
+        if (!closeImmediately && keepDialogOpen) {
+          // Keep modal open for next item entry
+          setLastSavedNotice(
+            `"${savedItemName}" (${formatNumber(savedQuantity)} ${savedUnit} - ${formatCurrency(totalAmount)}) সফলভাবে যুক্ত হয়েছে!`
+          );
+          setPurchaseForm((prev) => ({
+            ...prev,
+            itemName: '',
+            quantity: 1,
+            unitPrice: 0,
+            paidAmount: 0,
+            notes: '',
+          }));
+          setTimeout(() => {
+            itemNameInputRef.current?.focus();
+          }, 100);
+        } else {
+          setIsPurchaseModalOpen(false);
+          setLastSavedNotice(null);
+        }
+      };
+
+      const matches: DuplicateMatchItem[] = (db.inkPurchases || [])
+        .filter(
+          (p) =>
+            p.date === purchaseForm.date &&
+            (p.supplierId === purchaseForm.supplierId || isSameNormalized(p.supplierName, supplierName)) &&
+            isSameNormalized(p.itemName, savedItemName)
+        )
+        .map((p) => ({
+          id: p.id,
+          date: p.date,
+          name: `${p.supplierName} — ${p.itemName}`,
+          detail: `${formatNumber(p.quantity)} ${p.unit}`,
+          amountText: formatCurrency(p.totalAmount),
         }));
-        setTimeout(() => {
-          itemNameInputRef.current?.focus();
-        }, 100);
-      } else {
-        setIsPurchaseModalOpen(false);
-        setLastSavedNotice(null);
+
+      if (matches.length > 0) {
+        setDuplicateModalTitle(undefined);
+        setDuplicateModalSubtitle(undefined);
+        setDuplicateMatches(matches);
+        setPendingDuplicateAction(() => executeCreatePurchase);
+        return;
       }
+
+      executeCreatePurchase();
     }
   };
 
@@ -442,17 +498,43 @@ export const InkSupplierManager: React.FC = () => {
       return;
     }
 
-    addInkSupplierPayment({
-      supplierId: paymentForm.supplierId,
-      supplierName,
-      date: paymentForm.date,
-      amount: Number(paymentForm.amount),
-      paymentMethod: paymentForm.paymentMethod,
-      carrierName: paymentForm.carrierName.trim() || undefined,
-      receiptNo: paymentForm.receiptNo.trim() || undefined,
-      notes: paymentForm.notes.trim() || undefined,
-    });
-    setIsPaymentModalOpen(false);
+    const executeCreatePayment = () => {
+      addInkSupplierPayment({
+        supplierId: paymentForm.supplierId,
+        supplierName,
+        date: paymentForm.date,
+        amount: Number(paymentForm.amount),
+        paymentMethod: paymentForm.paymentMethod,
+        carrierName: paymentForm.carrierName.trim() || undefined,
+        receiptNo: paymentForm.receiptNo.trim() || undefined,
+        notes: paymentForm.notes.trim() || undefined,
+      });
+      setIsPaymentModalOpen(false);
+    };
+
+    const matches: DuplicateMatchItem[] = (db.inkSupplierPayments || [])
+      .filter(
+        (p) =>
+          p.date === paymentForm.date &&
+          (p.supplierId === paymentForm.supplierId || isSameNormalized(p.supplierName, supplierName))
+      )
+      .map((p) => ({
+        id: p.id,
+        date: p.date,
+        name: p.supplierName,
+        detail: p.receiptNo ? `রসিদ: ${p.receiptNo}` : p.paymentMethod || 'পরিশোধ',
+        amountText: formatCurrency(p.amount),
+      }));
+
+    if (matches.length > 0) {
+      setDuplicateModalTitle(undefined);
+      setDuplicateModalSubtitle(undefined);
+      setDuplicateMatches(matches);
+      setPendingDuplicateAction(() => executeCreatePayment);
+      return;
+    }
+
+    executeCreatePayment();
   };
 
   // Handle Deletion
@@ -1945,6 +2027,23 @@ export const InkSupplierManager: React.FC = () => {
         message={deleteConfirm.message}
         onConfirm={confirmDelete}
         onCancel={() => setDeleteConfirm((prev) => ({ ...prev, isOpen: false }))}
+      />
+
+      <DuplicateConfirmModal
+        isOpen={duplicateMatches.length > 0}
+        title={duplicateModalTitle}
+        subtitle={duplicateModalSubtitle}
+        matches={duplicateMatches}
+        onConfirm={() => {
+          const action = pendingDuplicateAction;
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+          if (action) action();
+        }}
+        onCancel={() => {
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+        }}
       />
     </div>
   );

@@ -6,7 +6,9 @@ import { matchesAnyField, matchesBilingualSearch } from '../../utils/bilingualSe
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { DuplicateConfirmModal } from '../common/DuplicateConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { DuplicateMatchItem, isSameNormalized } from '../../utils/duplicateCheck';
 import {
   SectorChartPanel,
   VerticalBarChart,
@@ -54,6 +56,8 @@ export const IncomeExpenseManager: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<IncomeExpenseTransaction | null>(null);
   const [modalType, setModalType] = useState<'income' | 'expense'>('expense');
+  const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatchItem[]>([]);
+  const [pendingDuplicateAction, setPendingDuplicateAction] = useState<(() => void) | null>(null);
   const [categorySearch, setCategorySearch] = useState('');
   const [isCatDropdownOpen, setIsCatDropdownOpen] = useState(false);
   const [modalPartySearch, setModalPartySearch] = useState('');
@@ -262,44 +266,113 @@ export const IncomeExpenseManager: React.FC = () => {
       return;
     }
 
-    if (
-      modalType === 'income' &&
-      selectedModalParty &&
-      form.category === 'কালেকশন / পার্টি থেকে আয়'
-    ) {
-      addCollection({
-        receiptNo: form.referenceNo || `REC-${Date.now().toString().slice(-6)}`,
-        date: form.date,
-        partyId: selectedModalParty.id,
-        partyName: selectedModalParty.name,
-        amount: form.amount,
-        paymentMethod: (form.paymentMethod as any) || 'cash',
-        notes: form.description || undefined,
+    const executeCreate = () => {
+      if (
+        modalType === 'income' &&
+        selectedModalParty &&
+        form.category === 'কালেকশন / পার্টি থেকে আয়'
+      ) {
+        addCollection({
+          receiptNo: form.referenceNo || `REC-${Date.now().toString().slice(-6)}`,
+          date: form.date,
+          partyId: selectedModalParty.id,
+          partyName: selectedModalParty.name,
+          amount: form.amount,
+          paymentMethod: (form.paymentMethod as any) || 'cash',
+          notes: form.description || undefined,
+        });
+      } else {
+        addTransaction({
+          ...form,
+          partyId: selectedModalParty ? selectedModalParty.id : undefined,
+          partyName: selectedModalParty ? selectedModalParty.name : undefined,
+          description:
+            form.description ||
+            (selectedModalParty ? `${form.category} (${selectedModalParty.name})` : ''),
+          sourceType: 'manual',
+        });
+      }
+
+      setSuccessMessage(`${modalType === 'income' ? 'আয়' : 'ব্যয়'} লেনদেন (${formatCurrency(form.amount, lang)}) সফলভাবে সেভ হয়েছে! নতুন এন্ট্রি করতে পারেন।`);
+      setTimeout(() => setSuccessMessage(''), 4500);
+
+      setModalPartySearch('');
+      setIsModalPartyDropdownOpen(false);
+      setForm((prev) => ({
+        ...prev,
+        amount: 0,
+        partyId: '',
+        referenceNo: `REF-${Date.now().toString().slice(-6)}`,
+        description: '',
+      }));
+    };
+
+    const matches: DuplicateMatchItem[] = [];
+    const seenIds = new Set<string>();
+
+    if (selectedModalParty) {
+      db.transactions.forEach((tx) => {
+        if (
+          tx.date === form.date &&
+          tx.type === modalType &&
+          (tx.partyId === selectedModalParty.id || isSameNormalized(tx.partyName, selectedModalParty.name))
+        ) {
+          seenIds.add(tx.id);
+          matches.push({
+            id: tx.id,
+            date: tx.date,
+            name: `${selectedModalParty.name} — ${tx.category}`,
+            detail: tx.description || (tx.type === 'income' ? 'আয়' : 'ব্যয়'),
+            amountText: formatCurrency(tx.amount, lang),
+          });
+        }
       });
+
+      if (modalType === 'income' && form.category === 'কালেকশন / পার্টি থেকে আয়') {
+        db.collections.forEach((col) => {
+          const linkedTxId = `tx_col_${col.id}`;
+          if (
+            col.date === form.date &&
+            !seenIds.has(linkedTxId) &&
+            (col.partyId === selectedModalParty.id || isSameNormalized(col.partyName, selectedModalParty.name))
+          ) {
+            matches.push({
+              id: col.id,
+              date: col.date,
+              name: `${col.partyName} (কালেকশন)`,
+              detail: col.receiptNo ? `রসিদ: ${col.receiptNo}` : 'পার্টি কালেকশন',
+              amountText: formatCurrency(col.amount, lang),
+            });
+          }
+        });
+      }
     } else {
-      addTransaction({
-        ...form,
-        partyId: selectedModalParty ? selectedModalParty.id : undefined,
-        partyName: selectedModalParty ? selectedModalParty.name : undefined,
-        description:
-          form.description ||
-          (selectedModalParty ? `${form.category} (${selectedModalParty.name})` : ''),
-        sourceType: 'manual',
+      db.transactions.forEach((tx) => {
+        if (tx.date !== form.date || tx.type !== modalType) return;
+        const catMatch = isSameNormalized(tx.category, form.category);
+        const descMatch =
+          form.description.trim() &&
+          (isSameNormalized(tx.description, form.description) ||
+            isSameNormalized(tx.partyName, form.description));
+        if (catMatch || descMatch) {
+          matches.push({
+            id: tx.id,
+            date: tx.date,
+            name: tx.partyName ? `${tx.category} (${tx.partyName})` : tx.category,
+            detail: tx.description || (tx.type === 'income' ? 'আয়' : 'ব্যয়'),
+            amountText: formatCurrency(tx.amount, lang),
+          });
+        }
       });
     }
 
-    setSuccessMessage(`${modalType === 'income' ? 'আয়' : 'ব্যয়'} লেনদেন (${formatCurrency(form.amount, lang)}) সফলভাবে সেভ হয়েছে! নতুন এন্ট্রি করতে পারেন।`);
-    setTimeout(() => setSuccessMessage(''), 4500);
+    if (matches.length > 0) {
+      setDuplicateMatches(matches);
+      setPendingDuplicateAction(() => executeCreate);
+      return;
+    }
 
-    setModalPartySearch('');
-    setIsModalPartyDropdownOpen(false);
-    setForm((prev) => ({
-      ...prev,
-      amount: 0,
-      partyId: '',
-      referenceNo: `REF-${Date.now().toString().slice(-6)}`,
-      description: '',
-    }));
+    executeCreate();
   };
 
   const handleDelete = (tx: IncomeExpenseTransaction) => {
@@ -1102,6 +1175,21 @@ export const IncomeExpenseManager: React.FC = () => {
           }
         }}
         onCancel={() => setTxToDelete(null)}
+      />
+
+      <DuplicateConfirmModal
+        isOpen={duplicateMatches.length > 0}
+        matches={duplicateMatches}
+        onConfirm={() => {
+          const action = pendingDuplicateAction;
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+          if (action) action();
+        }}
+        onCancel={() => {
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+        }}
       />
     </div>
   );

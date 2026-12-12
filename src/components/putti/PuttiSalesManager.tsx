@@ -10,7 +10,9 @@ import { matchesAnyField, matchesBilingualSearch } from '../../utils/bilingualSe
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { DuplicateConfirmModal } from '../common/DuplicateConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { DuplicateMatchItem, isSameNormalized } from '../../utils/duplicateCheck';
 import { SectorChartPanel, HorizontalBarList, DonutChartCard } from '../common/SectorCharts';
 import {
   Boxes,
@@ -46,6 +48,8 @@ export const PuttiSalesManager: React.FC = () => {
   const [selectedPuttiSlip, setSelectedPuttiSlip] = useState<PuttiSaleRecord | null>(null);
   const [saleSuccessMessage, setSaleSuccessMessage] = useState('');
   const [advanceSuccessMessage, setAdvanceSuccessMessage] = useState('');
+  const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatchItem[]>([]);
+  const [pendingDuplicateAction, setPendingDuplicateAction] = useState<(() => void) | null>(null);
 
   // Deletion modals
   const [saleToDelete, setSaleToDelete] = useState<PuttiSaleRecord | null>(null);
@@ -249,15 +253,35 @@ export const PuttiSalesManager: React.FC = () => {
       setIsModalOpen(false);
       setEditingSale(null);
     } else {
-      addPuttiSale(payload);
-      setSaleSuccessMessage(`পট্টি বিক্রি সফলভাবে সংরক্ষিত হয়েছে (${form.quantityKg} কেজি)! নতুন এন্ট্রি করতে পারেন।`);
-      setForm((prev) => ({
-        ...prev,
-        quantityKg: 100,
-        notes: '',
-        customAdvanceToDeduct: 0,
-        cashAmount: 0,
-      }));
+      const executeCreateSale = () => {
+        addPuttiSale(payload);
+        setSaleSuccessMessage(`পট্টি বিক্রি সফলভাবে সংরক্ষিত হয়েছে (${form.quantityKg} কেজি)! নতুন এন্ট্রি করতে পারেন।`);
+        setForm((prev) => ({
+          ...prev,
+          quantityKg: 100,
+          notes: '',
+          customAdvanceToDeduct: 0,
+          cashAmount: 0,
+        }));
+      };
+
+      const matches: DuplicateMatchItem[] = db.puttiSales
+        .filter((s) => s.date === payload.date && isSameNormalized(s.buyerName, payload.buyerName))
+        .map((s) => ({
+          id: s.id,
+          date: s.date,
+          name: `${s.buyerName} (${s.category})`,
+          detail: `${s.quantityKg} কেজি × ৳${s.ratePerKg}`,
+          amountText: formatCurrency(s.grossSale, lang),
+        }));
+
+      if (matches.length > 0) {
+        setDuplicateMatches(matches);
+        setPendingDuplicateAction(() => executeCreateSale);
+        return;
+      }
+
+      executeCreateSale();
     }
   };
 
@@ -315,25 +339,49 @@ export const PuttiSalesManager: React.FC = () => {
       return;
     }
 
-    const newAdvance: PuttiBuyerAdvance = {
-      id: `padv_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
-      date: advanceForm.date,
-      buyerName: advanceForm.buyerName.trim(),
-      amount: advanceForm.amount,
-      paymentMethod: advanceForm.paymentMethod,
-      notes: advanceForm.notes,
-      createdAt: new Date().toISOString(),
+    const executeCreateAdvance = () => {
+      const newAdvance: PuttiBuyerAdvance = {
+        id: `padv_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+        date: advanceForm.date,
+        buyerName: advanceForm.buyerName.trim(),
+        amount: advanceForm.amount,
+        paymentMethod: advanceForm.paymentMethod,
+        notes: advanceForm.notes,
+        createdAt: new Date().toISOString(),
+      };
+
+      setPuttiAdvances((prev) => [newAdvance, ...prev]);
+      setAdvanceSuccessMessage(`ক্রেতা "${advanceForm.buyerName}" এর অগ্রিম জমা সফলভাবে সংরক্ষিত হয়েছে (${formatCurrency(advanceForm.amount, lang)})!`);
+      setAdvanceForm({
+        buyerName: '',
+        date: today,
+        amount: 1000,
+        paymentMethod: 'cash',
+        notes: '',
+      });
     };
 
-    setPuttiAdvances((prev) => [newAdvance, ...prev]);
-    setAdvanceSuccessMessage(`ক্রেতা "${advanceForm.buyerName}" এর অগ্রিম জমা সফলভাবে সংরক্ষিত হয়েছে (${formatCurrency(advanceForm.amount, lang)})!`);
-    setAdvanceForm({
-      buyerName: '',
-      date: today,
-      amount: 1000,
-      paymentMethod: 'cash',
-      notes: '',
-    });
+    const matches: DuplicateMatchItem[] = puttiAdvances
+      .filter(
+        (a) =>
+          a.date === advanceForm.date &&
+          isSameNormalized(a.buyerName, advanceForm.buyerName)
+      )
+      .map((a) => ({
+        id: a.id,
+        date: a.date,
+        name: a.buyerName,
+        detail: `পট্টি অগ্রিম (${a.paymentMethod})`,
+        amountText: formatCurrency(a.amount, lang),
+      }));
+
+    if (matches.length > 0) {
+      setDuplicateMatches(matches);
+      setPendingDuplicateAction(() => executeCreateAdvance);
+      return;
+    }
+
+    executeCreateAdvance();
   };
 
   const filteredSales = db.puttiSales.filter((s) => {
@@ -1337,6 +1385,21 @@ export const PuttiSalesManager: React.FC = () => {
           }
         }}
         onCancel={() => setAdvanceToDelete(null)}
+      />
+
+      <DuplicateConfirmModal
+        isOpen={duplicateMatches.length > 0}
+        matches={duplicateMatches}
+        onConfirm={() => {
+          const action = pendingDuplicateAction;
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+          if (action) action();
+        }}
+        onCancel={() => {
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+        }}
       />
     </div>
   );

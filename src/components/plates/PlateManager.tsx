@@ -6,7 +6,9 @@ import { matchesAnyField } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { DuplicateConfirmModal } from '../common/DuplicateConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { DuplicateMatchItem, isSameNormalized } from '../../utils/duplicateCheck';
 import {
   SectorChartPanel,
   DonutChartCard,
@@ -56,6 +58,8 @@ export const PlateManager: React.FC = () => {
   const [selectedPlateSlip, setSelectedPlateSlip] = useState<PlateRecord | null>(null);
   const [formError, setFormError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatchItem[]>([]);
+  const [pendingDuplicateAction, setPendingDuplicateAction] = useState<(() => void) | null>(null);
 
   // Batch Operations State
   const [selectedPlateIds, setSelectedPlateIds] = useState<string[]>([]);
@@ -328,17 +332,45 @@ export const PlateManager: React.FC = () => {
       updatePlate(editingPlate.id, payload);
       setIsModalOpen(false);
     } else {
-      addPlate(payload);
-      setSuccessMessage(
-        `প্লেট সফলভাবে সংরক্ষিত হয়েছে (${payload.partyName}${payload.godownName ? `, ${payload.godownName}` : ''}${payload.lotNo ? ` (${payload.lotNo})` : ''}, ${payload.plateCount} টি)! পরবর্তী এন্ট্রি করতে পারেন।`
-      );
-      setBookInput('');
-      setLotNo('লট-১');
-      setPlateCount(4);
-      setNotes('');
-      setTimeout(() => {
-        firstInputRef.current?.focus();
-      }, 50);
+      const executeCreate = () => {
+        addPlate(payload);
+        setSuccessMessage(
+          `প্লেট সফলভাবে সংরক্ষিত হয়েছে (${payload.partyName}${payload.godownName ? `, ${payload.godownName}` : ''}${payload.lotNo ? ` (${payload.lotNo})` : ''}, ${payload.plateCount} টি)! পরবর্তী এন্ট্রি করতে পারেন।`
+        );
+        setBookInput('');
+        setLotNo('লট-১');
+        setPlateCount(4);
+        setNotes('');
+        setTimeout(() => {
+          firstInputRef.current?.focus();
+        }, 50);
+      };
+
+      const entryDate = payload.location === 'returned' && payload.returnDate ? payload.returnDate : today;
+      const matches: DuplicateMatchItem[] = plates
+        .filter((plt) => {
+          const pltDate = plt.returnDate || (plt.createdAt ? plt.createdAt.split('T')[0] : '');
+          if (pltDate !== entryDate) return false;
+          const sameParty =
+            plt.partyId === payload.partyId || isSameNormalized(plt.partyName, payload.partyName);
+          const sameBook = isSameNormalized(plt.bookName, payload.bookName);
+          return sameParty && sameBook;
+        })
+        .map((plt) => ({
+          id: plt.id,
+          date: plt.returnDate || (plt.createdAt ? plt.createdAt.split('T')[0] : ''),
+          name: `${plt.partyName} — ${plt.bookName}`,
+          detail: `${plt.size}${plt.godownName ? ` • ${plt.godownName}` : ''}`,
+          amountText: `${plt.plateCount} টি`,
+        }));
+
+      if (matches.length > 0) {
+        setDuplicateMatches(matches);
+        setPendingDuplicateAction(() => executeCreate);
+        return;
+      }
+
+      executeCreate();
     }
   };
 
@@ -1553,6 +1585,21 @@ export const PlateManager: React.FC = () => {
           danger={true}
         />
       )}
+
+      <DuplicateConfirmModal
+        isOpen={duplicateMatches.length > 0}
+        matches={duplicateMatches}
+        onConfirm={() => {
+          const action = pendingDuplicateAction;
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+          if (action) action();
+        }}
+        onCancel={() => {
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+        }}
+      />
     </div>
   );
 };

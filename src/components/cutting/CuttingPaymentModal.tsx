@@ -4,6 +4,8 @@ import { CuttingWorker } from '../../types';
 import { formatCurrency } from '../../utils/calculations';
 import { Wallet, X, Check, Calendar, CreditCard, FileText } from 'lucide-react';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { DuplicateConfirmModal } from '../common/DuplicateConfirmModal';
+import { DuplicateMatchItem, isSameNormalized } from '../../utils/duplicateCheck';
 
 interface CuttingPaymentModalProps {
   isOpen: boolean;
@@ -31,6 +33,8 @@ export const CuttingPaymentModal: React.FC<CuttingPaymentModalProps> = ({
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatchItem[]>([]);
+  const [pendingDuplicateAction, setPendingDuplicateAction] = useState<(() => void) | null>(null);
 
   if (!isOpen || !worker || isReadOnly) return null;
 
@@ -45,30 +49,71 @@ export const CuttingPaymentModal: React.FC<CuttingPaymentModalProps> = ({
       return;
     }
 
-    if (mode === 'worker_due') {
-      addCuttingWorkerDue({
-        workerId: worker.id,
-        workerName: worker.name,
-        date,
-        amount: numAmount,
-        targetMonth,
-        notes: notes.trim() || undefined,
-      });
-      setSuccessMessage(`কাটিংম্যানের পাওনা সফলভাবে যোগ হয়েছে (${formatCurrency(numAmount, lang)})!`);
-    } else {
-      addCuttingWorkerPayment({
-        workerId: worker.id,
-        workerName: worker.name,
-        date,
-        amount: numAmount,
-        paymentMethod,
-        notes: notes.trim() || undefined,
-      });
-      setSuccessMessage(`পেমেন্ট সফলভাবে সংরক্ষিত হয়েছে (${formatCurrency(numAmount, lang)})!`);
+    const executeCreate = () => {
+      if (mode === 'worker_due') {
+        addCuttingWorkerDue({
+          workerId: worker.id,
+          workerName: worker.name,
+          date,
+          amount: numAmount,
+          targetMonth,
+          notes: notes.trim() || undefined,
+        });
+        setSuccessMessage(`কাটিংম্যানের পাওনা সফলভাবে যোগ হয়েছে (${formatCurrency(numAmount, lang)})!`);
+      } else {
+        addCuttingWorkerPayment({
+          workerId: worker.id,
+          workerName: worker.name,
+          date,
+          amount: numAmount,
+          paymentMethod,
+          notes: notes.trim() || undefined,
+        });
+        setSuccessMessage(`পেমেন্ট সফলভাবে সংরক্ষিত হয়েছে (${formatCurrency(numAmount, lang)})!`);
+      }
+
+      setAmount('');
+      setNotes('');
+    };
+
+    const matches: DuplicateMatchItem[] =
+      mode === 'worker_due'
+        ? db.cuttingRecords
+            .filter(
+              (r) =>
+                r.date === date &&
+                r.recordType === 'worker_due' &&
+                (r.cuttingWorkerId === worker.id || isSameNormalized(r.cuttingWorkerName, worker.name))
+            )
+            .map((r) => ({
+              id: r.id,
+              date: r.date,
+              name: r.cuttingWorkerName,
+              detail: 'কাটিংম্যান পাওনা এন্ট্রি',
+              amountText: formatCurrency(r.totalCost, lang),
+            }))
+        : db.transactions
+            .filter(
+              (tx) =>
+                tx.date === date &&
+                tx.sourceType === 'cutting_payment' &&
+                (tx.cuttingWorkerId === worker.id || isSameNormalized(tx.cuttingWorkerName, worker.name))
+            )
+            .map((tx) => ({
+              id: tx.id,
+              date: tx.date,
+              name: tx.cuttingWorkerName || worker.name,
+              detail: tx.description || 'কাটিংম্যান পেমেন্ট',
+              amountText: formatCurrency(tx.amount, lang),
+            }));
+
+    if (matches.length > 0) {
+      setDuplicateMatches(matches);
+      setPendingDuplicateAction(() => executeCreate);
+      return;
     }
 
-    setAmount('');
-    setNotes('');
+    executeCreate();
   };
 
   return (
@@ -294,6 +339,21 @@ export const CuttingPaymentModal: React.FC<CuttingPaymentModalProps> = ({
           </div>
         </form>
       </div>
+
+      <DuplicateConfirmModal
+        isOpen={duplicateMatches.length > 0}
+        matches={duplicateMatches}
+        onConfirm={() => {
+          const action = pendingDuplicateAction;
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+          if (action) action();
+        }}
+        onCancel={() => {
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+        }}
+      />
     </div>
   );
 };

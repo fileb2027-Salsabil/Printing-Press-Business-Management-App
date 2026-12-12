@@ -12,7 +12,9 @@ import { matchesAnyField } from '../../utils/bilingualSearch';
 import { translations } from '../../utils/i18n';
 import { PrintHeader, PrintSignatures, PrintAmountInWords, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { DuplicateConfirmModal } from '../common/DuplicateConfirmModal';
 import { SmartNumberInput } from '../common/SmartNumberInput';
+import { DuplicateMatchItem, isSameNormalized } from '../../utils/duplicateCheck';
 import { SectorChartPanel, HorizontalBarList, DonutChartCard } from '../common/SectorCharts';
 import { CuttingWorkerLedgerModal } from './CuttingWorkerLedgerModal';
 import { CuttingPaymentModal } from './CuttingPaymentModal';
@@ -66,6 +68,10 @@ export const PaperCuttingManager: React.FC = () => {
   const [recordToDelete, setRecordToDelete] = useState<PaperCuttingRecord | null>(null);
   const [workerToDelete, setWorkerToDelete] = useState<CuttingWorker | null>(null);
   const [workerUploadError, setWorkerUploadError] = useState('');
+  const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatchItem[]>([]);
+  const [duplicateModalTitle, setDuplicateModalTitle] = useState<string | undefined>(undefined);
+  const [duplicateModalSubtitle, setDuplicateModalSubtitle] = useState<string | undefined>(undefined);
+  const [pendingDuplicateAction, setPendingDuplicateAction] = useState<(() => void) | null>(null);
 
   // Worker Ledger and Payment modals
   const [selectedWorkerForLedger, setSelectedWorkerForLedger] = useState<CuttingWorker | null>(null);
@@ -217,28 +223,62 @@ export const PaperCuttingManager: React.FC = () => {
       return;
     }
 
-    addCuttingRecord({
-      date: recordForm.date,
-      partyId: party?.id,
-      partyName: party?.name,
-      reams: recordForm.reams,
-      ratePerReam: recordForm.ratePerReam,
-      totalCost,
-      cuttingWorkerId: recordForm.cuttingWorkerId,
-      cuttingWorkerName: worker?.name || 'সাধারণ কাটিং ম্যান',
-      paidAmount,
-      paymentStatus: recordForm.paymentStatus,
-      paymentMethod: recordForm.paymentMethod,
-      notes: recordForm.notes,
-    });
+    const workerName = worker?.name || 'সাধারণ কাটিং ম্যান';
 
-    setRecordSuccessMessage(`কাটিং এন্ট্রি সফলভাবে সংরক্ষিত হয়েছে (${recordForm.reams} রিম)! নতুন এন্ট্রি করতে পারেন।`);
-    setRecordForm((prev) => ({
-      ...prev,
-      reams: 50,
-      notes: '',
-      paidAmount: prev.paymentStatus === 'paid' ? 50 * prev.ratePerReam : prev.paidAmount,
-    }));
+    const executeCreateRecord = () => {
+      addCuttingRecord({
+        date: recordForm.date,
+        partyId: party?.id,
+        partyName: party?.name,
+        reams: recordForm.reams,
+        ratePerReam: recordForm.ratePerReam,
+        totalCost,
+        cuttingWorkerId: recordForm.cuttingWorkerId,
+        cuttingWorkerName: workerName,
+        paidAmount,
+        paymentStatus: recordForm.paymentStatus,
+        paymentMethod: recordForm.paymentMethod,
+        notes: recordForm.notes,
+      });
+
+      setRecordSuccessMessage(`কাটিং এন্ট্রি সফলভাবে সংরক্ষিত হয়েছে (${recordForm.reams} রিম)! নতুন এন্ট্রি করতে পারেন।`);
+      setRecordForm((prev) => ({
+        ...prev,
+        reams: 50,
+        notes: '',
+        paidAmount: prev.paymentStatus === 'paid' ? 50 * prev.ratePerReam : prev.paidAmount,
+      }));
+    };
+
+    const matches: DuplicateMatchItem[] = db.cuttingRecords
+      .filter((r) => {
+        if (r.date !== recordForm.date) return false;
+        const sameWorker =
+          (recordForm.cuttingWorkerId && r.cuttingWorkerId === recordForm.cuttingWorkerId) ||
+          isSameNormalized(r.cuttingWorkerName, workerName);
+        if (!sameWorker) return false;
+        if (party) {
+          return r.partyId === party.id || isSameNormalized(r.partyName, party.name);
+        }
+        return true;
+      })
+      .map((r) => ({
+        id: r.id,
+        date: r.date,
+        name: r.partyName ? `${r.cuttingWorkerName} (${r.partyName})` : r.cuttingWorkerName,
+        detail: r.recordType === 'worker_due' ? 'কাটিংম্যান পাওনা' : `${r.reams} রিম কাগজ কাটিং`,
+        amountText: formatCurrency(r.totalCost, lang),
+      }));
+
+    if (matches.length > 0) {
+      setDuplicateModalTitle(undefined);
+      setDuplicateModalSubtitle(undefined);
+      setDuplicateMatches(matches);
+      setPendingDuplicateAction(() => executeCreateRecord);
+      return;
+    }
+
+    executeCreateRecord();
   };
 
   const handleSaveWorker = (e: React.FormEvent) => {
@@ -249,17 +289,40 @@ export const PaperCuttingManager: React.FC = () => {
       updateCuttingWorker(editingWorker.id, workerForm);
       setIsWorkerModalOpen(false);
     } else {
-      addCuttingWorker(workerForm);
-      setWorkerSuccessMessage(`কাটিং ম্যান "${workerForm.name}" সফলভাবে যুক্ত হয়েছে! নতুন কাটিং ম্যান যোগ করতে পারেন।`);
-      setWorkerForm({
-        name: '',
-        phone: '',
-        address: '',
-        photoUrl: '',
-        defaultRatePerReam: 25,
-        notes: '',
-        isActive: true,
-      });
+      const executeCreateWorker = () => {
+        addCuttingWorker(workerForm);
+        setWorkerSuccessMessage(`কাটিং ম্যান "${workerForm.name}" সফলভাবে যুক্ত হয়েছে! নতুন কাটিং ম্যান যোগ করতে পারেন।`);
+        setWorkerForm({
+          name: '',
+          phone: '',
+          address: '',
+          photoUrl: '',
+          defaultRatePerReam: 25,
+          notes: '',
+          isActive: true,
+        });
+      };
+
+      const matches: DuplicateMatchItem[] = db.cuttingWorkers
+        .filter((w) => isSameNormalized(w.name, workerForm.name))
+        .map((w) => ({
+          id: w.id,
+          name: w.name,
+          detail: w.phone ? `ফোন: ${w.phone}` : 'কাটিং কারিগর',
+          amountText: `দর: ৳${w.defaultRatePerReam}/রিম`,
+        }));
+
+      if (matches.length > 0) {
+        setDuplicateModalTitle('সতর্কতা: একই নামে কাটিং কারিগর রয়েছে!');
+        setDuplicateModalSubtitle(
+          `"${workerForm.name.trim()}" নামে আগে থেকেই কাটিং কারিগর তালিকায় আছেন। আপনি কি নিশ্চিতভাবে আবার যোগ করতে চান?`
+        );
+        setDuplicateMatches(matches);
+        setPendingDuplicateAction(() => executeCreateWorker);
+        return;
+      }
+
+      executeCreateWorker();
     }
   };
 
@@ -1193,6 +1256,23 @@ export const PaperCuttingManager: React.FC = () => {
         isOpen={!!selectedWorkerForPayment}
         onClose={() => setSelectedWorkerForPayment(null)}
         worker={selectedWorkerForPayment}
+      />
+
+      <DuplicateConfirmModal
+        isOpen={duplicateMatches.length > 0}
+        title={duplicateModalTitle}
+        subtitle={duplicateModalSubtitle}
+        matches={duplicateMatches}
+        onConfirm={() => {
+          const action = pendingDuplicateAction;
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+          if (action) action();
+        }}
+        onCancel={() => {
+          setDuplicateMatches([]);
+          setPendingDuplicateAction(null);
+        }}
       />
     </div>
   );
