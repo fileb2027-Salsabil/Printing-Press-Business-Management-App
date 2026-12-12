@@ -456,6 +456,10 @@ export const BillingManager: React.FC = () => {
 
   // If viewing single invoice voucher
   if (selectedInvoice) {
+    const invoiceParty =
+      db.parties.find((p) => p.id === selectedInvoice.partyId) ||
+      db.parties.find((p) => p.name === selectedInvoice.partyName);
+
     return (
       <div className="space-y-6">
         <div className="no-print flex items-center justify-between">
@@ -488,15 +492,17 @@ export const BillingManager: React.FC = () => {
           <div className="grid grid-cols-2 gap-6 my-6 text-xs text-slate-800 border bg-slate-50/50 p-4 rounded-xl">
             <div>
               <p className="text-[10px] font-bold text-slate-400 uppercase">গ্রাহক / পার্টির বিবরণ</p>
-              <h3 className="text-base font-bold text-slate-900 mt-1">{selectedInvoice.partyName}</h3>
-              {selectedParty && (
+              <h3 className="text-base font-bold text-slate-900 mt-1">{invoiceParty?.name || selectedInvoice.partyName}</h3>
+              {invoiceParty && (
                 <div className="mt-1 space-y-0.5 text-slate-600">
-                  <p>যোগাযোগ: {selectedParty.contactPerson}</p>
-                  <p>ঠিকানা: {selectedParty.address}</p>
-                  <div className="flex items-center space-x-1">
-                    <span>ফোন:</span>
-                    <PhoneLink phone={selectedParty.phone} showWhatsApp={true} />
-                  </div>
+                  {invoiceParty.contactPerson && <p>যোগাযোগ: {invoiceParty.contactPerson}</p>}
+                  {invoiceParty.address && <p>ঠিকানা: {invoiceParty.address}</p>}
+                  {invoiceParty.phone && (
+                    <div className="flex items-center space-x-1">
+                      <span>ফোন:</span>
+                      <PhoneLink phone={invoiceParty.phone} showWhatsApp={true} />
+                    </div>
+                  )}
                 </div>
               )}
             </div>
