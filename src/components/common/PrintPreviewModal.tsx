@@ -233,6 +233,18 @@ export const PrintPreviewModal: React.FC = () => {
     table th, table td {
       padding: 4px 6px !important;
     }
+    thead {
+      display: table-header-group;
+    }
+    tfoot {
+      display: table-row-group;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .print-totals-group {
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
     .print-signatures {
       margin-top: 16px !important;
       padding-top: 8px !important;

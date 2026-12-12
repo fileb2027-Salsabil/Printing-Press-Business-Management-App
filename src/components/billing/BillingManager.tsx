@@ -541,43 +541,19 @@ export const BillingManager: React.FC = () => {
                     ? 'প্লেট'
                     : 'রিম');
 
-                const badgeClasses =
-                  resolvedBasis === 'book'
-                    ? 'bg-indigo-50 text-indigo-900 border-indigo-300'
-                    : resolvedBasis === 'forma'
-                    ? 'bg-teal-50 text-teal-900 border-teal-300'
-                    : resolvedBasis === 'plate'
-                    ? 'bg-amber-50 text-amber-900 border-amber-300'
-                    : 'bg-blue-50 text-blue-900 border-blue-300';
-
-                const badgeText =
-                  resolvedBasis === 'book'
-                    ? '★ বই হিসেবে দর (পিস)'
-                    : resolvedBasis === 'forma'
-                    ? '★ ফর্মা হিসেবে দর'
-                    : resolvedBasis === 'plate'
-                    ? '★ প্লেট হিসেবে দর (≤২,০০০ কপি)'
-                    : '★ রিম হিসেবে দর (>২,০০০ কপি)';
-
                 return (
                   <tr key={idx}>
-                    <td className="p-3 text-center tabular-nums">{idx + 1}</td>
-                    <td className="p-3 whitespace-nowrap tabular-nums font-semibold text-slate-800">
+                    <td className="px-2.5 py-2 text-center tabular-nums">{idx + 1}</td>
+                    <td className="px-2.5 py-2 whitespace-nowrap tabular-nums font-semibold text-slate-800">
                       {workDate ? formatDate(workDate, lang, numFmt) : '-'}
                     </td>
-                    <td className="p-3">
+                    <td className="px-2.5 py-2">
                       <p className="font-bold text-slate-900">{item.bookName}</p>
-                      <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                        <span className={`text-[9px] px-1.5 py-0.2 rounded font-bold border ${badgeClasses}`}>
-                          {badgeText}
-                        </span>
-                        {item.description && <span className="text-[10px] text-slate-500">{item.description}</span>}
-                      </div>
                     </td>
-                    <td className="p-3 text-center tabular-nums">
+                    <td className="px-2.5 py-2 text-center tabular-nums">
                       {item.forma ? formatNumber(item.forma, lang, numFmt) : '-'}
                     </td>
-                    <td className="p-3 text-center tabular-nums">
+                    <td className="px-2.5 py-2 text-center tabular-nums">
                       {resolvedBasis === 'book' ? (
                         <div className="space-y-0.5">
                           <span className="font-semibold block">{formatNumber(item.quantity, lang, numFmt)} পিস বই</span>
@@ -594,20 +570,20 @@ export const BillingManager: React.FC = () => {
                         </>
                       )}
                     </td>
-                    <td className="p-3 text-center font-bold tabular-nums">
+                    <td className="px-2.5 py-2 text-center font-bold tabular-nums">
                       {formatNumber(item.quantity, lang, numFmt)} <span className="text-[10px] font-semibold text-slate-600">{unitLabel}</span>
                     </td>
-                    <td className="p-3 text-right tabular-nums whitespace-nowrap">
+                    <td className="px-2.5 py-2 text-right tabular-nums whitespace-nowrap">
                       {formatCurrency(item.rate, lang)} <span className="text-[10px] text-slate-500">/{unitLabel}</span>
                     </td>
-                    <td className="p-3 text-right font-bold text-slate-900 tabular-nums">
+                    <td className="px-2.5 py-2 text-right font-bold text-slate-900 tabular-nums">
                       {formatCurrency(item.amount, lang)}
                     </td>
                   </tr>
                 );
               })}
             </tbody>
-            <tfoot className="border-t font-semibold text-slate-800 bg-slate-50">
+            <tbody className="border-t font-semibold text-slate-800 bg-slate-50 print-totals-group">
               <tr>
                 <td colSpan={7} className="p-2.5 text-right">উপ-মোট (Subtotal):</td>
                 <td className="p-2.5 text-right font-bold tabular-nums">{formatCurrency(selectedInvoice.subtotal, lang)}</td>
@@ -646,7 +622,7 @@ export const BillingManager: React.FC = () => {
                 </td>
                 <td className="p-3 text-right tabular-nums">{formatCurrency(selectedInvoice.currentDue, lang)}</td>
               </tr>
-            </tfoot>
+            </tbody>
           </table>
 
           {/* Amount In Words */}

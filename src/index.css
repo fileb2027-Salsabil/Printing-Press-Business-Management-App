@@ -128,9 +128,14 @@
   }
 
   tfoot {
-    display: table-footer-group;
+    display: table-row-group;
     page-break-inside: avoid;
     break-inside: avoid;
+  }
+
+  .print-totals-group {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
   }
 
   /* Signatures section styling to prevent spilling onto page 2 */
