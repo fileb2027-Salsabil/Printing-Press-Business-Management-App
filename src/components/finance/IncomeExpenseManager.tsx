@@ -25,10 +25,21 @@ import {
   AlertCircle,
   CheckCircle2,
   X,
+  Edit2,
 } from 'lucide-react';
 
 export const IncomeExpenseManager: React.FC = () => {
-  const { db, addTransaction, addCollection, deleteTransaction, updateSettings, getPartyBalance, isReadOnly } = useDatabase();
+  const {
+    db,
+    addTransaction,
+    updateTransaction,
+    addCollection,
+    updateCollection,
+    deleteTransaction,
+    updateSettings,
+    getPartyBalance,
+    isReadOnly,
+  } = useDatabase();
   const lang = db.settings.language;
   const t = translations[lang];
 
@@ -41,6 +52,7 @@ export const IncomeExpenseManager: React.FC = () => {
   const [isFilterPartyDropdownOpen, setIsFilterPartyDropdownOpen] = useState(false);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingTx, setEditingTx] = useState<IncomeExpenseTransaction | null>(null);
   const [modalType, setModalType] = useState<'income' | 'expense'>('expense');
   const [categorySearch, setCategorySearch] = useState('');
   const [isCatDropdownOpen, setIsCatDropdownOpen] = useState(false);
@@ -153,26 +165,49 @@ export const IncomeExpenseManager: React.FC = () => {
       )
     : [];
 
-  const handleOpenModal = (type: 'income' | 'expense') => {
+  const handleOpenModal = (type: 'income' | 'expense', txToEdit?: IncomeExpenseTransaction) => {
     if (isReadOnly) return;
     setErrorMessage('');
     setSuccessMessage('');
-    setModalType(type);
     setCategorySearch('');
     setIsCatDropdownOpen(false);
     setModalPartySearch('');
     setIsModalPartyDropdownOpen(false);
-    setForm({
-      date: today,
-      type,
-      category: type === 'income' ? incomeCategories[0] : defaultExpenseCategories[0],
-      amount: 0,
-      paymentMethod: 'cash',
-      partyId: '',
-      employeeId: '',
-      referenceNo: `REF-${Date.now().toString().slice(-6)}`,
-      description: '',
-    });
+
+    if (txToEdit) {
+      const matchedParty = txToEdit.partyId
+        ? db.parties.find((p) => p.id === txToEdit.partyId)
+        : txToEdit.partyName
+        ? db.parties.find((p) => p.name === txToEdit.partyName)
+        : undefined;
+      setEditingTx(txToEdit);
+      setModalType(txToEdit.type);
+      setForm({
+        date: txToEdit.date,
+        type: txToEdit.type,
+        category: txToEdit.category,
+        amount: txToEdit.amount,
+        paymentMethod: txToEdit.paymentMethod || 'cash',
+        partyId: matchedParty?.id || txToEdit.partyId || '',
+        employeeId: txToEdit.employeeId || '',
+        referenceNo: txToEdit.referenceNo || '',
+        description: txToEdit.description || '',
+      });
+    } else {
+      setEditingTx(null);
+      setModalType(type);
+      setForm({
+        date: today,
+        type,
+        category: type === 'income' ? incomeCategories[0] : defaultExpenseCategories[0],
+        amount: 0,
+        paymentMethod: 'cash',
+        partyId: '',
+        employeeId: '',
+        referenceNo: `REF-${Date.now().toString().slice(-6)}`,
+        description: '',
+      });
+    }
     setIsModalOpen(true);
   };
 
@@ -182,6 +217,48 @@ export const IncomeExpenseManager: React.FC = () => {
     setErrorMessage('');
     if (form.amount <= 0 || !form.category) {
       setErrorMessage('অনুগ্রহ করে সঠিক পরিমাণ ও খাত দিন');
+      return;
+    }
+
+    if (editingTx) {
+      const colId =
+        editingTx.sourceType === 'collection'
+          ? editingTx.sourceId
+          : editingTx.id.startsWith('tx_col_')
+          ? editingTx.id.replace(/^tx_col_/, '')
+          : undefined;
+      const linkedCollection = colId ? db.collections.find((c) => c.id === colId) : undefined;
+
+      if (linkedCollection) {
+        updateCollection(linkedCollection.id, {
+          date: form.date,
+          amount: form.amount,
+          paymentMethod: (form.paymentMethod as any) || linkedCollection.paymentMethod,
+          receiptNo: form.referenceNo || linkedCollection.receiptNo,
+          notes: form.description || undefined,
+          ...(selectedModalParty
+            ? { partyId: selectedModalParty.id, partyName: selectedModalParty.name }
+            : {}),
+        });
+      } else {
+        updateTransaction(editingTx.id, {
+          date: form.date,
+          type: modalType,
+          category: form.category,
+          amount: form.amount,
+          paymentMethod: form.paymentMethod,
+          partyId: selectedModalParty ? selectedModalParty.id : undefined,
+          partyName: selectedModalParty ? selectedModalParty.name : undefined,
+          referenceNo: form.referenceNo,
+          description:
+            form.description ||
+            (selectedModalParty ? `${form.category} (${selectedModalParty.name})` : ''),
+        });
+      }
+
+      setIsModalOpen(false);
+      setEditingTx(null);
+      setSuccessMessage('');
       return;
     }
 
@@ -660,13 +737,22 @@ export const IncomeExpenseManager: React.FC = () => {
                           <Printer className="w-3.5 h-3.5" />
                         </button>
                         {!isReadOnly && (
-                          <button
-                            onClick={() => handleDelete(tx)}
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
-                            title="মুছুন"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          <>
+                            <button
+                              onClick={() => handleOpenModal(tx.type, tx)}
+                              className="p-1.5 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded"
+                              title="সংশোধন (Edit)"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDelete(tx)}
+                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
+                              title="মুছুন"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
                         )}
                       </div>
                     </td>
@@ -697,12 +783,19 @@ export const IncomeExpenseManager: React.FC = () => {
           <div className="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 mb-2.5 border-b">
               <h3 className="text-sm font-bold text-slate-900">
-                {modalType === 'income' ? 'নতুন আয় এন্ট্রি' : 'নতুন ব্যয় এন্ট্রি'}
+                {editingTx
+                  ? editingTx.type === 'income'
+                    ? 'আয় এন্ট্রি সংশোধন (Edit)'
+                    : 'ব্যয় এন্ট্রি সংশোধন (Edit)'
+                  : modalType === 'income'
+                  ? 'নতুন আয় এন্ট্রি'
+                  : 'নতুন ব্যয় এন্ট্রি'}
               </h3>
               <button
                 type="button"
                 onClick={() => {
                   setIsModalOpen(false);
+                  setEditingTx(null);
                   setSuccessMessage('');
                 }}
                 className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
@@ -972,11 +1065,12 @@ export const IncomeExpenseManager: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setIsModalOpen(false);
+                      setEditingTx(null);
                       setSuccessMessage('');
                     }}
                     className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
                   >
-                    সম্পন্ন / বন্ধ করুন
+                    {editingTx ? 'বাতিল' : 'সম্পন্ন / বন্ধ করুন'}
                   </button>
                   <button
                     type="submit"
@@ -987,7 +1081,7 @@ export const IncomeExpenseManager: React.FC = () => {
                     }`}
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>সংরক্ষণ (নতুন এন্ট্রি চালু থাকবে)</span>
+                    <span>{editingTx ? 'আপডেট করুন' : 'সংরক্ষণ (নতুন এন্ট্রি চালু থাকবে)'}</span>
                   </button>
                 </div>
               </div>

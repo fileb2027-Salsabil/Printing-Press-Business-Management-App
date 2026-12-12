@@ -69,8 +69,9 @@ export const PuttiSalesManager: React.FC = () => {
     }
   }, [puttiAdvances]);
 
-  // Modal for adding advance from Putti buyer
+  // Modal for adding/editing advance from Putti buyer
   const [isAdvanceModalOpen, setIsAdvanceModalOpen] = useState(false);
+  const [editingAdvance, setEditingAdvance] = useState<PuttiBuyerAdvance | null>(null);
   const [isAdvanceListModalOpen, setIsAdvanceListModalOpen] = useState(false);
   const [advanceForm, setAdvanceForm] = useState({
     buyerName: '',
@@ -260,10 +261,59 @@ export const PuttiSalesManager: React.FC = () => {
     }
   };
 
+  const handleOpenNewAdvance = () => {
+    if (isReadOnly) return;
+    setEditingAdvance(null);
+    setAdvanceSuccessMessage('');
+    setAdvanceForm({
+      buyerName: '',
+      date: today,
+      amount: 1000,
+      paymentMethod: 'cash',
+      notes: '',
+    });
+    setIsAdvanceModalOpen(true);
+  };
+
+  const handleOpenEditAdvance = (adv: PuttiBuyerAdvance) => {
+    if (isReadOnly) return;
+    setEditingAdvance(adv);
+    setAdvanceSuccessMessage('');
+    setAdvanceForm({
+      buyerName: adv.buyerName,
+      date: adv.date,
+      amount: adv.amount,
+      paymentMethod: adv.paymentMethod || 'cash',
+      notes: adv.notes || '',
+    });
+    setIsAdvanceModalOpen(true);
+  };
+
   const handleSaveAdvance = (e: React.FormEvent) => {
     e.preventDefault();
     if (isReadOnly) return;
     if (!advanceForm.buyerName.trim() || advanceForm.amount <= 0) return;
+
+    if (editingAdvance) {
+      setPuttiAdvances((prev) =>
+        prev.map((a) =>
+          a.id === editingAdvance.id
+            ? {
+                ...a,
+                date: advanceForm.date,
+                buyerName: advanceForm.buyerName.trim(),
+                amount: advanceForm.amount,
+                paymentMethod: advanceForm.paymentMethod,
+                notes: advanceForm.notes,
+              }
+            : a
+        )
+      );
+      setIsAdvanceModalOpen(false);
+      setEditingAdvance(null);
+      setAdvanceSuccessMessage('');
+      return;
+    }
 
     const newAdvance: PuttiBuyerAdvance = {
       id: `padv_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
@@ -443,7 +493,7 @@ export const PuttiSalesManager: React.FC = () => {
         <div className="flex flex-wrap gap-2">
           {!isReadOnly && (
             <button
-              onClick={() => setIsAdvanceModalOpen(true)}
+              onClick={handleOpenNewAdvance}
               className="px-3.5 py-2 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-xs transition"
             >
               <Wallet className="w-4 h-4" />
@@ -716,15 +766,19 @@ export const PuttiSalesManager: React.FC = () => {
 
       {/* Modal: Add Advance from Putti Wala */}
       {isAdvanceModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-[60] overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-xl w-full p-4 shadow-2xl border space-y-2.5 my-auto max-h-[95vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b">
               <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
                 <Wallet className="w-4 h-4 text-indigo-600" />
-                <span>পট্টি ওয়ালার থেকে অগ্রিম গ্রহণ</span>
+                <span>{editingAdvance ? 'পট্টি ওয়ালার অগ্রিম সংশোধন' : 'পট্টি ওয়ালার থেকে অগ্রিম গ্রহণ'}</span>
               </h3>
               <button
-                onClick={() => setIsAdvanceModalOpen(false)}
+                onClick={() => {
+                  setIsAdvanceModalOpen(false);
+                  setEditingAdvance(null);
+                  setAdvanceSuccessMessage('');
+                }}
                 className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -843,17 +897,18 @@ export const PuttiSalesManager: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setIsAdvanceModalOpen(false);
+                      setEditingAdvance(null);
                       setAdvanceSuccessMessage('');
                     }}
                     className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
                   >
-                    সম্পন্ন / বন্ধ করুন
+                    {editingAdvance ? 'বাতিল' : 'সম্পন্ন / বন্ধ করুন'}
                   </button>
                   <button
                     type="submit"
                     className="px-4 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer"
                   >
-                    অগ্রিম জমা (নতুন এন্ট্রি চালু থাকবে)
+                    {editingAdvance ? 'আপডেট করুন' : 'অগ্রিম জমা (নতুন এন্ট্রি চালু থাকবে)'}
                   </button>
                 </div>
               </div>
@@ -912,13 +967,22 @@ export const PuttiSalesManager: React.FC = () => {
                         </td>
                         {!isReadOnly && (
                           <td className="p-2 text-right">
-                            <button
-                              onClick={() => setAdvanceToDelete(adv)}
-                              className="text-slate-400 hover:text-rose-600 p-1 rounded cursor-pointer"
-                              title="অগ্রিম রেকর্ড মুছুন"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            <div className="flex justify-end space-x-1">
+                              <button
+                                onClick={() => handleOpenEditAdvance(adv)}
+                                className="text-slate-500 hover:text-indigo-700 p-1 rounded cursor-pointer"
+                                title="অগ্রিম রেকর্ড সংশোধন (Edit)"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => setAdvanceToDelete(adv)}
+                                className="text-slate-400 hover:text-rose-600 p-1 rounded cursor-pointer"
+                                title="অগ্রিম রেকর্ড মুছুন"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </td>
                         )}
                       </tr>

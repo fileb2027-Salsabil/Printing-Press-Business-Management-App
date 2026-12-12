@@ -14,9 +14,11 @@ import {
   Clock,
   AlertCircle,
   FileText,
+  Edit2,
 } from 'lucide-react';
 import { PrintHeader, PrintSignatures, triggerPrint } from '../common/PrintHeader';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { SmartNumberInput } from '../common/SmartNumberInput';
 import { PhoneLink } from '../common/PhoneLink';
 
 interface CuttingWorkerLedgerModalProps {
@@ -34,11 +36,37 @@ export const CuttingWorkerLedgerModal: React.FC<CuttingWorkerLedgerModalProps> =
   onOpenPayment,
   onViewSlip,
 }) => {
-  const { db, getCuttingWorkerLedger, deleteCuttingWorkerPayment, isReadOnly } = useDatabase();
+  const { db, getCuttingWorkerLedger, updateCuttingWorkerPayment, deleteCuttingWorkerPayment, isReadOnly } = useDatabase();
   const lang = db.settings.language;
   const [subTab, setSubTab] = useState<'works' | 'payments'>('works');
   const [paymentToDelete, setPaymentToDelete] = useState<IncomeExpenseTransaction | null>(null);
+  const [editingPayment, setEditingPayment] = useState<IncomeExpenseTransaction | null>(null);
+  const [editPayForm, setEditPayForm] = useState({ date: '', amount: 0, paymentMethod: 'cash', notes: '' });
   const [isPrintMode, setIsPrintMode] = useState(false);
+
+  const openEditPayment = (p: IncomeExpenseTransaction) => {
+    const matchNotes = (p.description || '').match(/\(([^)]+)\)\s*$/);
+    setEditingPayment(p);
+    setEditPayForm({
+      date: p.date,
+      amount: p.amount,
+      paymentMethod: p.paymentMethod || 'cash',
+      notes: matchNotes ? matchNotes[1] : '',
+    });
+  };
+
+  const handleSaveEditPayment = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPayment || editPayForm.amount <= 0) return;
+    updateCuttingWorkerPayment(editingPayment.id, {
+      date: editPayForm.date,
+      amount: editPayForm.amount,
+      paymentMethod: editPayForm.paymentMethod,
+      notes: editPayForm.notes,
+      workerName: worker?.name,
+    });
+    setEditingPayment(null);
+  };
 
   if (!isOpen || !worker) return null;
 
@@ -479,13 +507,22 @@ export const CuttingWorkerLedgerModal: React.FC<CuttingWorkerLedgerModalProps> =
                         </td>
                         {!isReadOnly && (
                           <td className="px-2 py-2 text-right">
-                            <button
-                              onClick={() => setPaymentToDelete(p)}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition"
-                              title="পেমেন্ট এন্ট্রি মুছুন"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            <div className="flex justify-end space-x-0.5">
+                              <button
+                                onClick={() => openEditPayment(p)}
+                                className="p-1.5 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded transition"
+                                title="পেমেন্ট সংশোধন (Edit)"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => setPaymentToDelete(p)}
+                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition"
+                                title="পেমেন্ট এন্ট্রি মুছুন"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </td>
                         )}
                       </tr>
@@ -510,6 +547,86 @@ export const CuttingWorkerLedgerModal: React.FC<CuttingWorkerLedgerModalProps> =
           </button>
         </div>
       </div>
+
+      {/* Edit Payment Modal */}
+      {editingPayment && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-[60]">
+          <div className="bg-white rounded-2xl max-w-md w-full p-4 shadow-2xl border space-y-3">
+            <div className="flex items-center justify-between pb-2 border-b">
+              <h4 className="text-sm font-bold text-slate-900">পেমেন্ট রেকর্ড সংশোধন</h4>
+              <button
+                type="button"
+                onClick={() => setEditingPayment(null)}
+                className="text-slate-400 hover:text-slate-600 p-1"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveEditPayment} className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">তারিখ</label>
+                  <input
+                    type="date"
+                    required
+                    value={editPayForm.date}
+                    onChange={(e) => setEditPayForm({ ...editPayForm, date: e.target.value })}
+                    className="w-full border rounded-lg p-1.5 text-xs bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">পরিমাণ (৳) *</label>
+                  <SmartNumberInput
+                    required
+                    min={1}
+                    value={editPayForm.amount}
+                    onValueChange={(v) => setEditPayForm({ ...editPayForm, amount: v })}
+                    className="w-full border rounded-lg p-1.5 text-xs font-bold text-emerald-800 bg-white"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">পেমেন্ট মাধ্যম</label>
+                <select
+                  value={editPayForm.paymentMethod}
+                  onChange={(e) => setEditPayForm({ ...editPayForm, paymentMethod: e.target.value })}
+                  className="w-full border rounded-lg p-1.5 text-xs bg-white"
+                >
+                  <option value="cash">নগদ (Cash)</option>
+                  <option value="bkash">বিকাশ (bKash)</option>
+                  <option value="nagad">নগদ (Nagad)</option>
+                  <option value="bank">ব্যাংক (Bank)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">মন্তব্য</label>
+                <input
+                  type="text"
+                  value={editPayForm.notes}
+                  onChange={(e) => setEditPayForm({ ...editPayForm, notes: e.target.value })}
+                  className="w-full border rounded-lg p-1.5 text-xs bg-white"
+                  placeholder="মন্তব্য লিখুন..."
+                />
+              </div>
+              <div className="flex justify-end space-x-2 pt-2 border-t">
+                <button
+                  type="button"
+                  onClick={() => setEditingPayment(null)}
+                  className="px-3.5 py-1.5 border rounded-lg font-bold text-slate-600 hover:bg-slate-50"
+                >
+                  বাতিল
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg font-bold"
+                >
+                  আপডেট করুন
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Delete Payment Confirm */}
       <ConfirmModal

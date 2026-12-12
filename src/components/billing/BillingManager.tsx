@@ -25,11 +25,12 @@ import {
   ArrowLeft,
   BookOpen,
   X,
+  Edit2,
 } from 'lucide-react';
 import { PhoneLink } from '../common/PhoneLink';
 
 export const BillingManager: React.FC = () => {
-  const { db, addInvoice, deleteInvoice, getPartyBalance, isReadOnly } = useDatabase();
+  const { db, addInvoice, updateInvoice, deleteInvoice, getPartyBalance, isReadOnly } = useDatabase();
   const lang = db.settings.language;
   const numFmt = db.settings.numberFormat;
   const t = translations[lang];
@@ -38,6 +39,7 @@ export const BillingManager: React.FC = () => {
   const [search, setSearch] = useState('');
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
   const [invToDelete, setInvToDelete] = useState<Invoice | null>(null);
 
   // Form State for new invoice
@@ -69,11 +71,22 @@ export const BillingManager: React.FC = () => {
   const [bookBillNotes, setBookBillNotes] = useState('');
 
   const selectedParty = db.parties.find((p) => p.id === selectedPartyId);
-  const previousDue = selectedParty ? getPartyBalance(selectedParty.id) : 0;
+  const linkedEditingColPaid = editingInvoice
+    ? db.collections
+        .filter((c) => c.invoiceId === editingInvoice.id)
+        .reduce((s, c) => s + (c.amount || 0), 0)
+    : 0;
+  const rawPartyBalance = selectedParty ? getPartyBalance(selectedParty.id) : 0;
+  const previousDue =
+    selectedParty && editingInvoice && editingInvoice.partyId === selectedParty.id
+      ? Math.round((rawPartyBalance - (editingInvoice.grandTotal - linkedEditingColPaid)) * 100) / 100
+      : rawPartyBalance;
 
-  // Unbilled productions for selected party
+  // Unbilled productions for selected party (also include productions attached to the invoice being edited)
   const unbilledProductions = db.productions.filter(
-    (p) => p.partyId === selectedPartyId && !p.isBilled
+    (p) =>
+      p.partyId === selectedPartyId &&
+      (!p.isBilled || (editingInvoice ? p.invoiceId === editingInvoice.id : false))
   );
 
   // Helper to categorize production into DC, DD, or Cover
@@ -106,6 +119,7 @@ export const BillingManager: React.FC = () => {
 
   const handleOpenCreateModal = () => {
     if (isReadOnly) return;
+    setEditingInvoice(null);
     setSelectedPartyId('');
     setPartySearch('');
     setIsPartyDropdownOpen(false);
@@ -130,6 +144,29 @@ export const BillingManager: React.FC = () => {
     setBookBillColorPages(0);
     setBookBillRate(0);
     setBookBillNotes('');
+    setIsCreateModalOpen(true);
+  };
+
+  const handleOpenEditModal = (inv: Invoice) => {
+    if (isReadOnly) return;
+    setEditingInvoice(inv);
+    setSelectedPartyId(inv.partyId);
+    setPartySearch('');
+    setIsPartyDropdownOpen(false);
+    setInvoiceDate(inv.date);
+    setInvoiceNo(inv.invoiceNo);
+    setIncludePreviousDue(inv.includePreviousDue ?? inv.previousDue > 0);
+    setUnbilledCategoryFilter('all');
+    setSelectedProdIds(
+      (inv.items || []).map((i) => i.productionId).filter(Boolean) as string[]
+    );
+    setCustomItems((inv.items || []).map((i) => ({ ...i })));
+    setDiscount(inv.discount || 0);
+    setExtraCharges(inv.extraCharges || 0);
+    setPaidAmount(inv.paidAmount || 0);
+    setInvoiceNotes(inv.notes || '');
+    setFormError('');
+    setIsBookBillExpanded(false);
     setIsCreateModalOpen(true);
   };
 
@@ -189,10 +226,19 @@ export const BillingManager: React.FC = () => {
     });
   };
 
-  // Sync production items while keeping manually-added book bill items intact
+  // Sync production items while preserving existing customized rates & manually-added book bill items
   const syncProductionItems = (prodIds: string[]) => {
-    const prodItems = buildCustomItems(prodIds);
     setCustomItems((prev) => {
+      const existingByProdId = new Map(
+        prev.filter((item) => item.productionId).map((item) => [item.productionId!, item])
+      );
+      const newIds = prodIds.filter((id) => !existingByProdId.has(id));
+      const rebuiltNew = new Map(
+        buildCustomItems(newIds).map((item) => [item.productionId!, item])
+      );
+      const prodItems = prodIds
+        .map((id) => existingByProdId.get(id) || rebuiltNew.get(id))
+        .filter(Boolean) as InvoiceItem[];
       const manualBookItems = prev.filter((item) => !item.productionId);
       return [...prodItems, ...manualBookItems];
     });
@@ -421,6 +467,35 @@ export const BillingManager: React.FC = () => {
     setFormError('');
     if (!selectedParty || customItems.length === 0) {
       setFormError('অনুগ্রহ করে অন্তত একটি প্রডাকশন কাজ বা বই বিল আইটেম যোগ করুন');
+      return;
+    }
+
+    if (editingInvoice) {
+      const updatedFields = {
+        invoiceNo,
+        date: invoiceDate,
+        partyId: selectedParty.id,
+        partyName: selectedParty.name,
+        items: customItems,
+        subtotal,
+        discount,
+        extraCharges,
+        grandTotal,
+        includePreviousDue,
+        previousDue: effectivePreviousDue,
+        paidAmount,
+        currentDue: netDueAfterBill,
+        notes: invoiceNotes,
+      };
+      updateInvoice(editingInvoice.id, updatedFields);
+      const updatedPreview: Invoice = {
+        ...editingInvoice,
+        ...updatedFields,
+        updatedAt: new Date().toISOString(),
+      };
+      setIsCreateModalOpen(false);
+      setEditingInvoice(null);
+      setSelectedInvoice(updatedPreview);
       return;
     }
 
@@ -802,13 +877,22 @@ export const BillingManager: React.FC = () => {
                           <Printer className="w-3.5 h-3.5" />
                         </button>
                         {!isReadOnly && (
-                          <button
-                            onClick={() => handleDeleteInvoice(inv)}
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
-                            title="বিল মুছুন"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          <>
+                            <button
+                              onClick={() => handleOpenEditModal(inv)}
+                              className="p-1.5 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded"
+                              title="বিল সংশোধন (Edit)"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteInvoice(inv)}
+                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
+                              title="বিল মুছুন"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
                         )}
                       </div>
                     </td>
@@ -820,17 +904,20 @@ export const BillingManager: React.FC = () => {
         </div>
       </div>
 
-      {/* Modal: Create Invoice — 1-Page Compact Two-Column Layout */}
+      {/* Modal: Create/Edit Invoice — 1-Page Compact Two-Column Layout */}
       {isCreateModalOpen && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-5xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-200">
               <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                নতুন প্রিন্টিং বিল তৈরি করুন
+                {editingInvoice ? `প্রিন্টিং বিল সংশোধন (${editingInvoice.invoiceNo})` : 'নতুন প্রিন্টিং বিল তৈরি করুন'}
               </h3>
               <button
                 type="button"
-                onClick={() => setIsCreateModalOpen(false)}
+                onClick={() => {
+                  setIsCreateModalOpen(false);
+                  setEditingInvoice(null);
+                }}
                 className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
               >
                 <X className="w-4 h-4" />
@@ -1492,7 +1579,10 @@ export const BillingManager: React.FC = () => {
                 <div className="flex justify-end space-x-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() => setIsCreateModalOpen(false)}
+                    onClick={() => {
+                      setIsCreateModalOpen(false);
+                      setEditingInvoice(null);
+                    }}
                     className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100"
                   >
                     বাতিল
@@ -1502,7 +1592,7 @@ export const BillingManager: React.FC = () => {
                     disabled={customItems.length === 0}
                     className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white rounded-lg text-xs font-bold"
                   >
-                    ইনভয়েস তৈরি ও সংরক্ষণ করুন
+                    {editingInvoice ? 'বিল আপডেট ও সংরক্ষণ করুন' : 'ইনভয়েস তৈরি ও সংরক্ষণ করুন'}
                   </button>
                 </div>
               </div>

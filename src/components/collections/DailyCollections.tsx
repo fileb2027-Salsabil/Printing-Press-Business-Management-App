@@ -24,10 +24,11 @@ import {
   AlertCircle,
   CheckCircle2,
   X,
+  Edit2,
 } from 'lucide-react';
 
 export const DailyCollections: React.FC = () => {
-  const { db, addCollection, deleteCollection, getPartyBalance, isReadOnly } = useDatabase();
+  const { db, addCollection, updateCollection, deleteCollection, getPartyBalance, isReadOnly } = useDatabase();
   const lang = db.settings.language;
   const t = translations[lang];
 
@@ -36,6 +37,7 @@ export const DailyCollections: React.FC = () => {
   const [dateFilter, setDateFilter] = useState('');
   const [selectedReceipt, setSelectedReceipt] = useState<Collection | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingCollection, setEditingCollection] = useState<Collection | null>(null);
   const [collectionToDelete, setCollectionToDelete] = useState<Collection | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -56,19 +58,33 @@ export const DailyCollections: React.FC = () => {
     ? db.invoices.filter((inv) => inv.partyId === selectedParty.id)
     : [];
 
-  const handleOpenModal = () => {
+  const handleOpenModal = (col?: Collection) => {
     if (isReadOnly) return;
     setErrorMessage('');
     setSuccessMessage('');
-    setForm({
-      date: today,
-      partyId: '',
-      amount: 0,
-      paymentMethod: 'cash',
-      receiptNo: `REC-${Date.now().toString().slice(-6)}`,
-      invoiceId: '',
-      notes: '',
-    });
+    if (col) {
+      setEditingCollection(col);
+      setForm({
+        date: col.date,
+        partyId: col.partyId,
+        amount: col.amount,
+        paymentMethod: (col.paymentMethod as any) || 'cash',
+        receiptNo: col.receiptNo,
+        invoiceId: col.invoiceId || '',
+        notes: col.notes || '',
+      });
+    } else {
+      setEditingCollection(null);
+      setForm({
+        date: today,
+        partyId: '',
+        amount: 0,
+        paymentMethod: 'cash',
+        receiptNo: `REC-${Date.now().toString().slice(-6)}`,
+        invoiceId: '',
+        notes: '',
+      });
+    }
     setIsModalOpen(true);
   };
 
@@ -81,7 +97,24 @@ export const DailyCollections: React.FC = () => {
       return;
     }
 
-    const saved = addCollection({
+    if (editingCollection) {
+      updateCollection(editingCollection.id, {
+        receiptNo: form.receiptNo,
+        date: form.date,
+        partyId: selectedParty.id,
+        partyName: selectedParty.name,
+        amount: form.amount,
+        paymentMethod: form.paymentMethod,
+        invoiceId: form.invoiceId || undefined,
+        notes: form.notes,
+      });
+      setIsModalOpen(false);
+      setEditingCollection(null);
+      setSuccessMessage('');
+      return;
+    }
+
+    addCollection({
       receiptNo: form.receiptNo,
       date: form.date,
       partyId: selectedParty.id,
@@ -225,7 +258,7 @@ export const DailyCollections: React.FC = () => {
           </button>
           {!isReadOnly && (
             <button
-              onClick={handleOpenModal}
+              onClick={() => handleOpenModal()}
               className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold flex items-center space-x-2 shadow-xs transition"
             >
               <Plus className="w-4 h-4" />
@@ -363,13 +396,22 @@ export const DailyCollections: React.FC = () => {
                           <Eye className="w-3.5 h-3.5" />
                         </button>
                         {!isReadOnly && (
-                          <button
-                            onClick={() => handleDelete(col)}
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
-                            title="মুছুন"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          <>
+                            <button
+                              onClick={() => handleOpenModal(col)}
+                              className="p-1.5 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded"
+                              title="সংশোধন (Edit)"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDelete(col)}
+                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
+                              title="মুছুন"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
                         )}
                       </div>
                     </td>
@@ -400,12 +442,13 @@ export const DailyCollections: React.FC = () => {
           <div className="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 mb-2.5 border-b">
               <h3 className="text-sm font-bold text-slate-900">
-                নতুন কালেকশন জমা এন্ট্রি
+                {editingCollection ? 'কালেকশন রসিদ সংশোধন (Edit)' : 'নতুন কালেকশন জমা এন্ট্রি'}
               </h3>
               <button
                 type="button"
                 onClick={() => {
                   setIsModalOpen(false);
+                  setEditingCollection(null);
                   setSuccessMessage('');
                 }}
                 className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
@@ -536,18 +579,19 @@ export const DailyCollections: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setIsModalOpen(false);
+                      setEditingCollection(null);
                       setSuccessMessage('');
                     }}
                     className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
                   >
-                    সম্পন্ন / বন্ধ করুন
+                    {editingCollection ? 'বাতিল' : 'সম্পন্ন / বন্ধ করুন'}
                   </button>
                   <button
                     type="submit"
                     className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold flex items-center space-x-1.5 shadow-xs transition cursor-pointer"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>কালেকশন সংরক্ষণ (নতুন এন্ট্রি চালু থাকবে)</span>
+                    <span>{editingCollection ? 'আপডেট করুন' : 'কালেকশন সংরক্ষণ (নতুন এন্ট্রি চালু থাকবে)'}</span>
                   </button>
                 </div>
               </div>

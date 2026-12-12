@@ -55,6 +55,7 @@ export const InkSupplierManager: React.FC = () => {
     updateInkPurchase,
     deleteInkPurchase,
     addInkSupplierPayment,
+    updateInkSupplierPayment,
     deleteInkSupplierPayment,
     getInkSupplierBalance,
     getKnownInkItems,
@@ -75,6 +76,7 @@ export const InkSupplierManager: React.FC = () => {
   const [editingPurchase, setEditingPurchase] = useState<InkPurchaseRecord | null>(null);
 
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [editingPayment, setEditingPayment] = useState<InkSupplierPayment | null>(null);
   const [paymentSupplierId, setPaymentSupplierId] = useState<string>('');
 
   const [deleteConfirm, setDeleteConfirm] = useState<{
@@ -377,20 +379,35 @@ export const InkSupplierManager: React.FC = () => {
     }
   };
 
-  // Open Payment Modal
-  const openPaymentModal = (supplierId?: string) => {
+  // Open Payment Modal (Add or Edit)
+  const openPaymentModal = (supplierId?: string, paymentToEdit?: InkSupplierPayment) => {
     if (isReadOnly) return;
-    const targetSupplierId = supplierId || (selectedSupplierId !== 'all' ? selectedSupplierId : (db.inkSuppliers || [])[0]?.id || '');
-    setPaymentSupplierId(targetSupplierId);
-    setPaymentForm({
-      supplierId: targetSupplierId,
-      date: new Date().toISOString().split('T')[0],
-      amount: 0,
-      paymentMethod: 'নগদ',
-      carrierName: '',
-      receiptNo: '',
-      notes: '',
-    });
+    if (paymentToEdit) {
+      setEditingPayment(paymentToEdit);
+      setPaymentSupplierId(paymentToEdit.supplierId);
+      setPaymentForm({
+        supplierId: paymentToEdit.supplierId,
+        date: paymentToEdit.date,
+        amount: paymentToEdit.amount,
+        paymentMethod: paymentToEdit.paymentMethod || 'নগদ',
+        carrierName: paymentToEdit.carrierName || '',
+        receiptNo: paymentToEdit.receiptNo || '',
+        notes: paymentToEdit.notes || '',
+      });
+    } else {
+      setEditingPayment(null);
+      const targetSupplierId = supplierId || (selectedSupplierId !== 'all' ? selectedSupplierId : (db.inkSuppliers || [])[0]?.id || '');
+      setPaymentSupplierId(targetSupplierId);
+      setPaymentForm({
+        supplierId: targetSupplierId,
+        date: new Date().toISOString().split('T')[0],
+        amount: 0,
+        paymentMethod: 'নগদ',
+        carrierName: '',
+        receiptNo: '',
+        notes: '',
+      });
+    }
     setIsPaymentModalOpen(true);
   };
 
@@ -409,6 +426,22 @@ export const InkSupplierManager: React.FC = () => {
     const supplier = (db.inkSuppliers || []).find((s) => s.id === paymentForm.supplierId);
     const supplierName = supplier?.name || 'কালির দোকান';
 
+    if (editingPayment) {
+      updateInkSupplierPayment(editingPayment.id, {
+        supplierId: paymentForm.supplierId,
+        supplierName,
+        date: paymentForm.date,
+        amount: Number(paymentForm.amount),
+        paymentMethod: paymentForm.paymentMethod,
+        carrierName: paymentForm.carrierName.trim() || undefined,
+        receiptNo: paymentForm.receiptNo.trim() || undefined,
+        notes: paymentForm.notes.trim() || undefined,
+      });
+      setIsPaymentModalOpen(false);
+      setEditingPayment(null);
+      return;
+    }
+
     addInkSupplierPayment({
       supplierId: paymentForm.supplierId,
       supplierName,
@@ -419,7 +452,6 @@ export const InkSupplierManager: React.FC = () => {
       receiptNo: paymentForm.receiptNo.trim() || undefined,
       notes: paymentForm.notes.trim() || undefined,
     });
-
     setIsPaymentModalOpen(false);
   };
 
@@ -1100,21 +1132,30 @@ export const InkSupplierManager: React.FC = () => {
                       <td className="py-2 px-2 text-slate-500 max-w-[160px] truncate" title={pay.notes || ''}>{pay.notes || '-'}</td>
                       {!isReadOnly && (
                         <td className="py-2 px-2 text-right">
-                          <button
-                            onClick={() =>
-                              setDeleteConfirm({
-                                isOpen: true,
-                                type: 'payment',
-                                id: pay.id,
-                                title: 'পরিশোধ রেকর্ড মুছে ফেলুন',
-                                message: `আপনি কি ${pay.supplierName} এর ${formatCurrency(pay.amount)} পরিশোধের রেকর্ড মুছে ফেলতে চান?`,
-                              })
-                            }
-                            className="p-1.5 hover:bg-rose-100 rounded text-rose-600"
-                            title="মুছে ফেলুন"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          <div className="flex justify-end space-x-1">
+                            <button
+                              onClick={() => openPaymentModal(pay.supplierId, pay)}
+                              className="p-1.5 hover:bg-indigo-100 rounded text-indigo-600"
+                              title="সংশোধন (Edit)"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() =>
+                                setDeleteConfirm({
+                                  isOpen: true,
+                                  type: 'payment',
+                                  id: pay.id,
+                                  title: 'পরিশোধ রেকর্ড মুছে ফেলুন',
+                                  message: `আপনি কি ${pay.supplierName} এর ${formatCurrency(pay.amount)} পরিশোধের রেকর্ড মুছে ফেলতে চান?`,
+                                })
+                              }
+                              className="p-1.5 hover:bg-rose-100 rounded text-rose-600"
+                              title="মুছে ফেলুন"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </td>
                       )}
                     </tr>
@@ -1754,10 +1795,15 @@ export const InkSupplierManager: React.FC = () => {
                 <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
                   <CreditCard className="w-4 h-4" />
                 </div>
-                <h3 className="text-sm sm:text-base font-bold text-slate-800">কালির দোকান বাকি পরিশোধ</h3>
+                <h3 className="text-sm sm:text-base font-bold text-slate-800">
+                  {editingPayment ? 'কালির দোকান পরিশোধ সংশোধন (Edit)' : 'কালির দোকান বাকি পরিশোধ'}
+                </h3>
               </div>
               <button
-                onClick={() => setIsPaymentModalOpen(false)}
+                onClick={() => {
+                  setIsPaymentModalOpen(false);
+                  setEditingPayment(null);
+                }}
                 className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
               >
                 <X className="w-4 h-4" />
@@ -1872,7 +1918,10 @@ export const InkSupplierManager: React.FC = () => {
               <div className="flex justify-end space-x-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
-                  onClick={() => setIsPaymentModalOpen(false)}
+                  onClick={() => {
+                    setIsPaymentModalOpen(false);
+                    setEditingPayment(null);
+                  }}
                   className="px-4 py-1.5 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl font-bold"
                 >
                   বাতিল
@@ -1881,7 +1930,7 @@ export const InkSupplierManager: React.FC = () => {
                   type="submit"
                   className="px-5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold shadow-md shadow-blue-600/20"
                 >
-                  পরিশোধ এন্ট্রি করুন
+                  {editingPayment ? 'আপডেট করুন' : 'পরিশোধ এন্ট্রি করুন'}
                 </button>
               </div>
             </form>

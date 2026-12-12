@@ -42,6 +42,7 @@ export const PaperCuttingManager: React.FC = () => {
     updateCuttingWorker,
     deleteCuttingWorker,
     addCuttingRecord,
+    updateCuttingRecord,
     deleteCuttingRecord,
     getCuttingWorkerLedger,
     isReadOnly,
@@ -59,6 +60,7 @@ export const PaperCuttingManager: React.FC = () => {
   const [isWorkerModalOpen, setIsWorkerModalOpen] = useState(false);
   const [recordSuccessMessage, setRecordSuccessMessage] = useState('');
   const [workerSuccessMessage, setWorkerSuccessMessage] = useState('');
+  const [editingRecord, setEditingRecord] = useState<PaperCuttingRecord | null>(null);
   const [editingWorker, setEditingWorker] = useState<CuttingWorker | null>(null);
   const [selectedCuttingSlip, setSelectedCuttingSlip] = useState<PaperCuttingRecord | null>(null);
   const [recordToDelete, setRecordToDelete] = useState<PaperCuttingRecord | null>(null);
@@ -92,23 +94,41 @@ export const PaperCuttingManager: React.FC = () => {
     isActive: true,
   });
 
-  const handleOpenRecordModal = () => {
+  const handleOpenRecordModal = (rec?: PaperCuttingRecord) => {
     if (isReadOnly) return;
-    const firstWorker = db.cuttingWorkers[0];
-    const initialRate = firstWorker?.defaultRatePerReam || 25;
-    const initialCost = 50 * initialRate;
     setRecordSuccessMessage('');
-    setRecordForm({
-      date: today,
-      partyId: '',
-      reams: 50,
-      ratePerReam: initialRate,
-      cuttingWorkerId: firstWorker?.id || '',
-      paymentStatus: 'paid',
-      paidAmount: initialCost,
-      paymentMethod: 'cash',
-      notes: '',
-    });
+    if (rec) {
+      setEditingRecord(rec);
+      const total = rec.totalCost || 0;
+      const paid = rec.paidAmount !== undefined ? rec.paidAmount : rec.paymentStatus === 'paid' ? total : 0;
+      setRecordForm({
+        date: rec.date,
+        partyId: rec.partyId || '',
+        reams: rec.reams,
+        ratePerReam: rec.ratePerReam,
+        cuttingWorkerId: rec.cuttingWorkerId,
+        paymentStatus: rec.paymentStatus || (paid >= total ? 'paid' : paid > 0 ? 'partial' : 'due'),
+        paidAmount: paid,
+        paymentMethod: rec.paymentMethod || 'cash',
+        notes: rec.notes || '',
+      });
+    } else {
+      setEditingRecord(null);
+      const firstWorker = db.cuttingWorkers[0];
+      const initialRate = firstWorker?.defaultRatePerReam || 25;
+      const initialCost = 50 * initialRate;
+      setRecordForm({
+        date: today,
+        partyId: '',
+        reams: 50,
+        ratePerReam: initialRate,
+        cuttingWorkerId: firstWorker?.id || '',
+        paymentStatus: 'paid',
+        paidAmount: initialCost,
+        paymentMethod: 'cash',
+        notes: '',
+      });
+    }
     setIsRecordModalOpen(true);
   };
 
@@ -160,13 +180,42 @@ export const PaperCuttingManager: React.FC = () => {
     const worker = db.cuttingWorkers.find((w) => w.id === recordForm.cuttingWorkerId);
     const party = db.parties.find((p) => p.id === recordForm.partyId);
 
-    const totalCost = calculateCuttingCost(recordForm.reams, recordForm.ratePerReam);
+    const totalCost =
+      editingRecord?.recordType === 'worker_due'
+        ? editingRecord.totalCost
+        : calculateCuttingCost(recordForm.reams, recordForm.ratePerReam);
     const paidAmount =
       recordForm.paymentStatus === 'paid'
         ? totalCost
         : recordForm.paymentStatus === 'due'
         ? 0
         : Number(recordForm.paidAmount) || 0;
+
+    if (editingRecord) {
+      updateCuttingRecord(editingRecord.id, {
+        date: recordForm.date,
+        partyId: party?.id,
+        partyName: party?.name,
+        reams: recordForm.reams,
+        ratePerReam: recordForm.ratePerReam,
+        totalCost:
+          editingRecord.recordType === 'worker_due'
+            ? Number(recordForm.reams) > 0 && Number(recordForm.ratePerReam) > 0
+              ? calculateCuttingCost(recordForm.reams, recordForm.ratePerReam)
+              : editingRecord.totalCost
+            : totalCost,
+        cuttingWorkerId: recordForm.cuttingWorkerId,
+        cuttingWorkerName: worker?.name || editingRecord.cuttingWorkerName || 'সাধারণ কাটিং ম্যান',
+        paidAmount,
+        paymentStatus: recordForm.paymentStatus,
+        paymentMethod: recordForm.paymentMethod,
+        notes: recordForm.notes,
+      });
+      setIsRecordModalOpen(false);
+      setEditingRecord(null);
+      setRecordSuccessMessage('');
+      return;
+    }
 
     addCuttingRecord({
       date: recordForm.date,
@@ -354,7 +403,7 @@ export const PaperCuttingManager: React.FC = () => {
                 <span>+ কাটিং ম্যান যোগ</span>
               </button>
               <button
-                onClick={handleOpenRecordModal}
+                onClick={() => handleOpenRecordModal()}
                 className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold flex items-center space-x-2 shadow-xs transition"
               >
                 <Plus className="w-4 h-4" />
@@ -557,13 +606,22 @@ export const PaperCuttingManager: React.FC = () => {
                                 <Printer className="w-3.5 h-3.5" />
                               </button>
                               {!isReadOnly && (
-                                <button
-                                  onClick={() => setRecordToDelete(r)}
-                                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
-                                  title="মুছুন"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
+                                <>
+                                  <button
+                                    onClick={() => handleOpenRecordModal(r)}
+                                    className="p-1.5 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded"
+                                    title="সংশোধন (Edit)"
+                                  >
+                                    <Edit2 className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    onClick={() => setRecordToDelete(r)}
+                                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
+                                    title="মুছুন"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </>
                               )}
                             </div>
                           </td>
@@ -727,12 +785,13 @@ export const PaperCuttingManager: React.FC = () => {
           <div className="bg-white rounded-2xl max-w-3xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 mb-2.5 border-b">
               <h3 className="text-sm font-bold text-slate-900">
-                নতুন কাগজ কাটিং এন্ট্রি
+                {editingRecord ? 'কাগজ কাটিং এন্ট্রি সংশোধন (Edit)' : 'নতুন কাগজ কাটিং এন্ট্রি'}
               </h3>
               <button
                 type="button"
                 onClick={() => {
                   setIsRecordModalOpen(false);
+                  setEditingRecord(null);
                   setRecordSuccessMessage('');
                 }}
                 className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
@@ -947,17 +1006,18 @@ export const PaperCuttingManager: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setIsRecordModalOpen(false);
+                      setEditingRecord(null);
                       setRecordSuccessMessage('');
                     }}
                     className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
                   >
-                    সম্পন্ন / বন্ধ করুন
+                    {editingRecord ? 'বাতিল' : 'সম্পন্ন / বন্ধ করুন'}
                   </button>
                   <button
                     type="submit"
                     className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer"
                   >
-                    সংরক্ষণ (নতুন এন্ট্রি চালু থাকবে)
+                    {editingRecord ? 'আপডেট করুন' : 'সংরক্ষণ (নতুন এন্ট্রি চালু থাকবে)'}
                   </button>
                 </div>
               </div>

@@ -39,6 +39,7 @@ export const EmployeeManager: React.FC = () => {
     updateEmployee,
     deleteEmployee,
     addAdvance,
+    updateAdvance,
     deleteAdvance,
     getEmployeeAdvanceBalance,
     getEmployeeDueBalance,
@@ -56,6 +57,7 @@ export const EmployeeManager: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingEmp, setEditingEmp] = useState<Employee | null>(null);
   const [isAdvanceModalOpen, setIsAdvanceModalOpen] = useState(false);
+  const [editingAdvance, setEditingAdvance] = useState<EmployeeAdvance | null>(null);
   const [advanceSuccessMessage, setAdvanceSuccessMessage] = useState<string | null>(null);
   const [selectedAdvanceSlip, setSelectedAdvanceSlip] = useState<EmployeeAdvance | null>(null);
   const [selectedCardEmp, setSelectedCardEmp] = useState<Employee | null>(null);
@@ -162,12 +164,58 @@ export const EmployeeManager: React.FC = () => {
     setIsModalOpen(false);
   };
 
+  const handleOpenNewAdvance = () => {
+    if (isReadOnly) return;
+    setEditingAdvance(null);
+    setAdvanceSuccessMessage(null);
+    setAdvanceForm({
+      entryType: 'advance',
+      amount: 0,
+      date: today,
+      targetMonth: today.slice(0, 7),
+      paymentMethod: 'cash',
+      notes: '',
+    });
+    setIsAdvanceModalOpen(true);
+  };
+
+  const handleOpenEditAdvance = (adv: EmployeeAdvance) => {
+    if (isReadOnly) return;
+    setEditingAdvance(adv);
+    setAdvanceSuccessMessage(null);
+    setAdvanceForm({
+      entryType: adv.entryType === 'employee_due' ? 'employee_due' : 'advance',
+      amount: adv.amount,
+      date: adv.date,
+      targetMonth: adv.targetMonth || adv.date.slice(0, 7) || today.slice(0, 7),
+      paymentMethod: adv.paymentMethod === 'receivable' ? 'cash' : (adv.paymentMethod || 'cash'),
+      notes: adv.notes || '',
+    });
+    setIsAdvanceModalOpen(true);
+  };
+
   const handleSaveAdvance = (e: React.FormEvent, stayOpen = false) => {
     e.preventDefault();
     if (isReadOnly) return;
     if (!selectedEmployee || advanceForm.amount <= 0) return;
     const roundedAmt = Math.round(advanceForm.amount);
     const isEmpDue = advanceForm.entryType === 'employee_due';
+
+    if (editingAdvance) {
+      updateAdvance(editingAdvance.id, {
+        entryType: advanceForm.entryType,
+        targetMonth: isEmpDue ? advanceForm.targetMonth : undefined,
+        amount: roundedAmt,
+        date: advanceForm.date,
+        paymentMethod: isEmpDue ? 'receivable' : advanceForm.paymentMethod,
+        notes: advanceForm.notes,
+      });
+      setIsAdvanceModalOpen(false);
+      setEditingAdvance(null);
+      setAdvanceSuccessMessage(null);
+      return;
+    }
+
     addAdvance({
       employeeId: selectedEmployee.id,
       employeeName: selectedEmployee.name,
@@ -322,7 +370,7 @@ export const EmployeeManager: React.FC = () => {
             </button>
             {!isReadOnly && (
               <button
-                onClick={() => setIsAdvanceModalOpen(true)}
+                onClick={handleOpenNewAdvance}
                 className="px-3.5 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-lg text-xs font-bold flex items-center space-x-1.5 shadow-xs"
               >
                 <Banknote className="w-4 h-4" />
@@ -433,7 +481,7 @@ export const EmployeeManager: React.FC = () => {
               <h3 className="text-sm font-bold text-slate-800">কর্মচারীর অগ্রিম হিসাব রেজিস্টার</h3>
               {!isReadOnly && (
                 <button
-                  onClick={() => setIsAdvanceModalOpen(true)}
+                  onClick={handleOpenNewAdvance}
                   className="px-3 py-1.5 bg-purple-700 text-white rounded text-xs font-bold"
                 >
                   + অগ্রিম প্রদান
@@ -515,13 +563,22 @@ export const EmployeeManager: React.FC = () => {
                               <span>স্লিপ</span>
                             </button>
                             {!isReadOnly && (
-                              <button
-                                onClick={() => setAdvanceToDelete(adv)}
-                                className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
-                                title="অগ্রিম রেকর্ড মুছুন"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              <>
+                                <button
+                                  onClick={() => handleOpenEditAdvance(adv)}
+                                  className="p-1 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded"
+                                  title="সংশোধন (Edit)"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  onClick={() => setAdvanceToDelete(adv)}
+                                  className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
+                                  title="অগ্রিম রেকর্ড মুছুন"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </>
                             )}
                           </div>
                         </td>
@@ -663,12 +720,15 @@ export const EmployeeManager: React.FC = () => {
             <div className="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-2xl border my-auto max-h-[95vh] overflow-y-auto">
               <div className="flex items-center justify-between pb-2 mb-2.5 border-b">
                 <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                  "{selectedEmployee.name}" কে অগ্রিম / পাওনা এন্ট্রি
+                  {editingAdvance
+                    ? `"${selectedEmployee.name}" এর অগ্রিম / পাওনা সংশোধন`
+                    : `"${selectedEmployee.name}" কে অগ্রিম / পাওনা এন্ট্রি`}
                 </h3>
                 <button
                   type="button"
                   onClick={() => {
                     setIsAdvanceModalOpen(false);
+                    setEditingAdvance(null);
                     setAdvanceSuccessMessage(null);
                   }}
                   className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
@@ -820,26 +880,29 @@ export const EmployeeManager: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setIsAdvanceModalOpen(false);
+                      setEditingAdvance(null);
                       setAdvanceSuccessMessage(null);
                     }}
                     className="px-3.5 py-1.5 border rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
                   >
-                    {advanceSuccessMessage ? 'সম্পন্ন / বন্ধ করুন' : 'বাতিল'}
+                    {editingAdvance ? 'বাতিল' : advanceSuccessMessage ? 'সম্পন্ন / বন্ধ করুন' : 'বাতিল'}
                   </button>
                   <div className="flex items-center space-x-2">
-                    <button
-                      type="button"
-                      onClick={(e) => handleSaveAdvance(e, true)}
-                      className="px-3 py-1.5 bg-purple-100 hover:bg-purple-200 text-purple-900 rounded-lg text-xs font-bold border border-purple-300 shadow-xs cursor-pointer flex items-center space-x-1"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>সংরক্ষণ ও আরও যোগ করুন</span>
-                    </button>
+                    {!editingAdvance && (
+                      <button
+                        type="button"
+                        onClick={(e) => handleSaveAdvance(e, true)}
+                        className="px-3 py-1.5 bg-purple-100 hover:bg-purple-200 text-purple-900 rounded-lg text-xs font-bold border border-purple-300 shadow-xs cursor-pointer flex items-center space-x-1"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>সংরক্ষণ ও আরও যোগ করুন</span>
+                      </button>
+                    )}
                     <button
                       type="submit"
                       className="px-4 py-1.5 bg-purple-700 hover:bg-purple-800 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer"
                     >
-                      সংরক্ষণ ও বন্ধ করুন
+                      {editingAdvance ? 'আপডেট করুন' : 'সংরক্ষণ ও বন্ধ করুন'}
                     </button>
                   </div>
                 </div>

@@ -237,6 +237,16 @@ interface DatabaseContextType {
     targetMonth?: string;
     notes?: string;
   }) => PaperCuttingRecord;
+  updateCuttingWorkerPayment: (
+    transactionId: string,
+    updates: {
+      date?: string;
+      amount?: number;
+      paymentMethod?: string;
+      notes?: string;
+      workerName?: string;
+    }
+  ) => void;
   deleteCuttingWorkerPayment: (transactionId: string) => boolean;
   getCuttingWorkerLedger: (workerId: string) => {
     worker?: CuttingWorker;
@@ -328,6 +338,7 @@ interface DatabaseContextType {
   updateInkPurchase: (id: string, updates: Partial<InkPurchaseRecord>) => void;
   deleteInkPurchase: (id: string) => boolean;
   addInkSupplierPayment: (payment: Omit<InkSupplierPayment, 'id' | 'createdAt' | 'updatedAt'>) => InkSupplierPayment;
+  updateInkSupplierPayment: (id: string, updates: Partial<InkSupplierPayment>) => void;
   deleteInkSupplierPayment: (id: string) => boolean;
   getInkSupplierBalance: (supplierId: string) => number;
   getKnownInkItems: () => string[];
@@ -1959,10 +1970,100 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const updateInvoice = (id: string, updates: Partial<Invoice>) => {
     if (guardReadOnly()) return;
     const now = new Date().toISOString();
-    setDb((prev) => ({
-      ...prev,
-      invoices: prev.invoices.map((inv) => (inv.id === id ? { ...inv, ...updates, updatedAt: now } : inv)),
-    }));
+    setDb((prev) => {
+      const existingInv = prev.invoices.find((inv) => inv.id === id);
+      if (!existingInv) return prev;
+      const mergedInv: Invoice = { ...existingInv, ...updates, updatedAt: now };
+
+      const nextInvoices = prev.invoices.map((inv) => (inv.id === id ? mergedInv : inv));
+
+      // Re-sync billed productions if items changed
+      let nextProductions = prev.productions;
+      if (updates.items) {
+        const newBilledProdIds = new Set(
+          mergedInv.items.map((item) => item.productionId).filter(Boolean) as string[]
+        );
+        nextProductions = prev.productions.map((p) => {
+          if (newBilledProdIds.has(p.id)) {
+            return { ...p, isBilled: true, invoiceId: id };
+          }
+          if (p.invoiceId === id) {
+            return { ...p, isBilled: false, invoiceId: undefined };
+          }
+          return p;
+        });
+      }
+
+      // Re-sync linked auto-collection & income transaction if paidAmount/date/invoiceNo/party changed
+      let nextCollections = prev.collections;
+      let nextTransactions = prev.transactions || [];
+      const linkedCol = prev.collections.find((c) => c.invoiceId === id);
+
+      if (mergedInv.paidAmount > 0) {
+        if (linkedCol) {
+          const updatedCol: Collection = {
+            ...linkedCol,
+            receiptNo: `REC-${mergedInv.invoiceNo}`,
+            date: mergedInv.date,
+            partyId: mergedInv.partyId,
+            partyName: mergedInv.partyName,
+            amount: mergedInv.paidAmount,
+            invoiceNo: mergedInv.invoiceNo,
+            notes: `ইনভয়েস ${mergedInv.invoiceNo} থেকে সরাসরি প্রাপ্তি`,
+            syncedToIncome: true,
+            updatedAt: now,
+          };
+          nextCollections = prev.collections.map((c) => (c.id === linkedCol.id ? updatedCol : c));
+          const rebuiltTx = buildIncomeTxFromCollection(updatedCol, now);
+          const expectedTxId = `tx_col_${linkedCol.id}`;
+          const hasTx = nextTransactions.some(
+            (tx) => tx.id === expectedTxId || (tx.sourceType === 'collection' && tx.sourceId === linkedCol.id)
+          );
+          if (hasTx) {
+            nextTransactions = nextTransactions.map((tx) =>
+              tx.id === expectedTxId || (tx.sourceType === 'collection' && tx.sourceId === linkedCol.id)
+                ? { ...tx, ...rebuiltTx, id: tx.id, createdAt: tx.createdAt }
+                : tx
+            );
+          } else {
+            nextTransactions = [rebuiltTx, ...nextTransactions];
+          }
+        } else {
+          const autoCollection: Collection = {
+            id: `col_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
+            receiptNo: `REC-${mergedInv.invoiceNo}`,
+            date: mergedInv.date,
+            partyId: mergedInv.partyId,
+            partyName: mergedInv.partyName,
+            amount: mergedInv.paidAmount,
+            paymentMethod: 'cash',
+            invoiceId: mergedInv.id,
+            invoiceNo: mergedInv.invoiceNo,
+            notes: `ইনভয়েস ${mergedInv.invoiceNo} থেকে সরাসরি প্রাপ্তি`,
+            syncedToIncome: true,
+            createdAt: now,
+            updatedAt: now,
+          };
+          nextCollections = [autoCollection, ...prev.collections];
+          nextTransactions = [buildIncomeTxFromCollection(autoCollection, now), ...nextTransactions];
+        }
+      } else if (linkedCol) {
+        nextCollections = prev.collections.filter((c) => c.id !== linkedCol.id);
+        nextTransactions = nextTransactions.filter(
+          (tx) =>
+            tx.id !== `tx_col_${linkedCol.id}` &&
+            !(tx.sourceType === 'collection' && tx.sourceId === linkedCol.id)
+        );
+      }
+
+      return {
+        ...prev,
+        invoices: nextInvoices,
+        productions: nextProductions,
+        collections: nextCollections,
+        transactions: nextTransactions,
+      };
+    });
   };
 
   const deleteInvoice = (id: string): boolean => {
@@ -3118,6 +3219,42 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return newRecord;
   };
 
+  const updateCuttingWorkerPayment = (
+    transactionId: string,
+    updates: {
+      date?: string;
+      amount?: number;
+      paymentMethod?: string;
+      notes?: string;
+      workerName?: string;
+    }
+  ) => {
+    if (guardReadOnly()) return;
+    const now = new Date().toISOString();
+    setDb((prev) => ({
+      ...prev,
+      transactions: prev.transactions.map((tx) => {
+        if (tx.id !== transactionId) return tx;
+        const workerName = updates.workerName || tx.cuttingWorkerName || '';
+        const notesPart = updates.notes !== undefined
+          ? (updates.notes.trim() ? ` (${updates.notes.trim()})` : '')
+          : undefined;
+        return {
+          ...tx,
+          date: updates.date ?? tx.date,
+          amount: updates.amount !== undefined ? Number(updates.amount) : tx.amount,
+          paymentMethod: updates.paymentMethod ?? tx.paymentMethod,
+          cuttingWorkerName: workerName || tx.cuttingWorkerName,
+          description:
+            notesPart !== undefined
+              ? `কাটিং ম্যান পারিশ্রমিক পরিশোধ: ${workerName}${notesPart}`
+              : tx.description,
+          updatedAt: now,
+        };
+      }),
+    }));
+  };
+
   const deleteCuttingWorkerPayment = (transactionId: string): boolean => {
     if (guardReadOnly()) return false;
     setDb((prev) => ({
@@ -3550,6 +3687,38 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }));
 
     return newPayment;
+  };
+
+  const updateInkSupplierPayment = (id: string, updates: Partial<InkSupplierPayment>) => {
+    if (guardReadOnly()) return;
+    const now = new Date().toISOString();
+    setDb((prev) => {
+      const nextPayments = (prev.inkSupplierPayments || []).map((p) =>
+        p.id === id ? { ...p, ...updates, updatedAt: now } : p
+      );
+      const target = nextPayments.find((p) => p.id === id);
+      const nextTransactions = target
+        ? prev.transactions.map((tx) => {
+            if (tx.sourceType === 'ink_supplier_payment' && tx.sourceId === id) {
+              return {
+                ...tx,
+                date: target.date,
+                amount: Number(target.amount) || 0,
+                paymentMethod: target.paymentMethod || tx.paymentMethod,
+                description: `কালির দোকান বাকি পরিশোধ: ${target.supplierName}${target.carrierName ? ` (মাধ্যমে: ${target.carrierName})` : ''}${target.receiptNo ? ` (মেমো: ${target.receiptNo})` : ''}`,
+                updatedAt: now,
+              };
+            }
+            return tx;
+          })
+        : prev.transactions;
+
+      return {
+        ...prev,
+        inkSupplierPayments: nextPayments,
+        transactions: nextTransactions,
+      };
+    });
   };
 
   const deleteInkSupplierPayment = (id: string): boolean => {
@@ -6718,6 +6887,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       deleteCuttingRecord,
       addCuttingWorkerPayment,
       addCuttingWorkerDue,
+      updateCuttingWorkerPayment,
       deleteCuttingWorkerPayment,
       getCuttingWorkerLedger,
       addPuttiSale,
@@ -6779,6 +6949,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       updateInkPurchase,
       deleteInkPurchase,
       addInkSupplierPayment,
+      updateInkSupplierPayment,
       deleteInkSupplierPayment,
       getInkSupplierBalance,
       getKnownInkItems,
