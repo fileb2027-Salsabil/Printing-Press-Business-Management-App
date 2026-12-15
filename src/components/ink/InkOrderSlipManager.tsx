@@ -1134,7 +1134,17 @@ export const InkOrderSlipManager: React.FC = () => {
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
                 {/* Item Name + Autocomplete */}
-                <div className="lg:col-span-4 relative">
+                <div
+                  className="lg:col-span-4 relative"
+                  onBlur={(e) => {
+                    const root = e.currentTarget;
+                    setTimeout(() => {
+                      if (!root.contains(document.activeElement)) {
+                        setIsItemDropdownOpen(false);
+                      }
+                    }, 180);
+                  }}
+                >
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     কালি বা মালামালের বিবরণ *
                   </label>
@@ -1147,7 +1157,6 @@ export const InkOrderSlipManager: React.FC = () => {
                       setIsItemDropdownOpen(true);
                     }}
                     onFocus={() => setIsItemDropdownOpen(true)}
-                    onBlur={() => setTimeout(() => setIsItemDropdownOpen(false), 180)}
                     placeholder="যেমন: টয়ো ব্ল্যাক কালি, রোলার ওয়াশ, গাম..."
                     className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white text-slate-900"
                   />
@@ -1157,8 +1166,8 @@ export const InkOrderSlipManager: React.FC = () => {
                         <button
                           type="button"
                           key={nameOpt}
-                          onMouseDown={(e) => {
-                            e.preventDefault();
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
                             setItemName(nameOpt);
                             setIsItemDropdownOpen(false);
                           }}

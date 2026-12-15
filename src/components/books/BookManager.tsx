@@ -486,6 +486,7 @@ export const BookManager: React.FC<BookManagerProps> = ({ onSelectParty }) => {
                             </span>
                             <button
                               type="button"
+                              tabIndex={-1}
                               onClick={() => setIsNameDropdownOpen(false)}
                               className="text-slate-400 hover:text-slate-600 p-0.5"
                             >
@@ -498,7 +499,8 @@ export const BookManager: React.FC<BookManagerProps> = ({ onSelectParty }) => {
                               .map((p) => p.name)
                               .join(', ');
                             return (
-                              <div
+                              <button
+                                type="button"
                                 key={mb.id}
                                 onClick={() => {
                                   setForm((prev) => ({
@@ -514,7 +516,7 @@ export const BookManager: React.FC<BookManagerProps> = ({ onSelectParty }) => {
                                   }));
                                   setIsNameDropdownOpen(false);
                                 }}
-                                className="p-1.5 rounded-lg hover:bg-emerald-50 cursor-pointer transition flex items-center justify-between text-xs border border-transparent hover:border-emerald-200"
+                                className="w-full text-left p-1.5 rounded-lg hover:bg-emerald-50 cursor-pointer transition flex items-center justify-between text-xs border border-transparent hover:border-emerald-200"
                               >
                                 <div>
                                   <span className="font-bold text-slate-900">{mb.name}</span>
@@ -529,7 +531,7 @@ export const BookManager: React.FC<BookManagerProps> = ({ onSelectParty }) => {
                                   </span>
                                   <span>{mb.forma} ফর্মা</span>
                                 </div>
-                              </div>
+                              </button>
                             );
                           })}
                         </div>

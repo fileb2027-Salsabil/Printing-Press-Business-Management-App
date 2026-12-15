@@ -880,7 +880,17 @@ export const PuttiSalesManager: React.FC = () => {
 
             <form onSubmit={handleSaveAdvance} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div className="relative">
+                <div
+                  className="relative"
+                  onBlur={(e) => {
+                    const root = e.currentTarget;
+                    setTimeout(() => {
+                      if (!root.contains(document.activeElement)) {
+                        setIsAdvBuyerDropdownOpen(false);
+                      }
+                    }, 160);
+                  }}
+                >
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                     পট্টি ওয়ালা / ক্রেতার নাম *
                   </label>
@@ -895,7 +905,6 @@ export const PuttiSalesManager: React.FC = () => {
                       setIsAdvBuyerDropdownOpen(true);
                     }}
                     onFocus={() => setIsAdvBuyerDropdownOpen(true)}
-                    onBlur={() => setTimeout(() => setIsAdvBuyerDropdownOpen(false), 160)}
                     className="w-full border rounded-lg p-1.5 text-xs font-bold text-slate-900 bg-white"
                   />
                   {isAdvBuyerDropdownOpen &&
@@ -912,8 +921,8 @@ export const PuttiSalesManager: React.FC = () => {
                             <button
                               type="button"
                               key={b}
-                              onMouseDown={(e) => {
-                                e.preventDefault();
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
                                 setAdvanceForm({ ...advanceForm, buyerName: b });
                                 setIsAdvBuyerDropdownOpen(false);
                               }}
@@ -1249,7 +1258,17 @@ export const PuttiSalesManager: React.FC = () => {
                   </div>
 
                   {/* Buyer selection */}
-                  <div className="relative">
+                  <div
+                    className="relative"
+                    onBlur={(e) => {
+                      const root = e.currentTarget;
+                      setTimeout(() => {
+                        if (!root.contains(document.activeElement)) {
+                          setIsBuyerDropdownOpen(false);
+                        }
+                      }, 160);
+                    }}
+                  >
                     <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                       ক্রেতার নাম (পট্টি ওয়ালা) *
                     </label>
@@ -1263,7 +1282,6 @@ export const PuttiSalesManager: React.FC = () => {
                         setIsBuyerDropdownOpen(true);
                       }}
                       onFocus={() => setIsBuyerDropdownOpen(true)}
-                      onBlur={() => setTimeout(() => setIsBuyerDropdownOpen(false), 160)}
                       placeholder="ক্রেতার নাম লিখুন বা সার্চ করুন..."
                       className="w-full border rounded-lg p-1.5 text-xs font-bold text-slate-900 bg-white"
                     />
@@ -1281,8 +1299,8 @@ export const PuttiSalesManager: React.FC = () => {
                               <button
                                 type="button"
                                 key={b}
-                                onMouseDown={(e) => {
-                                  e.preventDefault();
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
                                   setForm({ ...form, buyerName: b });
                                   setIsBuyerDropdownOpen(false);
                                 }}

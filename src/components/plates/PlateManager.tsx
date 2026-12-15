@@ -1088,14 +1088,15 @@ export const PlateManager: React.FC = () => {
                     {partySuggestionsOpen && partyInput.trim().length > 0 && matchingParties.length > 0 && (
                       <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-44 overflow-y-auto">
                         {matchingParties.map((p) => (
-                          <div
+                          <button
+                            type="button"
                             key={p.id}
                             onClick={() => handleSelectParty(p)}
-                            className="p-2 hover:bg-emerald-50 cursor-pointer text-xs border-b border-slate-100 flex justify-between items-center"
+                            className="w-full text-left p-2 hover:bg-emerald-50 cursor-pointer text-xs border-b border-slate-100 flex justify-between items-center"
                           >
                             <span className="font-bold text-slate-800">{p.name}</span>
                             <span className="text-[11px] text-slate-400">{p.phone || ''}</span>
-                          </div>
+                          </button>
                         ))}
                       </div>
                     )}

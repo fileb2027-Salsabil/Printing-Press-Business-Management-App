@@ -1152,27 +1152,29 @@ export const DailyProduction: React.FC = () => {
                       {db.parties
                         .filter((p) => matchesAnyField([p.name, p.phone], partySearch))
                         .map((p) => (
-                          <div
+                          <button
+                            type="button"
                             key={p.id}
                             onClick={() => handlePartyChange(p.id)}
-                            className="p-2 hover:bg-emerald-50 cursor-pointer text-xs border-b border-slate-100 flex justify-between items-center transition"
+                            className="w-full text-left p-2 hover:bg-emerald-50 cursor-pointer text-xs border-b border-slate-100 flex justify-between items-center transition"
                           >
                             <div>
                               <span className="font-bold text-slate-900 block">{p.name}</span>
                               <span className="text-[10px] text-slate-400">{p.phone || 'ফোন নেই'}</span>
                             </div>
                             <span className="text-[10px] font-bold text-slate-500">নির্বাচন</span>
-                          </div>
+                          </button>
                         ))}
 
                       {partySearch.trim() && (
-                        <div
+                        <button
+                          type="button"
                           onClick={() => handleQuickAddParty(partySearch)}
-                          className="p-2 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-800 text-xs font-bold cursor-pointer flex items-center space-x-1.5 transition"
+                          className="w-full text-left p-2 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-800 text-xs font-bold cursor-pointer flex items-center space-x-1.5 transition"
                         >
                           <Plus className="w-4 h-4 text-emerald-700 shrink-0" />
                           <span>+ নতুন পার্টি যোগ: &quot;{partySearch}&quot;</span>
-                        </div>
+                        </button>
                       )}
                     </div>
                   )}
@@ -1215,10 +1217,11 @@ export const DailyProduction: React.FC = () => {
                         .map((b) => {
                           const isPartyBook = form.partyId && b.partyIds?.includes(form.partyId);
                           return (
-                            <div
+                            <button
+                              type="button"
                               key={b.id}
                               onClick={() => handleBookChange(b.id)}
-                              className="p-2 hover:bg-emerald-50 cursor-pointer text-xs border-b border-slate-100 flex justify-between items-center transition"
+                              className="w-full text-left p-2 hover:bg-emerald-50 cursor-pointer text-xs border-b border-slate-100 flex justify-between items-center transition"
                             >
                               <div>
                                 <div className="flex items-center space-x-1.5">
@@ -1234,18 +1237,19 @@ export const DailyProduction: React.FC = () => {
                                 </span>
                               </div>
                               <span className="text-[10px] font-bold text-slate-500">নির্বাচন</span>
-                            </div>
+                            </button>
                           );
                         })}
 
                       {bookSearch.trim() && (
-                        <div
+                        <button
+                          type="button"
                           onClick={() => handleQuickAddBook(bookSearch)}
-                          className="p-2 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-800 text-xs font-bold cursor-pointer flex items-center space-x-1.5 transition"
+                          className="w-full text-left p-2 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-800 text-xs font-bold cursor-pointer flex items-center space-x-1.5 transition"
                         >
                           <Plus className="w-4 h-4 text-emerald-700 shrink-0" />
                           <span>+ নতুন বই যোগ: &quot;{bookSearch}&quot;</span>
-                        </div>
+                        </button>
                       )}
                     </div>
                   )}
@@ -1631,7 +1635,17 @@ export const DailyProduction: React.FC = () => {
                   };
 
                   return (
-                    <div className="md:col-span-7 bg-slate-50 p-2.5 rounded-xl border border-slate-200 relative space-y-1.5">
+                    <div
+                      className="md:col-span-7 bg-slate-50 p-2.5 rounded-xl border border-slate-200 relative space-y-1.5"
+                      onBlur={(e) => {
+                        const root = e.currentTarget;
+                        setTimeout(() => {
+                          if (!root.contains(document.activeElement)) {
+                            setIsOperatorDropdownOpen(false);
+                          }
+                        }, 150);
+                      }}
+                    >
                       <div className="flex items-center justify-between">
                         <label className="text-[11px] font-bold text-slate-800">
                           মেশিনম্যান / অপারেটর (একাধিক যোগ করা যাবে)
@@ -1679,7 +1693,6 @@ export const DailyProduction: React.FC = () => {
                               setIsOperatorDropdownOpen(true);
                             }
                           }}
-                          onBlur={() => setTimeout(() => setIsOperatorDropdownOpen(false), 150)}
                           placeholder="মেশিনম্যানের নাম লিখে সার্চ করুন..."
                           className="w-full border rounded-lg pl-8 pr-2 py-1.5 text-xs font-semibold bg-white text-slate-900 border-slate-300 focus:ring-1 focus:ring-emerald-500"
                         />
@@ -1693,13 +1706,9 @@ export const DailyProduction: React.FC = () => {
                               <button
                                 type="button"
                                 key={emp.id}
-                                onMouseDown={(e) => {
-                                  e.preventDefault();
-                                  if (!isAdded) {
-                                    toggleOperator(emp.name);
-                                  } else {
-                                    toggleOperator(emp.name);
-                                  }
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
+                                  toggleOperator(emp.name);
                                   setOperatorSearch('');
                                   setIsOperatorDropdownOpen(false);
                                 }}

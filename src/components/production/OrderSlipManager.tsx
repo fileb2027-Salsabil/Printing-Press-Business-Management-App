@@ -1208,7 +1208,17 @@ export const OrderSlipManager: React.FC = () => {
                   };
 
                   return (
-                    <div className="relative">
+                    <div
+                      className="relative"
+                      onBlur={(e) => {
+                        const root = e.currentTarget;
+                        setTimeout(() => {
+                          if (!root.contains(document.activeElement)) {
+                            setIsMachineManDropdownOpen(false);
+                          }
+                        }, 150);
+                      }}
+                    >
                       <div className="flex items-center justify-between mb-1">
                         <label className="block text-xs font-bold text-slate-800">
                           মেশিনম্যান / অপারেটরের নাম (একাধিক যোগ করা যাবে)
@@ -1254,7 +1264,6 @@ export const OrderSlipManager: React.FC = () => {
                               setIsMachineManDropdownOpen(true);
                             }
                           }}
-                          onBlur={() => setTimeout(() => setIsMachineManDropdownOpen(false), 150)}
                           placeholder="মেশিনম্যানের নাম লিখে সার্চ করুন..."
                           className="w-full border border-slate-300 rounded-xl pl-8 pr-3 py-2 text-xs font-bold bg-white text-slate-900"
                         />
@@ -1268,8 +1277,8 @@ export const OrderSlipManager: React.FC = () => {
                               <button
                                 type="button"
                                 key={emp.id}
-                                onMouseDown={(e) => {
-                                  e.preventDefault();
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
                                   toggleMachineMan(emp.name);
                                   setMachineManSearch('');
                                   setIsMachineManDropdownOpen(false);

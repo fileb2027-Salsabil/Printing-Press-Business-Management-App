@@ -45,6 +45,14 @@
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
+
+  [data-search-dropdown] button:focus,
+  div.overflow-y-auto[class*="shadow"]:not([class*="max-h-[9"]) button:focus {
+    background-color: #d1fae5 !important;
+    color: #064e3b !important;
+    outline: none !important;
+    box-shadow: inset 3px 0 0 #059669;
+  }
 }
 
 /* Print specific styles - Optimized for single-page printing */
