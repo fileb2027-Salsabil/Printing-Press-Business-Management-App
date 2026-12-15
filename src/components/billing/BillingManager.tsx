@@ -39,6 +39,9 @@ export const BillingManager: React.FC = () => {
 
   const today = new Date().toISOString().split('T')[0];
   const [search, setSearch] = useState('');
+  const [activeView, setActiveView] = useState<'invoices' | 'party-status'>('invoices');
+  const [partyStatusFilter, setPartyStatusFilter] = useState<'all' | 'pending' | 'billed'>('all');
+  const [partyStatusSearch, setPartyStatusSearch] = useState('');
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
@@ -125,6 +128,36 @@ export const BillingManager: React.FC = () => {
     if (isReadOnly) return;
     setEditingInvoice(null);
     setSelectedPartyId('');
+    setPartySearch('');
+    setIsPartyDropdownOpen(false);
+    setInvoiceDate(today);
+    setInvoiceNo(`INV-${new Date().getFullYear()}-${(db.invoices.length + 1001).toString()}`);
+    setIncludePreviousDue(false);
+    setUnbilledCategoryFilter('all');
+    setSelectedProdIds([]);
+    setCustomItems([]);
+    setDiscount(0);
+    setExtraCharges(0);
+    setPaidAmount(0);
+    setInvoiceNotes('');
+    setFormError('');
+    setIsBookBillExpanded(false);
+    setBookBillBookId('');
+    setBookBillName('');
+    setBookBillDate(today);
+    setBookBillPieces(100);
+    setBookBillTotalPages(0);
+    setBookBillBlackPages(0);
+    setBookBillColorPages(0);
+    setBookBillRate(0);
+    setBookBillNotes('');
+    setIsCreateModalOpen(true);
+  };
+
+  const handleOpenCreateForParty = (partyId: string) => {
+    if (isReadOnly) return;
+    setEditingInvoice(null);
+    setSelectedPartyId(partyId);
     setPartySearch('');
     setIsPartyDropdownOpen(false);
     setInvoiceDate(today);
@@ -749,11 +782,73 @@ export const BillingManager: React.FC = () => {
     );
   }
 
-  // Master Invoice List View
+  // Party-wise billing summary (billed vs unbilled)
+  const partyBillingStatuses = db.parties
+    .map((party) => {
+      const unbilledProds = db.productions.filter(
+        (prod) => prod.partyId === party.id && !prod.isBilled
+      );
+      const partyInvoices = db.invoices
+        .filter(
+          (inv) =>
+            inv.partyId === party.id || isSameNormalized(inv.partyName, party.name)
+        )
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const totalBilledAmount = partyInvoices.reduce((sum, inv) => sum + (inv.grandTotal || 0), 0);
+      const unbilledCopies = unbilledProds.reduce((sum, prod) => sum + (prod.copies || 0), 0);
+      const unbilledPlates = unbilledProds.reduce((sum, prod) => sum + (prod.plates || 0), 0);
+      const unbilledReams = Math.round(unbilledProds.reduce((sum, prod) => sum + (prod.reams || 0), 0) * 100) / 100;
+      const latestUnbilledDate = unbilledProds
+        .map((prod) => prod.date)
+        .sort()
+        .slice(-1)[0];
+
+      return {
+        party,
+        unbilledProds,
+        unbilledCount: unbilledProds.length,
+        unbilledCopies,
+        unbilledPlates,
+        unbilledReams,
+        latestUnbilledDate,
+        partyInvoices,
+        invoiceCount: partyInvoices.length,
+        latestInvoice: partyInvoices[0] || null,
+        totalBilledAmount,
+        balance: getPartyBalance(party.id),
+      };
+    })
+    .filter((row) => row.unbilledCount > 0 || row.invoiceCount > 0)
+    .sort((a, b) => {
+      if (a.unbilledCount > 0 && b.unbilledCount === 0) return -1;
+      if (a.unbilledCount === 0 && b.unbilledCount > 0) return 1;
+      return b.unbilledCount - a.unbilledCount || a.party.name.localeCompare(b.party.name);
+    });
+
+  const pendingBillingPartyCount = partyBillingStatuses.filter((r) => r.unbilledCount > 0).length;
+  const billedCompletedPartyCount = partyBillingStatuses.filter(
+    (r) => r.unbilledCount === 0 && r.invoiceCount > 0
+  ).length;
+  const totalUnbilledWorkCount = partyBillingStatuses.reduce((sum, r) => sum + r.unbilledCount, 0);
+
+  const filteredPartyBillingStatuses = partyBillingStatuses.filter((row) => {
+    const matchFilter =
+      partyStatusFilter === 'pending'
+        ? row.unbilledCount > 0
+        : partyStatusFilter === 'billed'
+        ? row.invoiceCount > 0 && row.unbilledCount === 0
+        : true;
+    const matchSearch = partyStatusSearch
+      ? matchesAnyField([row.party.name, row.party.phone, row.party.contactPerson], partyStatusSearch)
+      : true;
+    return matchFilter && matchSearch;
+  });
+
+  // Master Invoice List & Party Status View
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="no-print flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-xl font-bold text-slate-900">{t.invoiceList}</h2>
           <p className="text-xs text-slate-500">
@@ -761,7 +856,7 @@ export const BillingManager: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex space-x-2">
+        <div className="flex flex-wrap gap-2">
           <button
             onClick={() => triggerPrint()}
             className="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-xs transition"
@@ -781,156 +876,405 @@ export const BillingManager: React.FC = () => {
         </div>
       </div>
 
-      <div className="print-only">
-        <PrintHeader
-          title="প্রিন্টিং বিল ও ইনভয়েস রেজিস্টার (Billing Register)"
-          subtitle={`মোট ইস্যুকৃত বিল: ${filteredInvoices.length} টি`}
-        />
-      </div>
+      {/* View Switcher: Invoice List vs Party Billing Status */}
+      <div className="no-print flex flex-wrap items-center justify-between gap-3 bg-white p-2 rounded-2xl border border-slate-200 shadow-xs">
+        <div className="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <button
+            type="button"
+            onClick={() => setActiveView('invoices')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center space-x-1.5 transition cursor-pointer ${
+              activeView === 'invoices'
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>ইনভয়েস তালিকা ({formatNumber(db.invoices.length, lang, numFmt)})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveView('party-status')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center space-x-1.5 transition cursor-pointer ${
+              activeView === 'party-status'
+                ? 'bg-emerald-700 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <CheckCircle className="w-3.5 h-3.5" />
+            <span>পার্টি বিলিং স্ট্যাটাস (বিল হয়েছে / বাকি)</span>
+          </button>
+        </div>
 
-      {/* Search Bar */}
-      <div className="no-print bg-white p-3 rounded-2xl border border-slate-200 shadow-xs flex items-center space-x-3">
-        <Search className="w-4 h-4 text-slate-400 shrink-0 ml-2" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="ইনভয়েস নম্বর বা পার্টির নাম..."
-          className="w-full text-xs outline-none bg-transparent"
-        />
-      </div>
-
-      {/* Billing Visual Analytics */}
-      <SectorChartPanel
-        title="বিলিং ও ইনভয়েস গ্রাফ"
-        subtitle={`মোট ইনভয়েস: ${formatNumber(filteredInvoices.length, lang, numFmt)} টি`}
-        className="no-print"
-      >
-        {(() => {
-          const invBars = filteredInvoices.slice(-10).map((inv) => ({
-            label: inv.invoiceNo,
-            value: inv.grandTotal,
-            secondaryValue: inv.paidAmount,
-          }));
-          const sumPaid = filteredInvoices.reduce((s, inv) => s + (inv.paidAmount || 0), 0);
-          const sumDue = filteredInvoices.reduce((s, inv) => s + Math.max(0, inv.currentDue || 0), 0);
-          return (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <VerticalBarChart
-                title="সাম্প্রতিক ইনভয়েস (মোট বিল বনাম জমা)"
-                data={invBars}
-                primaryLabel="মোট বিল"
-                secondaryLabel="নগদ জমা"
-                primaryColor="#4f46e5"
-                secondaryColor="#059669"
-                valueType="currency"
-                lang={lang}
-                numFmt={numFmt}
-              />
-              <DonutChartCard
-                title="ইনভয়েস আদায় বনাম বকেয়া"
-                slices={[
-                  { label: 'আদায়কৃত টাকা', value: sumPaid, color: '#059669' },
-                  { label: 'বকেয়া টাকা', value: sumDue, color: '#d97706' },
-                ]}
-                centerLabel="মোট হিসাব"
-                valueType="currency"
-                lang={lang}
-                numFmt={numFmt}
-              />
-            </div>
-          );
-        })()}
-      </SectorChartPanel>
-
-      {/* Invoices Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-[11px] sm:text-xs text-left">
-            <thead className="bg-slate-100 text-slate-700 font-bold border-b">
-              <tr>
-                <th className="px-2 py-2.5">তারিখ ও নং</th>
-                <th className="px-2 py-2.5">পার্টির নাম</th>
-                <th className="px-2 py-2.5">কাজের বিবরণ</th>
-                <th className="px-2 py-2.5 text-right">চলতি বিল</th>
-                <th className="px-2 py-2.5 text-right">জমা</th>
-                <th className="px-2 py-2.5 text-right">বকেয়া</th>
-                <th className="px-2 py-2.5 text-right">অ্যাকশন</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 font-medium">
-              {filteredInvoices.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="p-8 text-center text-slate-400">
-                    কোনো ইনভয়েস তৈরি করা হয়নি। নতুন বিল তৈরি করতে উপরের বাটনে ক্লিক করুন।
-                  </td>
-                </tr>
-              ) : (
-                filteredInvoices.map((inv) => (
-                  <tr key={inv.id} className="hover:bg-slate-50 transition">
-                    <td className="px-2 py-2.5 whitespace-nowrap">
-                      <span className="font-mono font-bold text-slate-900 block">{inv.invoiceNo}</span>
-                      <span className="text-[10px] text-slate-500">{formatDate(inv.date, lang)}</span>
-                    </td>
-                    <td className="px-2 py-2.5 font-bold text-slate-800">{inv.partyName}</td>
-                    <td className="px-2 py-2.5 text-slate-600 truncate max-w-[180px]" title={inv.items.map((i) => i.bookName).join(', ')}>
-                      {inv.items.map((i) => i.bookName).join(', ')}
-                    </td>
-                    <td className="px-2 py-2.5 text-right font-bold text-slate-900 whitespace-nowrap">
-                      {formatCurrency(inv.grandTotal, lang)}
-                    </td>
-                    <td className="px-2 py-2.5 text-right text-emerald-700 font-semibold whitespace-nowrap">
-                      {formatCurrency(inv.paidAmount, lang)}
-                    </td>
-                    <td className="px-2 py-2.5 text-right font-black text-amber-700 whitespace-nowrap">
-                      {formatCurrency(inv.currentDue, lang)}
-                    </td>
-                    <td className="px-2 py-2.5 text-right">
-                      <div className="flex justify-end space-x-0.5">
-                        <button
-                          onClick={() => setSelectedInvoice(inv)}
-                          className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded"
-                          title="ভাউচার দেখুন"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => {
-                            setSelectedInvoice(inv);
-                            setTimeout(() => triggerPrint(), 80);
-                          }}
-                          className="p-1.5 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded"
-                          title="ইনভয়েস প্রিন্ট করুন"
-                        >
-                          <Printer className="w-3.5 h-3.5" />
-                        </button>
-                        {!isReadOnly && (
-                          <>
-                            <button
-                              onClick={() => handleOpenEditModal(inv)}
-                              className="p-1.5 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded"
-                              title="বিল সংশোধন (Edit)"
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteInvoice(inv)}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
-                              title="বিল মুছুন"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold px-2">
+          <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">
+            বিল বাকি: {formatNumber(pendingBillingPartyCount, lang, numFmt)} পার্টি ({formatNumber(totalUnbilledWorkCount, lang, numFmt)} কাজ)
+          </span>
+          <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">
+            বিল সম্পন্ন: {formatNumber(billedCompletedPartyCount, lang, numFmt)} পার্টি
+          </span>
         </div>
       </div>
+
+      {activeView === 'party-status' ? (
+        <>
+          <div className="print-only">
+            <PrintHeader
+              title="পার্টি বিলিং স্ট্যাটাস বিবরণী (Party Billing Status)"
+              subtitle={`বিল বাকি: ${pendingBillingPartyCount} পার্টি (${totalUnbilledWorkCount} কাজ) | বিল সম্পন্ন: ${billedCompletedPartyCount} পার্টি`}
+            />
+          </div>
+
+          {/* Summary Cards */}
+          <div className="no-print grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="bg-white p-3.5 rounded-2xl border border-amber-200 bg-amber-50/20 shadow-xs">
+              <span className="text-[11px] font-bold text-amber-800 block">বিল বাকি আছে (অপেক্ষমাণ পার্টি)</span>
+              <span className="text-xl font-black text-amber-900 mt-1 block">
+                {formatNumber(pendingBillingPartyCount, lang, numFmt)} টি পার্টি
+              </span>
+              <span className="text-[10px] text-amber-700 font-semibold">
+                মোট {formatNumber(totalUnbilledWorkCount, lang, numFmt)} টি কাজের বিল এখনো তৈরি হয়নি
+              </span>
+            </div>
+            <div className="bg-white p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/20 shadow-xs">
+              <span className="text-[11px] font-bold text-emerald-800 block">সম্পূর্ণ বিল করা হয়েছে</span>
+              <span className="text-xl font-black text-emerald-900 mt-1 block">
+                {formatNumber(billedCompletedPartyCount, lang, numFmt)} টি পার্টি
+              </span>
+              <span className="text-[10px] text-emerald-700 font-semibold">
+                সকল প্রডাকশন কাজের বিল সম্পন্ন
+              </span>
+            </div>
+            <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
+              <span className="text-[11px] font-bold text-slate-600 block">মোট সক্রিয় বিলিং পার্টি</span>
+              <span className="text-xl font-black text-slate-900 mt-1 block">
+                {formatNumber(partyBillingStatuses.length, lang, numFmt)} টি পার্টি
+              </span>
+              <span className="text-[10px] text-slate-500 font-semibold">
+                মোট ইস্যুকৃত ইনভয়েস: {formatNumber(db.invoices.length, lang, numFmt)} টি
+              </span>
+            </div>
+          </div>
+
+          {/* Filter & Search Bar */}
+          <div className="no-print bg-white p-3 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap gap-3 items-center">
+            <div className="flex space-x-1 bg-slate-100 p-1 rounded-xl">
+              <button
+                type="button"
+                onClick={() => setPartyStatusFilter('all')}
+                className={`px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer ${
+                  partyStatusFilter === 'all' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                }`}
+              >
+                সব ({formatNumber(partyBillingStatuses.length, lang, numFmt)})
+              </button>
+              <button
+                type="button"
+                onClick={() => setPartyStatusFilter('pending')}
+                className={`px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer ${
+                  partyStatusFilter === 'pending' ? 'bg-amber-600 text-white shadow-xs' : 'text-slate-600'
+                }`}
+              >
+                বিল বাকি ({formatNumber(pendingBillingPartyCount, lang, numFmt)})
+              </button>
+              <button
+                type="button"
+                onClick={() => setPartyStatusFilter('billed')}
+                className={`px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer ${
+                  partyStatusFilter === 'billed' ? 'bg-emerald-700 text-white shadow-xs' : 'text-slate-600'
+                }`}
+              >
+                বিল হয়েছে ({formatNumber(billedCompletedPartyCount, lang, numFmt)})
+              </button>
+            </div>
+
+            <div className="flex-1 min-w-[200px] flex items-center space-x-2 px-2">
+              <Search className="w-4 h-4 text-slate-400 shrink-0" />
+              <input
+                type="text"
+                autoComplete="off"
+                value={partyStatusSearch}
+                onChange={(e) => setPartyStatusSearch(e.target.value)}
+                placeholder="পার্টির নাম বা ফোন লিখে খুঁজুন..."
+                className="w-full text-xs outline-none bg-transparent"
+              />
+              {partyStatusSearch && (
+                <button
+                  type="button"
+                  onClick={() => setPartyStatusSearch('')}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Party Billing Status Table */}
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+            <div className="overflow-x-auto">
+              <table className="w-full text-[11px] sm:text-xs text-left">
+                <thead className="bg-slate-100 text-slate-700 font-bold border-b">
+                  <tr>
+                    <th className="px-3 py-2.5">পার্টির নাম ও বকেয়া</th>
+                    <th className="px-3 py-2.5">বিলিং অবস্থা (স্ট্যাটাস)</th>
+                    <th className="px-3 py-2.5">বকেয়া প্রডাকশন কাজ</th>
+                    <th className="px-3 py-2.5">ইস্যুকৃত বিল / সর্বশেষ বিল</th>
+                    <th className="px-3 py-2.5 text-right no-print">অ্যাকশন</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-medium">
+                  {filteredPartyBillingStatuses.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="p-8 text-center text-slate-400">
+                        এই ফিল্টারে কোনো পার্টি পাওয়া যায়নি।
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredPartyBillingStatuses.map((row) => (
+                      <tr key={row.party.id} className="hover:bg-slate-50 transition">
+                        <td className="px-3 py-2.5">
+                          <div className="font-bold text-slate-900">{row.party.name}</div>
+                          <div className="text-[10.5px] text-slate-500 flex flex-wrap items-center gap-x-2">
+                            {row.party.phone && <span>{row.party.phone}</span>}
+                            <span>• পাওনা বকেয়া: <b className="text-amber-800">{formatCurrency(row.balance, lang)}</b></span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          {row.unbilledCount > 0 ? (
+                            <div className="space-y-1">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-black">
+                                বিল বাকি ({formatNumber(row.unbilledCount, lang, numFmt)}টি কাজ)
+                              </span>
+                              {row.invoiceCount > 0 && (
+                                <span className="block text-[10px] text-emerald-700 font-bold">
+                                  আগে {formatNumber(row.invoiceCount, lang, numFmt)}টি বিল হয়েছে
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-black">
+                              ✓ বিল করা হয়েছে ({formatNumber(row.invoiceCount, lang, numFmt)}টি বিল)
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          {row.unbilledCount > 0 ? (
+                            <div>
+                              <span className="font-bold text-slate-900 block">
+                                {formatNumber(row.unbilledCopies, lang, numFmt)} কপি • {formatNumber(row.unbilledPlates, lang, numFmt)} প্লেট • {formatNumber(row.unbilledReams, lang, numFmt)} রিম
+                              </span>
+                              {row.latestUnbilledDate && (
+                                <span className="text-[10px] text-slate-500">
+                                  সর্বশেষ কাজ: {formatDate(row.latestUnbilledDate, lang)}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-emerald-700 text-[11px] font-semibold">
+                              কোনো কাজ বাকি নেই
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          {row.latestInvoice ? (
+                            <div>
+                              <span className="font-bold text-slate-900 block">
+                                মোট {formatCurrency(row.totalBilledAmount, lang)} ({formatNumber(row.invoiceCount, lang, numFmt)}টি)
+                              </span>
+                              <span className="text-[10px] text-slate-500 font-mono">
+                                সর্বশেষ: {row.latestInvoice.invoiceNo} ({formatDate(row.latestInvoice.date, lang)})
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-slate-400 text-[11px]">এখনো বিল করা হয়নি</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5 text-right no-print">
+                          <div className="flex flex-wrap justify-end gap-1.5">
+                            {row.unbilledCount > 0 && !isReadOnly && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenCreateForParty(row.party.id)}
+                                className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[11px] font-bold flex items-center space-x-1 shadow-2xs cursor-pointer"
+                              >
+                                <Plus className="w-3 h-3" />
+                                <span>বিল তৈরি করুন</span>
+                              </button>
+                            )}
+                            {row.latestInvoice && (
+                              <button
+                                type="button"
+                                onClick={() => setSelectedInvoice(row.latestInvoice)}
+                                className="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-lg text-[11px] font-bold flex items-center space-x-1 cursor-pointer"
+                              >
+                                <Eye className="w-3 h-3 text-emerald-700" />
+                                <span>বিল দেখুন</span>
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="print-only">
+            <PrintHeader
+              title="প্রিন্টিং বিল ও ইনভয়েস রেজিস্টার (Billing Register)"
+              subtitle={`মোট ইস্যুকৃত বিল: ${filteredInvoices.length} টি`}
+            />
+          </div>
+
+          {/* Search Bar */}
+          <div className="no-print bg-white p-3 rounded-2xl border border-slate-200 shadow-xs flex items-center space-x-3">
+            <Search className="w-4 h-4 text-slate-400 shrink-0 ml-2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="ইনভয়েস নম্বর বা পার্টির নাম..."
+              className="w-full text-xs outline-none bg-transparent"
+            />
+          </div>
+
+          {/* Billing Visual Analytics */}
+          <SectorChartPanel
+            title="বিলিং ও ইনভয়েস গ্রাফ"
+            subtitle={`মোট ইনভয়েস: ${formatNumber(filteredInvoices.length, lang, numFmt)} টি`}
+            className="no-print"
+          >
+            {(() => {
+              const invBars = filteredInvoices.slice(-10).map((inv) => ({
+                label: inv.invoiceNo,
+                value: inv.grandTotal,
+                secondaryValue: inv.paidAmount,
+              }));
+              const sumPaid = filteredInvoices.reduce((s, inv) => s + (inv.paidAmount || 0), 0);
+              const sumDue = filteredInvoices.reduce((s, inv) => s + Math.max(0, inv.currentDue || 0), 0);
+              return (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <VerticalBarChart
+                    title="সাম্প্রতিক ইনভয়েস (মোট বিল বনাম জমা)"
+                    data={invBars}
+                    primaryLabel="মোট বিল"
+                    secondaryLabel="নগদ জমা"
+                    primaryColor="#4f46e5"
+                    secondaryColor="#059669"
+                    valueType="currency"
+                    lang={lang}
+                    numFmt={numFmt}
+                  />
+                  <DonutChartCard
+                    title="ইনভয়েস আদায় বনাম বকেয়া"
+                    slices={[
+                      { label: 'আদায়কৃত টাকা', value: sumPaid, color: '#059669' },
+                      { label: 'বকেয়া টাকা', value: sumDue, color: '#d97706' },
+                    ]}
+                    centerLabel="মোট হিসাব"
+                    valueType="currency"
+                    lang={lang}
+                    numFmt={numFmt}
+                  />
+                </div>
+              );
+            })()}
+          </SectorChartPanel>
+
+          {/* Invoices Table */}
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+            <div className="overflow-x-auto">
+              <table className="w-full text-[11px] sm:text-xs text-left">
+                <thead className="bg-slate-100 text-slate-700 font-bold border-b">
+                  <tr>
+                    <th className="px-2 py-2.5">তারিখ ও নং</th>
+                    <th className="px-2 py-2.5">পার্টির নাম</th>
+                    <th className="px-2 py-2.5">কাজের বিবরণ</th>
+                    <th className="px-2 py-2.5 text-right">চলতি বিল</th>
+                    <th className="px-2 py-2.5 text-right">জমা</th>
+                    <th className="px-2 py-2.5 text-right">বকেয়া</th>
+                    <th className="px-2 py-2.5 text-right">অ্যাকশন</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-medium">
+                  {filteredInvoices.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="p-8 text-center text-slate-400">
+                        কোনো ইনভয়েস তৈরি করা হয়নি। নতুন বিল তৈরি করতে উপরের বাটনে ক্লিক করুন।
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredInvoices.map((inv) => (
+                      <tr key={inv.id} className="hover:bg-slate-50 transition">
+                        <td className="px-2 py-2.5 whitespace-nowrap">
+                          <span className="font-mono font-bold text-slate-900 block">{inv.invoiceNo}</span>
+                          <span className="text-[10px] text-slate-500">{formatDate(inv.date, lang)}</span>
+                        </td>
+                        <td className="px-2 py-2.5 font-bold text-slate-800">{inv.partyName}</td>
+                        <td className="px-2 py-2.5 text-slate-600 truncate max-w-[180px]" title={inv.items.map((i) => i.bookName).join(', ')}>
+                          {inv.items.map((i) => i.bookName).join(', ')}
+                        </td>
+                        <td className="px-2 py-2.5 text-right font-bold text-slate-900 whitespace-nowrap">
+                          {formatCurrency(inv.grandTotal, lang)}
+                        </td>
+                        <td className="px-2 py-2.5 text-right text-emerald-700 font-semibold whitespace-nowrap">
+                          {formatCurrency(inv.paidAmount, lang)}
+                        </td>
+                        <td className="px-2 py-2.5 text-right font-black text-amber-700 whitespace-nowrap">
+                          {formatCurrency(inv.currentDue, lang)}
+                        </td>
+                        <td className="px-2 py-2.5 text-right">
+                          <div className="flex justify-end space-x-0.5">
+                            <button
+                              onClick={() => setSelectedInvoice(inv)}
+                              className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded"
+                              title="ভাউচার দেখুন"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => {
+                                setSelectedInvoice(inv);
+                                setTimeout(() => triggerPrint(), 80);
+                              }}
+                              className="p-1.5 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded"
+                              title="ইনভয়েস প্রিন্ট করুন"
+                            >
+                              <Printer className="w-3.5 h-3.5" />
+                            </button>
+                            {!isReadOnly && (
+                              <>
+                                <button
+                                  onClick={() => handleOpenEditModal(inv)}
+                                  className="p-1.5 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded"
+                                  title="বিল সংশোধন (Edit)"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteInvoice(inv)}
+                                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
+                                  title="বিল মুছুন"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Modal: Create/Edit Invoice — 1-Page Compact Two-Column Layout */}
       {isCreateModalOpen && (

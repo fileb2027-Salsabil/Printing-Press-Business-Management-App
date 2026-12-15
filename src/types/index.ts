@@ -54,6 +54,7 @@ export interface CompanySettings {
   ownerSignatureUrl?: string; // মালিক / স্বত্বাধিকারীর স্বাক্ষর ছবি (ঐচ্ছিক)
   customExpenseCategories?: string[]; // কাস্টম ব্যয়ের খাতসমূহ
   customIncomeCategories?: string[]; // কাস্টম আয়ের খাতসমূহ
+  customPuttiCategories?: string[]; // কাস্টম পট্টির ধরনসমূহ
 }
 
 export interface Party {
@@ -365,7 +366,8 @@ export type PuttiCategory =
   | 'নিউজ-২'
   | 'খাস্তা'
   | 'মলাট'
-  | '২নং';
+  | '২নং'
+  | (string & {});
 
 export interface PuttiSaleRecord {
   id: string;

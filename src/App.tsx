@@ -29,6 +29,7 @@ import { PendingApprovalScreen } from './components/users/PendingApprovalScreen'
 import { AuthGatewayScreen } from './components/auth/AuthGatewayScreen';
 import { AutomatedTestsRunner } from './components/testing/AutomatedTestsRunner';
 import { PrintPreviewModal } from './components/common/PrintPreviewModal';
+import { DialogFocusTrap } from './components/common/DialogFocusTrap';
 import { OfflineIndicator } from './components/common/OfflineIndicator';
 import { QuotaExceededBanner } from './components/common/QuotaExceededBanner';
 import { SaaSBusinessAdminPanel } from './components/saas/SaaSBusinessAdminPanel';
@@ -50,6 +51,8 @@ const TAB_TO_MODULE: Record<string, AppPermissionModule> = {
   billing: 'billing',
   collections: 'collections',
   'income-expense': 'incomeExpense',
+  'income-only': 'incomeExpense',
+  'expense-only': 'incomeExpense',
   'ink-suppliers': 'inkSuppliers',
   'ink-order-slip': 'inkSuppliers',
   employees: 'employees',
@@ -77,6 +80,8 @@ const ORDERED_OPERATIONAL_TABS: { tab: string; module: AppPermissionModule }[] =
   { tab: 'billing', module: 'billing' },
   { tab: 'collections', module: 'collections' },
   { tab: 'income-expense', module: 'incomeExpense' },
+  { tab: 'income-only', module: 'incomeExpense' },
+  { tab: 'expense-only', module: 'incomeExpense' },
   { tab: 'ink-suppliers', module: 'inkSuppliers' },
   { tab: 'ink-order-slip', module: 'inkSuppliers' },
   { tab: 'employees', module: 'employees' },
@@ -671,7 +676,9 @@ const AppContent: React.FC = () => {
                 {activeTab === 'paper-stock' && canAccessModule('paperStock') && <PaperStockManager />}
                 {activeTab === 'billing' && canAccessModule('billing') && <BillingManager />}
                 {activeTab === 'collections' && canAccessModule('collections') && <DailyCollections />}
-                {activeTab === 'income-expense' && canAccessModule('incomeExpense') && <IncomeExpenseManager />}
+                {activeTab === 'income-expense' && canAccessModule('incomeExpense') && <IncomeExpenseManager key="all" mode="all" />}
+                {activeTab === 'income-only' && canAccessModule('incomeExpense') && <IncomeExpenseManager key="income" mode="income" />}
+                {activeTab === 'expense-only' && canAccessModule('incomeExpense') && <IncomeExpenseManager key="expense" mode="expense" />}
                 {activeTab === 'ink-suppliers' && canAccessModule('inkSuppliers') && <InkSupplierManager />}
                 {activeTab === 'ink-order-slip' && canAccessModule('inkSuppliers') && <InkOrderSlipManager />}
                 {activeTab === 'employees' && canAccessModule('employees') && <EmployeeManager />}
@@ -706,6 +713,7 @@ const AppContent: React.FC = () => {
 export default function App() {
   return (
     <DatabaseProvider>
+      <DialogFocusTrap />
       <AppContent />
     </DatabaseProvider>
   );

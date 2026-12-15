@@ -30,7 +30,11 @@ import {
   Edit2,
 } from 'lucide-react';
 
-export const IncomeExpenseManager: React.FC = () => {
+interface IncomeExpenseManagerProps {
+  mode?: 'all' | 'income' | 'expense';
+}
+
+export const IncomeExpenseManager: React.FC<IncomeExpenseManagerProps> = ({ mode = 'all' }) => {
   const {
     db,
     addTransaction,
@@ -46,7 +50,8 @@ export const IncomeExpenseManager: React.FC = () => {
   const t = translations[lang];
 
   const today = new Date().toISOString().split('T')[0];
-  const [activeType, setActiveType] = useState<'all' | 'income' | 'expense'>('all');
+  const [activeType, setActiveType] = useState<'all' | 'income' | 'expense'>(mode);
+  const effectiveActiveType: 'all' | 'income' | 'expense' = mode === 'all' ? activeType : mode;
   const [categoryFilter, setCategoryFilter] = useState('');
   const [dateFilter, setDateFilter] = useState('');
   const [search, setSearch] = useState('');
@@ -382,7 +387,7 @@ export const IncomeExpenseManager: React.FC = () => {
 
   // Filtered transactions
   const filteredTransactions = db.transactions.filter((tx) => {
-    const matchType = activeType === 'all' ? true : tx.type === activeType;
+    const matchType = effectiveActiveType === 'all' ? true : tx.type === effectiveActiveType;
     const matchCategory = categoryFilter ? tx.category === categoryFilter : true;
     const matchDate = dateFilter ? tx.date === dateFilter : true;
     const matchParty = selectedFilterParty
@@ -488,18 +493,51 @@ export const IncomeExpenseManager: React.FC = () => {
     );
   }
 
+  const incomeCatTotals = Array.from(
+    filteredTransactions
+      .filter((tx) => tx.type === 'income')
+      .reduce((acc, tx) => {
+        acc.set(tx.category, (acc.get(tx.category) || 0) + tx.amount);
+        return acc;
+      }, new Map<string, number>())
+      .entries()
+  ).sort((a, b) => b[1] - a[1]);
+
+  const expenseCatTotals = Array.from(
+    filteredTransactions
+      .filter((tx) => tx.type === 'expense')
+      .reduce((acc, tx) => {
+        acc.set(tx.category, (acc.get(tx.category) || 0) + tx.amount);
+        return acc;
+      }, new Map<string, number>())
+      .entries()
+  ).sort((a, b) => b[1] - a[1]);
+
+  const topIncomeCat = incomeCatTotals[0];
+  const topExpenseCat = expenseCatTotals[0];
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="no-print flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">{t.incomeExpenseLedger}</h2>
+          <h2 className="text-xl font-bold text-slate-900">
+            {mode === 'income'
+              ? 'আয় খাতা (শুধু আয়)'
+              : mode === 'expense'
+              ? 'ব্যয় খাতা (শুধু ব্যয়)'
+              : t.incomeExpenseLedger}
+          </h2>
           <p className="text-xs text-slate-500">
-            প্রতিদিনের সকল আয়-ব্যয়ের খাতা ও ক্যাটাগরিভিত্তিক হিসাব
+            {mode === 'income'
+              ? 'পার্টি কালেকশন ও অন্যান্য সকল আয়ের আলাদা হিসাব এবং এন্ট্রি'
+              : mode === 'expense'
+              ? 'প্রতিদিনের সকল খরচ ও ব্যয়ের আলাদা হিসাব এবং এন্ট্রি'
+              : 'প্রতিদিনের সকল আয়-ব্যয়ের খাতা ও ক্যাটাগরিভিত্তিক হিসাব'}
           </p>
         </div>
 
-        <div className="flex space-x-2">
+        <div className="flex flex-wrap gap-2">
           <button
             onClick={() => triggerPrint()}
             className="px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5"
@@ -507,23 +545,23 @@ export const IncomeExpenseManager: React.FC = () => {
             <Printer className="w-4 h-4" />
             <span>প্রিন্ট রিপোর্ট</span>
           </button>
-          {!isReadOnly && (
-            <>
-              <button
-                onClick={() => handleOpenModal('income')}
-                className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-xs transition"
-              >
-                <TrendingUp className="w-4 h-4" />
-                <span>+ নতুন আয়</span>
-              </button>
-              <button
-                onClick={() => handleOpenModal('expense')}
-                className="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-xs transition"
-              >
-                <TrendingDown className="w-4 h-4" />
-                <span>+ নতুন ব্যয়</span>
-              </button>
-            </>
+          {!isReadOnly && mode !== 'expense' && (
+            <button
+              onClick={() => handleOpenModal('income')}
+              className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-xs transition"
+            >
+              <TrendingUp className="w-4 h-4" />
+              <span>+ নতুন আয়</span>
+            </button>
+          )}
+          {!isReadOnly && mode !== 'income' && (
+            <button
+              onClick={() => handleOpenModal('expense')}
+              className="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-xs transition"
+            >
+              <TrendingDown className="w-4 h-4" />
+              <span>+ নতুন ব্যয়</span>
+            </button>
           )}
         </div>
       </div>
@@ -531,78 +569,257 @@ export const IncomeExpenseManager: React.FC = () => {
       {/* Printable Header */}
       <div className="print-only">
         <PrintHeader
-          title="আয় ও ব্যয়ের বিবরণী (Income & Expense Statement)"
-          subtitle={`মোট আয়: ${formatCurrency(totalIncome, lang)} | মোট ব্যয়: ${formatCurrency(totalExpense, lang)} | নিট: ${formatCurrency(netBalance, lang)}`}
+          title={
+            mode === 'income'
+              ? 'আয়ের হিসাব বিবরণী (Income Statement)'
+              : mode === 'expense'
+              ? 'ব্যয়ের হিসাব বিবরণী (Expense Statement)'
+              : 'আয় ও ব্যয়ের বিবরণী (Income & Expense Statement)'
+          }
+          subtitle={
+            mode === 'income'
+              ? `মোট আয়: ${formatCurrency(totalIncome, lang)} | মোট এন্ট্রি: ${filteredTransactions.length} টি`
+              : mode === 'expense'
+              ? `মোট ব্যয়: ${formatCurrency(totalExpense, lang)} | মোট এন্ট্রি: ${filteredTransactions.length} টি`
+              : `মোট আয়: ${formatCurrency(totalIncome, lang)} | মোট ব্যয়: ${formatCurrency(totalExpense, lang)} | নিট: ${formatCurrency(netBalance, lang)}`
+          }
         />
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex justify-between items-center">
-          <div>
-            <span className="text-xs font-bold text-slate-400 uppercase">মোট আয়</span>
-            <div className="text-xl font-black text-emerald-700 mt-1">
-              {formatCurrency(totalIncome, lang)}
+      {mode === 'income' ? (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-white p-4 rounded-xl border border-emerald-200 shadow-xs flex justify-between items-center">
+            <div>
+              <span className="text-xs font-bold text-slate-400 uppercase">মোট আয়</span>
+              <div className="text-xl font-black text-emerald-700 mt-1">
+                {formatCurrency(totalIncome, lang)}
+              </div>
+            </div>
+            <div className="p-2.5 rounded-lg bg-emerald-50 text-emerald-700">
+              <TrendingUp className="w-5 h-5" />
             </div>
           </div>
-          <div className="p-2.5 rounded-lg bg-emerald-50 text-emerald-700">
-            <TrendingUp className="w-5 h-5" />
-          </div>
-        </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex justify-between items-center">
-          <div>
-            <span className="text-xs font-bold text-slate-400 uppercase">মোট ব্যয়</span>
-            <div className="text-xl font-black text-rose-600 mt-1">
-              {formatCurrency(totalExpense, lang)}
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex justify-between items-center">
+            <div>
+              <span className="text-xs font-bold text-slate-400 uppercase">মোট আয়ের এন্ট্রি</span>
+              <div className="text-xl font-black text-slate-900 mt-1">
+                {filteredTransactions.length} টি
+              </div>
+            </div>
+            <div className="p-2.5 rounded-lg bg-slate-100 text-slate-700">
+              <Filter className="w-5 h-5" />
             </div>
           </div>
-          <div className="p-2.5 rounded-lg bg-rose-50 text-rose-600">
-            <TrendingDown className="w-5 h-5" />
-          </div>
-        </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex justify-between items-center">
-          <div>
-            <span className="text-xs font-bold text-slate-400 uppercase">নিট লাভ / উদ্বৃত্ত</span>
-            <div className={`text-xl font-black mt-1 ${netBalance >= 0 ? 'text-emerald-800' : 'text-rose-700'}`}>
-              {formatCurrency(netBalance, lang)}
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex justify-between items-center">
+            <div className="min-w-0 pr-2">
+              <span className="text-xs font-bold text-slate-400 uppercase">শীর্ষ আয়ের খাত</span>
+              <div className="text-sm font-black text-emerald-800 mt-1 truncate">
+                {topIncomeCat ? topIncomeCat[0] : 'তথ্য নেই'}
+              </div>
+              {topIncomeCat && (
+                <span className="text-[11px] font-bold text-slate-500">
+                  {formatCurrency(topIncomeCat[1], lang)}
+                </span>
+              )}
+            </div>
+            <div className="p-2.5 rounded-lg bg-emerald-50 text-emerald-700 shrink-0">
+              <TrendingUp className="w-5 h-5" />
             </div>
           </div>
-          <div className={`p-2.5 rounded-lg ${netBalance >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
-            <TrendingUp className="w-5 h-5" />
+        </div>
+      ) : mode === 'expense' ? (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-white p-4 rounded-xl border border-rose-200 shadow-xs flex justify-between items-center">
+            <div>
+              <span className="text-xs font-bold text-slate-400 uppercase">মোট ব্যয়</span>
+              <div className="text-xl font-black text-rose-600 mt-1">
+                {formatCurrency(totalExpense, lang)}
+              </div>
+            </div>
+            <div className="p-2.5 rounded-lg bg-rose-50 text-rose-600">
+              <TrendingDown className="w-5 h-5" />
+            </div>
+          </div>
+
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex justify-between items-center">
+            <div>
+              <span className="text-xs font-bold text-slate-400 uppercase">মোট ব্যয়ের এন্ট্রি</span>
+              <div className="text-xl font-black text-slate-900 mt-1">
+                {filteredTransactions.length} টি
+              </div>
+            </div>
+            <div className="p-2.5 rounded-lg bg-slate-100 text-slate-700">
+              <Filter className="w-5 h-5" />
+            </div>
+          </div>
+
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex justify-between items-center">
+            <div className="min-w-0 pr-2">
+              <span className="text-xs font-bold text-slate-400 uppercase">শীর্ষ ব্যয়ের খাত</span>
+              <div className="text-sm font-black text-rose-700 mt-1 truncate">
+                {topExpenseCat ? topExpenseCat[0] : 'তথ্য নেই'}
+              </div>
+              {topExpenseCat && (
+                <span className="text-[11px] font-bold text-slate-500">
+                  {formatCurrency(topExpenseCat[1], lang)}
+                </span>
+              )}
+            </div>
+            <div className="p-2.5 rounded-lg bg-rose-50 text-rose-600 shrink-0">
+              <TrendingDown className="w-5 h-5" />
+            </div>
           </div>
         </div>
-      </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex justify-between items-center">
+            <div>
+              <span className="text-xs font-bold text-slate-400 uppercase">মোট আয়</span>
+              <div className="text-xl font-black text-emerald-700 mt-1">
+                {formatCurrency(totalIncome, lang)}
+              </div>
+            </div>
+            <div className="p-2.5 rounded-lg bg-emerald-50 text-emerald-700">
+              <TrendingUp className="w-5 h-5" />
+            </div>
+          </div>
 
-      {/* Income & Expense Visual Analytics */}
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex justify-between items-center">
+            <div>
+              <span className="text-xs font-bold text-slate-400 uppercase">মোট ব্যয়</span>
+              <div className="text-xl font-black text-rose-600 mt-1">
+                {formatCurrency(totalExpense, lang)}
+              </div>
+            </div>
+            <div className="p-2.5 rounded-lg bg-rose-50 text-rose-600">
+              <TrendingDown className="w-5 h-5" />
+            </div>
+          </div>
+
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex justify-between items-center">
+            <div>
+              <span className="text-xs font-bold text-slate-400 uppercase">নিট লাভ / উদ্বৃত্ত</span>
+              <div className={`text-xl font-black mt-1 ${netBalance >= 0 ? 'text-emerald-800' : 'text-rose-700'}`}>
+                {formatCurrency(netBalance, lang)}
+              </div>
+            </div>
+            <div className={`p-2.5 rounded-lg ${netBalance >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
+              <TrendingUp className="w-5 h-5" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Visual Analytics */}
       <SectorChartPanel
-        title="আয় ও ব্যয়ের গ্রাফ বিশ্লেষণ"
-        subtitle={`মোট আয়: ${formatCurrency(totalIncome, lang)} • মোট ব্যয়: ${formatCurrency(totalExpense, lang)}`}
+        title={
+          mode === 'income'
+            ? 'আয়ের গ্রাফ বিশ্লেষণ'
+            : mode === 'expense'
+            ? 'ব্যয়ের গ্রাফ বিশ্লেষণ'
+            : 'আয় ও ব্যয়ের গ্রাফ বিশ্লেষণ'
+        }
+        subtitle={
+          mode === 'income'
+            ? `মোট আয়: ${formatCurrency(totalIncome, lang)}`
+            : mode === 'expense'
+            ? `মোট ব্যয়: ${formatCurrency(totalExpense, lang)}`
+            : `মোট আয়: ${formatCurrency(totalIncome, lang)} • মোট ব্যয়: ${formatCurrency(totalExpense, lang)}`
+        }
         className="no-print"
       >
         {(() => {
           const numFmt = db.settings.numberFormat;
           const dateMap = new Map<string, { inc: number; exp: number }>();
           const expCatMap = new Map<string, number>();
+          const incCatMap = new Map<string, number>();
           filteredTransactions.forEach((tx) => {
             const cur = dateMap.get(tx.date) || { inc: 0, exp: 0 };
-            if (tx.type === 'income') cur.inc += tx.amount;
-            else {
+            if (tx.type === 'income') {
+              cur.inc += tx.amount;
+              incCatMap.set(tx.category, (incCatMap.get(tx.category) || 0) + tx.amount);
+            } else {
               cur.exp += tx.amount;
               expCatMap.set(tx.category, (expCatMap.get(tx.category) || 0) + tx.amount);
             }
             dateMap.set(tx.date, cur);
           });
-          const barData = Array.from(dateMap.keys())
-            .sort()
-            .slice(-12)
-            .map((d) => ({
+          const sortedDates = Array.from(dateMap.keys()).sort().slice(-12);
+          const palette = ['#e11d48', '#d97706', '#4f46e5', '#0284c7', '#7c3aed', '#059669'];
+          const incomePalette = ['#059669', '#0284c7', '#4f46e5', '#0d9488', '#d97706', '#7c3aed'];
+
+          if (mode === 'income') {
+            const incBarData = sortedDates.map((d) => ({
               label: d.slice(5),
               value: dateMap.get(d)?.inc || 0,
-              secondaryValue: dateMap.get(d)?.exp || 0,
             }));
-          const palette = ['#e11d48', '#d97706', '#4f46e5', '#0284c7', '#7c3aed', '#059669'];
+            const incSlices = Array.from(incCatMap.entries())
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 6)
+              .map(([label, value], i) => ({ label, value, color: incomePalette[i % incomePalette.length] }));
+            return (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <VerticalBarChart
+                  title="তারিখ অনুযায়ী আয়"
+                  data={incBarData}
+                  primaryLabel="আয়"
+                  primaryColor="#059669"
+                  valueType="currency"
+                  lang={lang}
+                  numFmt={numFmt}
+                />
+                <DonutChartCard
+                  title="খাতভিত্তিক আয়ের বণ্টন"
+                  slices={incSlices}
+                  centerLabel="মোট আয়"
+                  valueType="currency"
+                  lang={lang}
+                  numFmt={numFmt}
+                />
+              </div>
+            );
+          }
+
+          if (mode === 'expense') {
+            const expBarData = sortedDates.map((d) => ({
+              label: d.slice(5),
+              value: dateMap.get(d)?.exp || 0,
+            }));
+            const expSlices = Array.from(expCatMap.entries())
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 6)
+              .map(([label, value], i) => ({ label, value, color: palette[i % palette.length] }));
+            return (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <VerticalBarChart
+                  title="তারিখ অনুযায়ী ব্যয়"
+                  data={expBarData}
+                  primaryLabel="ব্যয়"
+                  primaryColor="#e11d48"
+                  valueType="currency"
+                  lang={lang}
+                  numFmt={numFmt}
+                />
+                <DonutChartCard
+                  title="খাতভিত্তিক ব্যয়ের বণ্টন"
+                  slices={expSlices}
+                  centerLabel="মোট ব্যয়"
+                  valueType="currency"
+                  lang={lang}
+                  numFmt={numFmt}
+                />
+              </div>
+            );
+          }
+
+          const barData = sortedDates.map((d) => ({
+            label: d.slice(5),
+            value: dateMap.get(d)?.inc || 0,
+            secondaryValue: dateMap.get(d)?.exp || 0,
+          }));
           const expSlices = Array.from(expCatMap.entries())
             .sort((a, b) => b[1] - a[1])
             .slice(0, 6)
@@ -635,32 +852,34 @@ export const IncomeExpenseManager: React.FC = () => {
 
       {/* Filter and Tab Bar */}
       <div className="no-print bg-white p-3 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap gap-3 items-center">
-        <div className="flex space-x-1 bg-slate-100 p-1 rounded-xl">
-          <button
-            onClick={() => setActiveType('all')}
-            className={`px-3 py-1 text-xs font-bold rounded-lg transition ${
-              activeType === 'all' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-            }`}
-          >
-            সব লেনদেন
-          </button>
-          <button
-            onClick={() => setActiveType('income')}
-            className={`px-3 py-1 text-xs font-bold rounded-lg transition ${
-              activeType === 'income' ? 'bg-emerald-700 text-white shadow-xs' : 'text-slate-600'
-            }`}
-          >
-            শুধু আয়
-          </button>
-          <button
-            onClick={() => setActiveType('expense')}
-            className={`px-3 py-1 text-xs font-bold rounded-lg transition ${
-              activeType === 'expense' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600'
-            }`}
-          >
-            শুধু ব্যয়
-          </button>
-        </div>
+        {mode === 'all' && (
+          <div className="flex space-x-1 bg-slate-100 p-1 rounded-xl">
+            <button
+              onClick={() => setActiveType('all')}
+              className={`px-3 py-1 text-xs font-bold rounded-lg transition ${
+                activeType === 'all' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+              }`}
+            >
+              সব লেনদেন
+            </button>
+            <button
+              onClick={() => setActiveType('income')}
+              className={`px-3 py-1 text-xs font-bold rounded-lg transition ${
+                activeType === 'income' ? 'bg-emerald-700 text-white shadow-xs' : 'text-slate-600'
+              }`}
+            >
+              শুধু আয়
+            </button>
+            <button
+              onClick={() => setActiveType('expense')}
+              className={`px-3 py-1 text-xs font-bold rounded-lg transition ${
+                activeType === 'expense' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600'
+              }`}
+            >
+              শুধু ব্যয়
+            </button>
+          </div>
+        )}
 
         <div className="flex-1 min-w-[220px] relative">
           {selectedFilterParty ? (
@@ -835,9 +1054,23 @@ export const IncomeExpenseManager: React.FC = () => {
             </tbody>
             <tfoot className="bg-slate-100 font-bold border-t text-slate-900">
               <tr>
-                <td colSpan={5} className="px-2 py-2.5 text-right">নিট ব্যালেন্স:</td>
-                <td className="px-2 py-2.5 text-right font-black text-sm whitespace-nowrap">
-                  {formatCurrency(netBalance, lang)}
+                <td colSpan={5} className="px-2 py-2.5 text-right">
+                  {mode === 'income' ? 'সর্বমোট আয়:' : mode === 'expense' ? 'সর্বমোট ব্যয়:' : 'নিট ব্যালেন্স:'}
+                </td>
+                <td
+                  className={`px-2 py-2.5 text-right font-black text-sm whitespace-nowrap ${
+                    mode === 'income'
+                      ? 'text-emerald-700'
+                      : mode === 'expense'
+                      ? 'text-rose-600'
+                      : ''
+                  }`}
+                >
+                  {mode === 'income'
+                    ? `+ ${formatCurrency(totalIncome, lang)}`
+                    : mode === 'expense'
+                    ? `- ${formatCurrency(totalExpense, lang)}`
+                    : formatCurrency(netBalance, lang)}
                 </td>
                 <td className="px-2 py-2.5 no-print"></td>
               </tr>
