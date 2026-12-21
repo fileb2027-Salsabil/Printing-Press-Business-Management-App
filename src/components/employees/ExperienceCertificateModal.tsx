@@ -19,6 +19,7 @@ import {
   detectRolePreset,
   formatCertDate,
   getCompanyInitials,
+  getDefaultAppreciationNote,
   getResponsibilitiesPreset,
 } from '../../utils/experienceCertificateTemplates';
 import { validateAndProcessImage } from '../../utils/imageUpload';
@@ -220,14 +221,16 @@ const SignatureSealBlock: React.FC<SignatureSealBlockProps> = ({
   const isCenter = sealPosition === 'center' && showSeal && showSig;
   const isOverlap = sealPosition === 'overlap' && showSeal && showSig;
 
+  const sealPixelSize = isBeside ? 104 : isCenter ? 88 : 92;
+
   const sealNode = showSeal ? (
     useUploadedSeal ? (
       <img
         src={settings.ownerSealUrl}
         alt="Official Seal"
         style={{
-          width: isCenter ? '122px' : '126px',
-          height: isCenter ? '122px' : '126px',
+          width: `${sealPixelSize}px`,
+          height: `${sealPixelSize}px`,
           objectFit: 'contain',
           mixBlendMode: 'multiply',
           transform: isCenter ? 'rotate(-3deg)' : 'rotate(-5deg)',
@@ -235,13 +238,13 @@ const SignatureSealBlock: React.FC<SignatureSealBlockProps> = ({
         }}
       />
     ) : (
-      <div style={{ transform: isCenter ? 'rotate(-3deg)' : 'rotate(-6deg)', opacity: isCenter ? 0.82 : 0.92 }}>
+      <div style={{ transform: isCenter ? 'rotate(-3deg)' : 'rotate(-5deg)', opacity: isCenter ? 0.8 : 0.92 }}>
         <AutoCircularSeal
           topText={data.autoSealTopText || (data.companyName || 'COMPANY').toUpperCase()}
           centerText={data.autoSealCenterText || getCompanyInitials(data.companyName)}
           bottomText={data.autoSealBottomText || ''}
           color={sealColor}
-          size={isCenter ? 122 : 128}
+          size={sealPixelSize}
           uid={uid}
         />
       </div>
@@ -254,35 +257,47 @@ const SignatureSealBlock: React.FC<SignatureSealBlockProps> = ({
         display: 'flex',
         alignItems: 'flex-end',
         justifyContent: 'flex-start',
-        gap: showSeal && isBeside ? '84px' : '0px',
+        gap: showSeal && isBeside ? '56px' : '0px',
         position: 'relative',
         fontFamily: fontSans,
       }}
     >
-      {/* Signature Column */}
-      <div style={{ position: 'relative', width: '260px', flexShrink: 0 }}>
+      {/* Signature Column — shrink-wraps cleanly to owner name/title width */}
+      <div
+        style={{
+          position: 'relative',
+          display: 'inline-flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          textAlign: 'center',
+          minWidth: '148px',
+          maxWidth: '220px',
+          flexShrink: 0,
+        }}
+      >
         <p
           style={{
-            fontSize: '15px',
+            fontSize: '14.5px',
             lineHeight: 1.45,
             color: '#0f172a',
-            margin: '0 0 8px 0',
+            margin: '0 0 6px 0',
             fontWeight: 500,
+            textAlign: 'center',
+            width: '100%',
           }}
         >
           {data.sincerelyLabel}
         </p>
 
-        {/* Signature + optional centered/overlapping seal */}
+        {/* Signature + optional centered/overlapping seal matched to owner name width */}
         <div
           style={{
             position: 'relative',
-            height: isCenter ? '78px' : '64px',
-            width: '260px',
+            height: isCenter ? '66px' : '56px',
+            width: '100%',
             display: 'flex',
             alignItems: 'flex-end',
-            justifyContent: isCenter ? 'center' : 'flex-start',
-            paddingLeft: isCenter ? '0px' : '6px',
+            justifyContent: 'center',
             boxSizing: 'border-box',
           }}
         >
@@ -291,17 +306,18 @@ const SignatureSealBlock: React.FC<SignatureSealBlockProps> = ({
               src={settings.ownerSignatureUrl}
               alt="Owner Signature"
               style={{
-                maxHeight: '58px',
-                maxWidth: '210px',
+                maxHeight: '48px',
+                maxWidth: '100%',
                 objectFit: 'contain',
                 mixBlendMode: 'multiply',
                 position: 'relative',
                 zIndex: 3,
                 display: 'block',
+                margin: '0 auto',
               }}
             />
           )}
-          {showSig && !hasUploadedSig && <div style={{ height: '50px', width: '180px' }} />}
+          {showSig && !hasUploadedSig && <div style={{ height: '42px', width: '100%' }} />}
 
           {isCenter && sealNode && (
             <div
@@ -322,8 +338,8 @@ const SignatureSealBlock: React.FC<SignatureSealBlockProps> = ({
             <div
               style={{
                 position: 'absolute',
-                left: '115px',
-                bottom: '-22px',
+                right: '-24px',
+                bottom: '-18px',
                 zIndex: 2,
                 pointerEvents: 'none',
                 opacity: 0.85,
@@ -336,7 +352,7 @@ const SignatureSealBlock: React.FC<SignatureSealBlockProps> = ({
 
         <div
           style={{
-            width: '260px',
+            width: '100%',
             borderTop: `1.5px solid ${borderColor}`,
             marginTop: '4px',
             marginBottom: '6px',
@@ -344,19 +360,28 @@ const SignatureSealBlock: React.FC<SignatureSealBlockProps> = ({
             zIndex: 4,
           }}
         />
-        <div style={{ lineHeight: 1.42, position: 'relative', zIndex: 4 }}>
+        <div
+          style={{
+            lineHeight: 1.4,
+            position: 'relative',
+            zIndex: 4,
+            textAlign: 'center',
+            paddingLeft: '6px',
+            paddingRight: '6px',
+          }}
+        >
           {data.signatoryName && (
-            <p style={{ fontSize: '15.5px', fontWeight: 700, color: accentColor, margin: '0 0 1px 0' }}>
+            <p style={{ fontSize: '15px', fontWeight: 700, color: accentColor, margin: '0 0 1px 0', whiteSpace: 'nowrap' }}>
               {data.signatoryName}
             </p>
           )}
           {data.signatoryTitle && (
-            <p style={{ fontSize: '13.5px', fontWeight: 500, color: mutedColor, margin: '0 0 1px 0' }}>
+            <p style={{ fontSize: '12.5px', fontWeight: 500, color: mutedColor, margin: '0 0 1px 0', whiteSpace: 'nowrap' }}>
               {data.signatoryTitle}
             </p>
           )}
           {data.signatoryCompany && (
-            <p style={{ fontSize: '13.5px', fontWeight: 600, color: mutedColor, margin: 0 }}>
+            <p style={{ fontSize: '12.5px', fontWeight: 600, color: mutedColor, margin: 0, whiteSpace: 'nowrap' }}>
               {data.signatoryCompany}
             </p>
           )}
@@ -370,7 +395,7 @@ const SignatureSealBlock: React.FC<SignatureSealBlockProps> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            marginBottom: '2px',
+            marginBottom: '8px',
             flexShrink: 0,
           }}
         >
@@ -497,9 +522,9 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
     </div>
   );
 
-  // Reusable salutation (underline never slices through glyphs)
-  const salutationText = (color: string, mb = '18px', centered = true) => (
-    <div style={{ textAlign: centered ? 'center' : 'left', marginBottom: mb }}>
+  // Reusable salutation — always mathematically centered across the page
+  const salutationText = (color: string, mb = '18px', _centered = true) => (
+    <div style={{ width: '100%', display: 'flex', justifyContent: 'center', textAlign: 'center', marginBottom: mb }}>
       <span
         style={{
           display: 'inline-block',
@@ -513,6 +538,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
           textDecorationThickness: '1.6px',
           letterSpacing: isBn ? '0.2px' : '0.8px',
           whiteSpace: 'nowrap',
+          textAlign: 'center',
         }}
       >
         {data.salutation}
@@ -596,6 +622,21 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
           }}
         >
           {data.closingParagraph1}
+        </p>
+      )}
+      {data.includeAppreciationNote && (data.appreciationNote || '').trim() && (
+        <p
+          style={{
+            fontSize: compact ? '14px' : '14.8px',
+            lineHeight: isBn ? 1.65 : 1.54,
+            margin: '0 0 10px 0',
+            textAlign: 'justify',
+            whiteSpace: 'pre-line',
+            fontStyle: isBn ? 'normal' : 'italic',
+            fontWeight: isBn ? 500 : 400,
+          }}
+        >
+          {data.appreciationNote}
         </p>
       )}
       {data.closingParagraph2 && (
@@ -726,8 +767,8 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
 
           {refDateRow('#0f172a', '20px')}
 
-          {/* Rounded Navy Pill Heading */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '18px' }}>
+          {/* Rounded Navy Pill Heading — centered across the full page width */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '14px', width: '100%', marginBottom: '18px' }}>
             <div style={{ flex: 1, height: '2px', backgroundColor: '#0284c7' }} />
             <div
               style={{
@@ -743,6 +784,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
                 textAlign: 'center',
                 whiteSpace: 'nowrap',
                 flexShrink: 0,
+                margin: '0 auto',
               }}
             >
               {data.heading}
@@ -1033,7 +1075,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
 
             {refDateRow('#64748b', '24px')}
 
-            <div style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px', textAlign: 'center', width: '100%' }}>
               <div
                 style={{
                   fontSize: isBn ? '24px' : '27px',
@@ -1042,12 +1084,13 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
                   color: '#0f172a',
                   letterSpacing: isBn ? '0' : '1px',
                   fontFamily: fontSans,
+                  textAlign: 'center',
                 }}
               >
                 {data.heading}
               </div>
-              <div style={{ width: '74px', height: '4px', backgroundColor: '#2563eb', marginTop: '8px', marginBottom: '14px', borderRadius: '2px' }} />
-              {salutationText('#334155', '0px', false)}
+              <div style={{ width: '74px', height: '4px', backgroundColor: '#2563eb', margin: '8px auto 14px auto', borderRadius: '2px' }} />
+              {salutationText('#334155', '0px', true)}
             </div>
 
             {commonBodyContent('#2563eb', '#1e293b', false)}
@@ -1813,6 +1856,8 @@ export const ExperienceCertificateModal: React.FC<ExperienceCertificateModalProp
       sealAndSignatureMode: data.sealAndSignatureMode,
       sealSource: data.sealSource,
       sealPosition: data.sealPosition,
+      includeAppreciationNote: Boolean(data.includeAppreciationNote),
+      appreciationNote: getDefaultAppreciationNote(nextLang),
       introParagraph: buildDefaultIntroParagraph({
         language: nextLang,
         employeeName: data.employeeName || employee.name,
@@ -1836,6 +1881,8 @@ export const ExperienceCertificateModal: React.FC<ExperienceCertificateModalProp
       sealAndSignatureMode: data.sealAndSignatureMode,
       sealSource: data.sealSource,
       sealPosition: data.sealPosition,
+      includeAppreciationNote: Boolean(data.includeAppreciationNote),
+      appreciationNote: getDefaultAppreciationNote(data.language),
       introParagraph: buildDefaultIntroParagraph({
         language: data.language,
         employeeName: data.employeeName || employee.name,
@@ -2752,6 +2799,36 @@ ${styles}
                         onChange={(e) => setData((p) => ({ ...p, closingParagraph1: e.target.value }))}
                         className="w-full border rounded-lg px-2 py-1 text-xs"
                       />
+                    </div>
+                    <div className="p-2.5 rounded-lg border border-emerald-200 bg-emerald-50/60 space-y-1.5">
+                      <label className="flex items-center space-x-2 text-[11px] font-bold text-emerald-950 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(data.includeAppreciationNote)}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            setData((p) => ({
+                              ...p,
+                              includeAppreciationNote: checked,
+                              appreciationNote:
+                                (p.appreciationNote || '').trim()
+                                  ? p.appreciationNote
+                                  : getDefaultAppreciationNote(p.language),
+                            }));
+                          }}
+                          className="rounded border-emerald-400 text-emerald-700"
+                        />
+                        <span>কাজে সন্তুষ্টি ও বিদায়ে দুঃখ প্রকাশ যুক্ত করুন (ঐচ্ছিক)</span>
+                      </label>
+                      {data.includeAppreciationNote && (
+                        <textarea
+                          rows={2}
+                          value={data.appreciationNote || ''}
+                          onChange={(e) => setData((p) => ({ ...p, appreciationNote: e.target.value }))}
+                          placeholder={getDefaultAppreciationNote(data.language)}
+                          className="w-full border border-emerald-300 bg-white rounded-lg px-2 py-1 text-xs"
+                        />
+                      )}
                     </div>
                     <div>
                       <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">প্রদানের উদ্দেশ্য</label>

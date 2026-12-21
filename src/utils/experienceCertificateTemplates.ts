@@ -342,6 +342,13 @@ export function buildDefaultIntroParagraph(params: {
   return `This is to certify that Mr. ${emp}, son of ${fatherBlank}, was employed at ${comp} as a ${desig} from ${fDate} to ${tDate}.`;
 }
 
+export function getDefaultAppreciationNote(language: Language): string {
+  if (language === 'bn') {
+    return 'তাঁর কর্মদক্ষতা, সততা ও আন্তরিক অবদানে আমাদের প্রতিষ্ঠান অত্যন্ত সন্তুষ্ট ও আনন্দিত; তাঁর মতো একজন নিষ্ঠাবান সহকর্মীর বিদায়ে আমরা আন্তরিকভাবে দুঃখিত।';
+  }
+  return 'Our organization is genuinely pleased with and appreciative of his dedication, performance, and valuable contributions, and we are truly sorry to see such a sincere colleague leave.';
+}
+
 export function generateDefaultRefNo(companyName: string, employee: Employee, issueDate: string): string {
   const initials = getCompanyInitials(companyName).replace(/[^A-Za-z0-9]/g, '') || 'EC';
   const ym = (issueDate || new Date().toISOString().split('T')[0]).slice(0, 7);
@@ -416,16 +423,18 @@ export function createDefaultCertificateData(
     responsibilities: getResponsibilitiesPreset(preset, language),
     closingParagraph1:
       language === 'bn'
-        ? 'কর্মকালীন সময়ে তিনি অত্যন্ত দায়িত্বশীলতা, নিষ্ঠা, সততা এবং পেশাদারিত্বের সাথে তাঁর অর্পিত দায়িত্ব পালন করেছেন। প্রতিষ্ঠানে তাঁর আচরণ ও চরিত্র সন্তোষজনক ছিল।'
-        : 'During his employment, he has demonstrated responsibility, dedication, honesty, and professionalism in carrying out his duties. His conduct and character were found to be satisfactory.',
+        ? 'কর্মকালীন সময়ে তিনি অত্যন্ত দায়িত্বশীলতা, নিষ্ঠা, সততা এবং পেশাদারিত্বের সাথে তাঁর অর্পিত দায়িত্ব পালন করেছেন। প্রতিষ্ঠানে তাঁর আচরণ, নিয়মানুবর্তিতা ও চারিত্রিক গুণাবলি ছিল অত্যন্ত প্রশংসনীয় ও সন্তোষজনক।'
+        : 'Throughout his tenure, he has consistently demonstrated exemplary responsibility, dedication, integrity, and professionalism in carrying out his duties. His conduct, discipline, and character were found to be highly commendable.',
+    includeAppreciationNote: false,
+    appreciationNote: getDefaultAppreciationNote(language),
     closingParagraph2:
       language === 'bn'
-        ? 'তাঁর অনুরোধক্রমে চাকরি ও অন্যান্য পেশাগত প্রয়োজনে এই অভিজ্ঞতার সনদপত্র প্রদান করা হলো।'
-        : 'This certificate is issued upon his request for employment and other professional purposes.',
+        ? 'তাঁর অনুরোধক্রমে চাকরি ও অন্যান্য পেশাগত প্রয়োজনে এই কর্মঅভিজ্ঞতার সনদপত্র প্রদান করা হলো।'
+        : 'This certificate is issued upon his request for future employment and other professional purposes.',
     wishLine:
       language === 'bn'
-        ? 'আমরা তাঁর উজ্জ্বল ভবিষ্যৎ ও উত্তরোত্তর সাফল্য কামনা করি।'
-        : 'We wish him every success in his future career.',
+        ? 'আমরা তাঁর উজ্জ্বল ভবিষ্যৎ, সুস্বাস্থ্য ও উত্তরোত্তর সাফল্য কামনা করি।'
+        : 'We wholeheartedly wish him every success and prosperity in his future endeavors.',
     sincerelyLabel: language === 'bn' ? 'বিনীত,' : 'Sincerely,',
     signatoryName: settings.owner?.name || '',
     signatoryTitle: language === 'bn' ? 'মালিক / স্বত্বাধিকারী' : 'Owner / Proprietor',

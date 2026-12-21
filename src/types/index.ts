@@ -265,6 +265,8 @@ export interface ExperienceCertificateData {
   responsibilities: string[];
   closingParagraph1: string;
   closingParagraph2: string;
+  includeAppreciationNote?: boolean;
+  appreciationNote?: string;
   wishLine: string;
   sincerelyLabel: string;
   signatoryName: string;
