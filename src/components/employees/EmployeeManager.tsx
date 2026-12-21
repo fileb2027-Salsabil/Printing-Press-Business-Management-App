@@ -30,13 +30,19 @@ import {
   CheckCircle2,
   CreditCard,
   X,
+  Award,
+  UserMinus,
+  RotateCcw,
 } from 'lucide-react';
 import { PhoneLink } from '../common/PhoneLink';
 import { EmployeeIdCardModal } from './EmployeeIdCardModal';
+import { EmployeeResignationModal } from './EmployeeResignationModal';
+import { ExperienceCertificateModal } from './ExperienceCertificateModal';
 
 export const EmployeeManager: React.FC = () => {
   const {
     db,
+    updateSettings,
     addEmployee,
     updateEmployee,
     deleteEmployee,
@@ -63,6 +69,9 @@ export const EmployeeManager: React.FC = () => {
   const [advanceSuccessMessage, setAdvanceSuccessMessage] = useState<string | null>(null);
   const [selectedAdvanceSlip, setSelectedAdvanceSlip] = useState<EmployeeAdvance | null>(null);
   const [selectedCardEmp, setSelectedCardEmp] = useState<Employee | null>(null);
+  const [selectedCertEmp, setSelectedCertEmp] = useState<Employee | null>(null);
+  const [empToResign, setEmpToResign] = useState<Employee | null>(null);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [duplicateMatches, setDuplicateMatches] = useState<DuplicateMatchItem[]>([]);
   const [duplicateModalTitle, setDuplicateModalTitle] = useState<string | undefined>(undefined);
   const [duplicateModalSubtitle, setDuplicateModalSubtitle] = useState<string | undefined>(undefined);
@@ -303,10 +312,69 @@ export const EmployeeManager: React.FC = () => {
     executeCreateAdvance();
   };
 
+  const handleConfirmResignation = (payload: {
+    resignationDate: string;
+    resignationReason: string;
+    resignationNotes: string;
+    finalSettlementDone: boolean;
+    openCertificateAfter: boolean;
+  }) => {
+    if (!empToResign || isReadOnly) return;
+    const targetEmp = empToResign;
+    const updatedEmp: Employee = {
+      ...targetEmp,
+      isActive: false,
+      resignationDate: payload.resignationDate,
+      resignationReason: payload.resignationReason,
+      resignationNotes: payload.resignationNotes,
+      finalSettlementDone: payload.finalSettlementDone,
+    };
+    updateEmployee(targetEmp.id, {
+      isActive: false,
+      resignationDate: payload.resignationDate,
+      resignationReason: payload.resignationReason,
+      resignationNotes: payload.resignationNotes,
+      finalSettlementDone: payload.finalSettlementDone,
+    });
+    setEmpToResign(null);
+    if (payload.openCertificateAfter) {
+      setSelectedCertEmp(updatedEmp);
+    }
+  };
+
+  const handleReactivateEmployee = (emp: Employee) => {
+    if (isReadOnly) return;
+    updateEmployee(emp.id, {
+      isActive: true,
+    });
+  };
+
+  const handleSaveCertificateData = (employeeId: string, certData: any) => {
+    if (isReadOnly) return;
+    updateEmployee(employeeId, {
+      experienceCertificate: certData,
+    });
+    setSelectedCertEmp((prev) =>
+      prev && prev.id === employeeId ? { ...prev, experienceCertificate: certData } : prev
+    );
+  };
+
+  const handleUpdateSettingsSeal = (sealDataUrl: string) => {
+    if (isReadOnly) return;
+    updateSettings({
+      ...db.settings,
+      ownerSealUrl: sealDataUrl,
+    });
+  };
+
   const filteredEmployees = sortEmployeesByDesignation(
-    db.employees.filter((e) =>
-      matchesAnyField([e.name, e.employeeId, e.designation, e.phone], search)
-    )
+    db.employees.filter((e) => {
+      const matchSearch = matchesAnyField([e.name, e.employeeId, e.designation, e.phone], search);
+      if (!matchSearch) return false;
+      if (statusFilter === 'active') return e.isActive;
+      if (statusFilter === 'inactive') return !e.isActive;
+      return true;
+    })
   );
 
   // If viewing employee advance slip
@@ -417,7 +485,7 @@ export const EmployeeManager: React.FC = () => {
             <span>কর্মচারী তালিকায় ফিরে যান</span>
           </button>
 
-          <div className="flex space-x-2">
+          <div className="flex flex-wrap gap-2">
             <button
               onClick={() => setSelectedCardEmp(selectedEmployee)}
               className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold flex items-center space-x-1.5 shadow-xs"
@@ -426,6 +494,33 @@ export const EmployeeManager: React.FC = () => {
               <CreditCard className="w-4 h-4" />
               <span>আইডি কার্ড তৈরি</span>
             </button>
+            <button
+              onClick={() => setSelectedCertEmp(selectedEmployee)}
+              className="px-3.5 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-lg text-xs font-bold flex items-center space-x-1.5 shadow-xs"
+              title="বাংলা ও ইংরেজি অভিজ্ঞতার সার্টিফিকেট তৈরি ও প্রিন্ট করুন"
+            >
+              <Award className="w-4 h-4" />
+              <span>অভিজ্ঞতার সার্টিফিকেট</span>
+            </button>
+            {!isReadOnly && selectedEmployee.isActive && (
+              <button
+                onClick={() => setEmpToResign(selectedEmployee)}
+                className="px-3 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold flex items-center space-x-1.5 shadow-xs"
+                title="চাকরি ছেড়ে দিলে অব্যাহতি দিন (হাজিরা ও সক্রিয় হিসাব স্থগিত হবে)"
+              >
+                <UserMinus className="w-4 h-4" />
+                <span>অব্যাহতি / বিদায়</span>
+              </button>
+            )}
+            {!isReadOnly && !selectedEmployee.isActive && (
+              <button
+                onClick={() => handleReactivateEmployee(selectedEmployee)}
+                className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center space-x-1.5 shadow-xs"
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span>পুনরায় সচল করুন</span>
+              </button>
+            )}
             {!isReadOnly && (
               <button
                 onClick={handleOpenNewAdvance}
@@ -444,6 +539,31 @@ export const EmployeeManager: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {!selectedEmployee.isActive && (
+          <div className="no-print p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-950">
+            <div className="space-y-0.5">
+              <p className="font-bold flex items-center space-x-1.5">
+                <UserMinus className="w-4 h-4 text-amber-700" />
+                <span>এই কর্মচারী অব্যাহতিপ্রাপ্ত / নিষ্ক্রিয় (হাজিরা ও সচল হিসাব স্থগিত)</span>
+              </p>
+              <p className="text-[11px] text-amber-800">
+                {selectedEmployee.resignationDate ? `শেষ কর্মদিবস: ${formatDate(selectedEmployee.resignationDate, lang)}` : 'বিদায়ের তারিখ উল্লেখ নেই'}
+                {selectedEmployee.resignationReason ? ` • কারণ: ${selectedEmployee.resignationReason}` : ''}
+                {selectedEmployee.finalSettlementDone ? ' • চূড়ান্ত হিসাব সম্পন্ন' : ''}
+                {selectedEmployee.resignationNotes ? ` • মন্তব্য: ${selectedEmployee.resignationNotes}` : ''}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedCertEmp(selectedEmployee)}
+              className="px-3 py-1.5 bg-sky-700 hover:bg-sky-800 text-white rounded-lg text-[11px] font-bold flex items-center space-x-1 shrink-0"
+            >
+              <Award className="w-3.5 h-3.5" />
+              <span>{selectedEmployee.experienceCertificate ? 'সার্টিফিকেট দেখুন / এডিট' : 'সার্টিফিকেট দিন (ঐচ্ছিক)'}</span>
+            </button>
+          </div>
+        )}
 
         <div className="print-only">
           <PrintHeader
@@ -969,6 +1089,37 @@ export const EmployeeManager: React.FC = () => {
           </div>
         )}
 
+        <EmployeeResignationModal
+          isOpen={!!empToResign}
+          employee={empToResign}
+          advanceBalance={empToResign ? getEmployeeAdvanceBalance(empToResign.id) : 0}
+          employeeDueBalance={empToResign ? getEmployeeDueBalance(empToResign.id) : 0}
+          lang={lang}
+          onConfirm={handleConfirmResignation}
+          onCancel={() => setEmpToResign(null)}
+        />
+
+        {selectedCertEmp && (
+          <ExperienceCertificateModal
+            isOpen={!!selectedCertEmp}
+            employee={selectedCertEmp}
+            settings={db.settings}
+            isReadOnly={isReadOnly}
+            onSaveCertificate={handleSaveCertificateData}
+            onUpdateSettingsSeal={handleUpdateSettingsSeal}
+            onClose={() => setSelectedCertEmp(null)}
+          />
+        )}
+
+        {selectedCardEmp && (
+          <EmployeeIdCardModal
+            employee={selectedCardEmp}
+            settings={db.settings}
+            isOpen={!!selectedCardEmp}
+            onClose={() => setSelectedCardEmp(null)}
+          />
+        )}
+
         <DuplicateConfirmModal
           isOpen={duplicateMatches.length > 0}
           title={duplicateModalTitle}
@@ -1012,16 +1163,38 @@ export const EmployeeManager: React.FC = () => {
         )}
       </div>
 
-      {/* Search */}
-      <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs flex items-center space-x-3">
-        <Search className="w-4 h-4 text-slate-400 shrink-0 ml-2" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="কর্মচারীর নাম, পদবি বা আইডি দিয়ে খুঁজুন..."
-          className="w-full text-xs outline-none bg-transparent"
-        />
+      {/* Search & Status Filter */}
+      <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center gap-2.5">
+        <div className="flex items-center space-x-3 flex-1">
+          <Search className="w-4 h-4 text-slate-400 shrink-0 ml-2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="কর্মচারীর নাম, পদবি বা আইডি দিয়ে খুঁজুন..."
+            className="w-full text-xs outline-none bg-transparent"
+          />
+        </div>
+        <div className="flex items-center gap-1 shrink-0 border-t sm:border-t-0 sm:border-l border-slate-200 pt-2 sm:pt-0 sm:pl-2.5">
+          {[
+            { id: 'all', label: `সবাই (${db.employees.length})` },
+            { id: 'active', label: `সচল (${db.employees.filter((e) => e.isActive).length})` },
+            { id: 'inactive', label: `প্রাক্তন (${db.employees.filter((e) => !e.isActive).length})` },
+          ].map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setStatusFilter(f.id as any)}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
+                statusFilter === f.id
+                  ? 'bg-slate-900 text-white'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Visual Analytics */}
@@ -1120,10 +1293,15 @@ export const EmployeeManager: React.FC = () => {
                           {emp.name}
                         </h3>
                         <p className="text-xs text-slate-500 font-semibold">{emp.designation}</p>
+                        {!emp.isActive && (
+                          <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold">
+                            প্রাক্তন কর্মী{emp.resignationDate ? ` • ${formatDate(emp.resignationDate, lang)}` : ''}
+                          </span>
+                        )}
                       </div>
                     </div>
 
-                    <div className="flex space-x-1">
+                    <div className="flex flex-wrap justify-end gap-0.5">
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
@@ -1134,6 +1312,40 @@ export const EmployeeManager: React.FC = () => {
                       >
                         <CreditCard className="w-3.5 h-3.5 text-emerald-600" />
                       </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedCertEmp(emp);
+                        }}
+                        className="p-1.5 text-slate-400 hover:text-sky-700 hover:bg-sky-50 rounded-md transition"
+                        title="অভিজ্ঞতার সার্টিফিকেট (বাংলা / ইংরেজি)"
+                      >
+                        <Award className="w-3.5 h-3.5 text-sky-600" />
+                      </button>
+                      {!isReadOnly && emp.isActive && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEmpToResign(emp);
+                          }}
+                          className="p-1.5 text-slate-400 hover:text-amber-700 hover:bg-amber-50 rounded-md transition"
+                          title="অব্যাহতি / চাকরি ছেড়ে দেওয়া"
+                        >
+                          <UserMinus className="w-3.5 h-3.5 text-amber-600" />
+                        </button>
+                      )}
+                      {!isReadOnly && !emp.isActive && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleReactivateEmployee(emp);
+                          }}
+                          className="p-1.5 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-md transition"
+                          title="পুনরায় সচল করুন"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5 text-emerald-600" />
+                        </button>
+                      )}
                       {!isReadOnly && (
                         <>
                           <button
@@ -1401,6 +1613,30 @@ export const EmployeeManager: React.FC = () => {
         }}
         onCancel={() => setAdvanceToDelete(null)}
       />
+
+      {/* Employee Resignation / Offboarding Modal */}
+      <EmployeeResignationModal
+        isOpen={!!empToResign}
+        employee={empToResign}
+        advanceBalance={empToResign ? getEmployeeAdvanceBalance(empToResign.id) : 0}
+        employeeDueBalance={empToResign ? getEmployeeDueBalance(empToResign.id) : 0}
+        lang={lang}
+        onConfirm={handleConfirmResignation}
+        onCancel={() => setEmpToResign(null)}
+      />
+
+      {/* Experience Certificate Modal */}
+      {selectedCertEmp && (
+        <ExperienceCertificateModal
+          isOpen={!!selectedCertEmp}
+          employee={selectedCertEmp}
+          settings={db.settings}
+          isReadOnly={isReadOnly}
+          onSaveCertificate={handleSaveCertificateData}
+          onUpdateSettingsSeal={handleUpdateSettingsSeal}
+          onClose={() => setSelectedCertEmp(null)}
+        />
+      )}
 
       {/* Employee ID Card Generator Modal */}
       {selectedCardEmp && (

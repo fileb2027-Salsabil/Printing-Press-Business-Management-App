@@ -16,6 +16,7 @@ import {
   Lock,
   PenTool,
   Trash2,
+  Stamp,
 } from 'lucide-react';
 
 export const SettingsManager: React.FC = () => {
@@ -73,7 +74,7 @@ export const SettingsManager: React.FC = () => {
   };
 
   const handleSignatureUpload = async (
-    role: 'preparedBySignatureUrl' | 'managerSignatureUrl' | 'ownerSignatureUrl',
+    role: 'preparedBySignatureUrl' | 'managerSignatureUrl' | 'ownerSignatureUrl' | 'ownerSealUrl',
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
     if (isReadOnly) return;
@@ -81,10 +82,16 @@ export const SettingsManager: React.FC = () => {
     if (!file) return;
     try {
       setImageError(null);
-      const res = await validateAndProcessImage(file, 2 * 1024 * 1024, 420, 160);
+      const isSeal = role === 'ownerSealUrl';
+      const res = await validateAndProcessImage(
+        file,
+        2 * 1024 * 1024,
+        isSeal ? 400 : 420,
+        isSeal ? 400 : 160
+      );
       setForm((prev) => ({ ...prev, [role]: res.dataUrl }));
     } catch (err: any) {
-      setImageError(err.message || 'স্বাক্ষরের ছবি আপলোড ব্যর্থ হয়েছে');
+      setImageError(err.message || (role === 'ownerSealUrl' ? 'সিলের ছবি আপলোড ব্যর্থ হয়েছে' : 'স্বাক্ষরের ছবি আপলোড ব্যর্থ হয়েছে'));
     }
   };
 
@@ -308,7 +315,7 @@ export const SettingsManager: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Preparer Signature */}
               <div className="p-3.5 border border-slate-200 rounded-xl bg-slate-50/70 space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -402,7 +409,7 @@ export const SettingsManager: React.FC = () => {
               {/* Owner Signature */}
               <div className="p-3.5 border border-slate-200 rounded-xl bg-slate-50/70 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-emerald-800">মালিক / স্বত্বাধিকারীর স্বাক্ষর</span>
+                  <span className="text-xs font-bold text-emerald-800">মালিকের স্বাক্ষর</span>
                   {form.ownerSignatureUrl && !isReadOnly && (
                     <button
                       type="button"
@@ -436,6 +443,52 @@ export const SettingsManager: React.FC = () => {
                       type="file"
                       accept="image/*"
                       onChange={(e) => handleSignatureUpload('ownerSignatureUrl', e)}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
+
+              {/* Owner / Company Official Seal */}
+              <div className="p-3.5 border border-blue-200 rounded-xl bg-blue-50/50 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-blue-900 flex items-center space-x-1">
+                    <Stamp className="w-3.5 h-3.5 text-blue-700" />
+                    <span>মালিকের সিল (Stamp)</span>
+                  </span>
+                  {form.ownerSealUrl && !isReadOnly && (
+                    <button
+                      type="button"
+                      onClick={() => setForm((prev) => ({ ...prev, ownerSealUrl: '' }))}
+                      className="text-[10px] font-bold text-rose-600 hover:underline flex items-center space-x-0.5"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>মুছুন</span>
+                    </button>
+                  )}
+                </div>
+                <p className="text-[10px] text-blue-700 truncate">
+                  সার্টিফিকেট ও প্রিন্টে স্বাক্ষরের সাথে/আলাদা
+                </p>
+                <div className="h-16 border border-dashed border-blue-300 rounded-lg bg-white flex items-center justify-center overflow-hidden p-1">
+                  {form.ownerSealUrl ? (
+                    <img
+                      src={form.ownerSealUrl}
+                      alt="মালিকের সিল"
+                      className="max-h-14 max-w-full object-contain mix-blend-multiply"
+                    />
+                  ) : (
+                    <span className="text-[10px] text-slate-400">সিলের ছবি নেই (ঐচ্ছিক)</span>
+                  )}
+                </div>
+                {!isReadOnly && (
+                  <label className="cursor-pointer w-full py-1.5 bg-white border border-blue-300 hover:bg-blue-50 text-blue-800 rounded-lg text-[11px] font-bold flex items-center justify-center space-x-1 transition">
+                    <Upload className="w-3 h-3" />
+                    <span>{form.ownerSealUrl ? 'সিল পরিবর্তন' : 'সিল আপলোড'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleSignatureUpload('ownerSealUrl', e)}
                       className="hidden"
                     />
                   </label>

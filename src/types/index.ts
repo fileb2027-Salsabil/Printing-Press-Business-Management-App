@@ -52,6 +52,7 @@ export interface CompanySettings {
   preparedBySignatureUrl?: string; // প্রস্তুতকারীর স্বাক্ষর ছবি (ঐচ্ছিক)
   managerSignatureUrl?: string; // ম্যানেজারের স্বাক্ষর ছবি (ঐচ্ছিক)
   ownerSignatureUrl?: string; // মালিক / স্বত্বাধিকারীর স্বাক্ষর ছবি (ঐচ্ছিক)
+  ownerSealUrl?: string; // মালিক / প্রতিষ্ঠানের সিল বা স্ট্যাম্প ছবি (ঐচ্ছিক)
   customExpenseCategories?: string[]; // কাস্টম ব্যয়ের খাতসমূহ
   customIncomeCategories?: string[]; // কাস্টম আয়ের খাতসমূহ
   customPuttiCategories?: string[]; // কাস্টম পট্টির ধরনসমূহ
@@ -228,6 +229,53 @@ export interface Collection {
   updatedAt: string;
 }
 
+export type ExperienceCertificateTemplateId =
+  | 'corporate_wave'
+  | 'classic_gold'
+  | 'minimal_executive'
+  | 'royal_emerald'
+  | 'heritage_burgundy';
+
+export type CertificateSealSignatureMode = 'both' | 'signature' | 'seal' | 'none';
+
+export interface ExperienceCertificateData {
+  language: Language;
+  templateId: ExperienceCertificateTemplateId;
+  refNo: string;
+  issueDate: string; // YYYY-MM-DD
+  heading: string;
+  salutation: string;
+  companyName: string;
+  companyTagline: string;
+  companyAddress: string;
+  companyPhone: string;
+  companyEmail: string;
+  employeeName: string;
+  fatherName: string;
+  designation: string;
+  fromDate: string; // YYYY-MM-DD
+  toDate: string; // YYYY-MM-DD
+  isCurrentlyWorking: boolean;
+  introParagraph: string;
+  responsibilitiesTitle: string;
+  responsibilities: string[];
+  closingParagraph1: string;
+  closingParagraph2: string;
+  wishLine: string;
+  sincerelyLabel: string;
+  signatoryName: string;
+  signatoryTitle: string;
+  signatoryCompany: string;
+  footerTagline: string;
+  sealAndSignatureMode: CertificateSealSignatureMode;
+  sealSource: 'uploaded' | 'auto';
+  sealPosition: 'beside' | 'overlap';
+  autoSealTopText: string;
+  autoSealCenterText: string;
+  autoSealBottomText: string;
+  updatedAt?: string;
+}
+
 export interface Employee {
   id: string;
   employeeId: string;
@@ -242,6 +290,11 @@ export interface Employee {
   standardMonthlyHours: number; // e.g. 208
   otRatePercent: number; // 70%
   isActive: boolean;
+  resignationDate?: string; // চাকরি ছাড়ার / শেষ কর্মদিবসের তারিখ
+  resignationReason?: string; // চলে যাওয়ার কারণ
+  resignationNotes?: string; // অব্যাহতি ও চূড়ান্ত হিসাবের মন্তব্য
+  finalSettlementDone?: boolean; // হিসাব চূড়ান্ত করা হয়েছে কি না
+  experienceCertificate?: ExperienceCertificateData; // সংরক্ষিত অভিজ্ঞতার সার্টিফিকেট তথ্য
   sortOrder?: number; // কাস্টম সিরিয়াল ক্রম (ঐচ্ছিক ম্যানুয়াল সাজানোর জন্য)
   notes?: string;
   createdAt: string;

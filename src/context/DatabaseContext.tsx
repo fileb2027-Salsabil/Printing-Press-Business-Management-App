@@ -5364,6 +5364,7 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         preparedBySignatureUrl: db.settings.preparedBySignatureUrl,
         managerSignatureUrl: db.settings.managerSignatureUrl,
         ownerSignatureUrl: db.settings.ownerSignatureUrl,
+        ownerSealUrl: db.settings.ownerSealUrl,
       },
     };
 
@@ -5472,6 +5473,8 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                 ps.managerSignatureUrl ?? prev.settings.managerSignatureUrl,
               ownerSignatureUrl:
                 ps.ownerSignatureUrl ?? prev.settings.ownerSignatureUrl,
+              ownerSealUrl:
+                ps.ownerSealUrl ?? prev.settings.ownerSealUrl,
               isConfigured: Boolean(ps.isConfigured || ps.name || prev.settings.isConfigured),
             };
           }
