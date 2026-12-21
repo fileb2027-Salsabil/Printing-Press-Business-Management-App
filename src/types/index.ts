@@ -234,7 +234,11 @@ export type ExperienceCertificateTemplateId =
   | 'classic_gold'
   | 'minimal_executive'
   | 'royal_emerald'
-  | 'heritage_burgundy';
+  | 'heritage_burgundy'
+  | 'midnight_sapphire'
+  | 'teal_geometric'
+  | 'indigo_ribbon'
+  | 'slate_classic';
 
 export type CertificateSealSignatureMode = 'both' | 'signature' | 'seal' | 'none';
 
@@ -269,7 +273,7 @@ export interface ExperienceCertificateData {
   footerTagline: string;
   sealAndSignatureMode: CertificateSealSignatureMode;
   sealSource: 'uploaded' | 'auto';
-  sealPosition: 'beside' | 'overlap';
+  sealPosition: 'beside' | 'center' | 'overlap';
   autoSealTopText: string;
   autoSealCenterText: string;
   autoSealBottomText: string;

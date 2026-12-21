@@ -62,6 +62,42 @@ export const CERTIFICATE_TEMPLATES: CertificateTemplateMeta[] = [
     secondaryHex: '#9c7130',
     badgeBg: 'from-[#6b1d2f] to-[#9a2a44]',
   },
+  {
+    id: 'midnight_sapphire',
+    nameBn: 'মিডনাইট স্যাফায়ার ও গোল্ড',
+    nameEn: 'Midnight Sapphire',
+    descBn: 'গাঢ় নেভি হেডার, সোনালি ট্রিম ও কর্পোরেট ফুটার ব্যান্ড',
+    accentHex: '#0f2547',
+    secondaryHex: '#c89b3c',
+    badgeBg: 'from-[#0f2547] to-[#c89b3c]',
+  },
+  {
+    id: 'teal_geometric',
+    nameBn: 'টিল জিওমেট্রিক মডার্ন',
+    nameEn: 'Teal Geometric',
+    descBn: 'আধুনিক কোণাকুনি টিল ও মিন্ট নকশাসহ পরিচ্ছন্ন ডিজাইন',
+    accentHex: '#0f766e',
+    secondaryHex: '#0891b2',
+    badgeBg: 'from-[#115e59] to-[#06b6d4]',
+  },
+  {
+    id: 'indigo_ribbon',
+    nameBn: 'ইন্ডিগো প্রস্টিজ রিবন',
+    nameEn: 'Indigo Ribbon',
+    descBn: 'ইন্ডিগো অ্যাওয়ার্ড রিবন ও পরিপাটি আধুনিক লেটারহেড',
+    accentHex: '#312e81',
+    secondaryHex: '#4f46e5',
+    badgeBg: 'from-[#312e81] to-[#6366f1]',
+  },
+  {
+    id: 'slate_classic',
+    nameBn: 'স্লাট এক্সিকিউটিভ ক্লাসিক',
+    nameEn: 'Slate Classic',
+    descBn: 'চারকোল ও সিলভার ডাবল ফ্রেমের ফরমাল কর্পোরেট ডিজাইন',
+    accentHex: '#1f2937',
+    secondaryHex: '#64748b',
+    badgeBg: 'from-[#111827] to-[#64748b]',
+  },
 ];
 
 const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
