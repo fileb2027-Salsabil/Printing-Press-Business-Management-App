@@ -4412,9 +4412,18 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (isMainAdmin) {
         return true;
       }
-      const isAdminModule = module === 'userAccess' || module === 'settings';
-      if (isAdminModule) {
+      if (module === 'userAccess') {
         return isAdminPanelUnlocked;
+      }
+      if (module === 'settings') {
+        if (isAdminPanelUnlocked) return true;
+        if (!currentUserAccess || currentUserAccess.status !== 'approved') {
+          return false;
+        }
+        if (currentUserAccess.permissions?.settings !== undefined) {
+          return !!currentUserAccess.permissions.settings;
+        }
+        return currentUserAccess.role === 'super_admin' || currentUserAccess.role === 'admin';
       }
       if (!currentUserAccess || currentUserAccess.status !== 'approved') {
         return false;

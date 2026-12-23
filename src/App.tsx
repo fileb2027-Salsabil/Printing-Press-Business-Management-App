@@ -642,7 +642,7 @@ const AppContent: React.FC = () => {
                   setActiveTab(firstFree ? firstFree.tab : 'dashboard');
                 }}
               />
-            ) : !isMainAdmin && isAdminTab && !isAdminPanelUnlocked ? (
+            ) : !isMainAdmin && isAdminTab && !(activeTab === 'settings' && canAccessModule('settings')) && !isAdminPanelUnlocked ? (
               <AdminLockedScreen />
             ) : isPaidLockedCurrentTab ? (
               <SubscriptionPaywallScreen
@@ -690,7 +690,7 @@ const AppContent: React.FC = () => {
                 {activeTab === 'reports' && canAccessModule('reports') && <ReportsDashboard />}
                 {activeTab === 'user-access' && <UserAccessManager />}
                 {activeTab === 'data-mgmt' && canAccessModule('dataMgmt') && <DataManagement />}
-                {activeTab === 'settings' && <SettingsManager />}
+                {activeTab === 'settings' && canAccessModule('settings') && <SettingsManager />}
                 {activeTab === 'saas-admin' && isMainAdmin && (
                   <SaaSBusinessAdminPanel onNavigate={setActiveTab} />
                 )}
