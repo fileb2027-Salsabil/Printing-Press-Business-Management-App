@@ -306,6 +306,7 @@ export interface Employee {
   resignationNotes?: string; // অব্যাহতি ও চূড়ান্ত হিসাবের মন্তব্য
   finalSettlementDone?: boolean; // হিসাব চূড়ান্ত করা হয়েছে কি না
   experienceCertificate?: ExperienceCertificateData; // সংরক্ষিত অভিজ্ঞতার সার্টিফিকেট তথ্য
+  certificateVisible?: boolean; // সুপার অ্যাডমিন কর্তৃক দৃশ্যমান করা হলে তবেই অন্যরা দেখতে/প্রিন্ট করতে পারবে
   sortOrder?: number; // কাস্টম সিরিয়াল ক্রম (ঐচ্ছিক ম্যানুয়াল সাজানোর জন্য)
   notes?: string;
   createdAt: string;

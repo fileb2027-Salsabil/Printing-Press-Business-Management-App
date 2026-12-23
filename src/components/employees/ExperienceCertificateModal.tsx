@@ -52,6 +52,8 @@ interface ExperienceCertificateModalProps {
   employee: Employee;
   settings: CompanySettings;
   isReadOnly?: boolean;
+  isSuperAdmin?: boolean;
+  onToggleVisibility?: (employeeId: string, visible: boolean) => void;
   onSaveCertificate: (employeeId: string, data: ExperienceCertificateData) => void;
   onUpdateSettingsSeal?: (sealDataUrl: string) => void;
   onClose: () => void;
@@ -1809,6 +1811,8 @@ export const ExperienceCertificateModal: React.FC<ExperienceCertificateModalProp
   employee,
   settings,
   isReadOnly = false,
+  isSuperAdmin = false,
+  onToggleVisibility,
   onSaveCertificate,
   onUpdateSettingsSeal,
   onClose,
@@ -1863,6 +1867,7 @@ export const ExperienceCertificateModal: React.FC<ExperienceCertificateModalProp
   }, [isOpen]);
 
   if (!isOpen) return null;
+  if (!isSuperAdmin && !employee.certificateVisible) return null;
 
   const showToast = (msg: string) => {
     setSavedToast(msg);
@@ -2220,6 +2225,37 @@ ${styles}
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>{savedToast}</span>
               </span>
+            )}
+            {isSuperAdmin && onToggleVisibility && !isReadOnly && (
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !employee.certificateVisible;
+                  onToggleVisibility(employee.id, next);
+                  showToast(
+                    next
+                      ? 'এই কর্মচারীর সার্টিফিকেট এখন অন্যদের জন্য দৃশ্যমান!'
+                      : 'এই কর্মচারীর সার্টিফিকেট লুকানো হয়েছে।'
+                  );
+                }}
+                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center space-x-1 border transition cursor-pointer ${
+                  employee.certificateVisible
+                    ? 'bg-emerald-500/25 border-emerald-400/70 text-emerald-100 hover:bg-emerald-500/35'
+                    : 'bg-amber-500/20 border-amber-400/60 text-amber-100 hover:bg-amber-500/30'
+                }`}
+                title={
+                  employee.certificateVisible
+                    ? 'ম্যানেজমেন্ট ও মালিক এখন এই কর্মচারীর সার্টিফিকেট দেখতে ও প্রিন্ট করতে পারবেন (লুকাতে ক্লিক করুন)'
+                    : 'শুধু সুপার অ্যাডমিন দেখতে পাচ্ছেন (অন্যদের জন্য দৃশ্যমান করতে ক্লিক করুন)'
+                }
+              >
+                {employee.certificateVisible ? (
+                  <Eye className="w-3.5 h-3.5" />
+                ) : (
+                  <EyeOff className="w-3.5 h-3.5" />
+                )}
+                <span>{employee.certificateVisible ? 'সবার জন্য দৃশ্যমান' : 'শুধু সুপার অ্যাডমিন'}</span>
+              </button>
             )}
             {!isReadOnly && (
               <button

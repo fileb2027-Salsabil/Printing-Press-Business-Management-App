@@ -9,6 +9,7 @@ interface EmployeeResignationModalProps {
   advanceBalance: number;
   employeeDueBalance: number;
   lang: Language;
+  canOpenCertificate?: boolean;
   onConfirm: (payload: {
     resignationDate: string;
     resignationReason: string;
@@ -35,6 +36,7 @@ export const EmployeeResignationModal: React.FC<EmployeeResignationModalProps> =
   advanceBalance,
   employeeDueBalance,
   lang,
+  canOpenCertificate = true,
   onConfirm,
   onCancel,
 }) => {
@@ -78,7 +80,7 @@ export const EmployeeResignationModal: React.FC<EmployeeResignationModalProps> =
       resignationReason: effectiveReason,
       resignationNotes: resignationNotes.trim(),
       finalSettlementDone,
-      openCertificateAfter,
+      openCertificateAfter: canOpenCertificate ? openCertificateAfter : false,
     });
   };
 
@@ -198,7 +200,7 @@ export const EmployeeResignationModal: React.FC<EmployeeResignationModalProps> =
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+          <div className={`grid grid-cols-1 ${canOpenCertificate ? 'sm:grid-cols-2' : ''} gap-2 pt-1`}>
             <label className="flex items-start space-x-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100 transition">
               <input
                 type="checkbox"
@@ -212,21 +214,23 @@ export const EmployeeResignationModal: React.FC<EmployeeResignationModalProps> =
               </span>
             </label>
 
-            <label className="flex items-start space-x-2 p-2.5 rounded-xl border border-blue-200 bg-blue-50/70 cursor-pointer hover:bg-blue-50 transition">
-              <input
-                type="checkbox"
-                checked={openCertificateAfter}
-                onChange={(e) => setOpenCertificateAfter(e.target.checked)}
-                className="mt-0.5 rounded border-blue-300 text-blue-700 focus:ring-blue-600"
-              />
-              <span className="text-[11px] leading-snug">
-                <strong className="text-blue-900 flex items-center space-x-1">
-                  <Award className="w-3.5 h-3.5 text-blue-700" />
-                  <span>অভিজ্ঞতার সার্টিফিকেট দিন (ঐচ্ছিক)</span>
-                </strong>
-                <span className="text-blue-700">চাইলে এখনই বাংলা/ইংরেজি সনদ তৈরি করুন</span>
-              </span>
-            </label>
+            {canOpenCertificate && (
+              <label className="flex items-start space-x-2 p-2.5 rounded-xl border border-blue-200 bg-blue-50/70 cursor-pointer hover:bg-blue-50 transition">
+                <input
+                  type="checkbox"
+                  checked={openCertificateAfter}
+                  onChange={(e) => setOpenCertificateAfter(e.target.checked)}
+                  className="mt-0.5 rounded border-blue-300 text-blue-700 focus:ring-blue-600"
+                />
+                <span className="text-[11px] leading-snug">
+                  <strong className="text-blue-900 flex items-center space-x-1">
+                    <Award className="w-3.5 h-3.5 text-blue-700" />
+                    <span>অভিজ্ঞতার সার্টিফিকেট দিন (ঐচ্ছিক)</span>
+                  </strong>
+                  <span className="text-blue-700">চাইলে এখনই বাংলা/ইংরেজি সনদ তৈরি করুন</span>
+                </span>
+              </label>
+            )}
           </div>
 
           <div className="flex items-center justify-end space-x-2 pt-2.5 border-t border-slate-200">
@@ -243,7 +247,7 @@ export const EmployeeResignationModal: React.FC<EmployeeResignationModalProps> =
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>
-                {openCertificateAfter
+                {canOpenCertificate && openCertificateAfter
                   ? 'অব্যাহতি নিশ্চিত ও সার্টিফিকেট খুলুন'
                   : 'অব্যাহতি নিশ্চিত করুন'}
               </span>
