@@ -56,12 +56,23 @@ export const EmployeeManager: React.FC = () => {
     isReadOnly,
     isMainAdmin,
     currentUserAccess,
+    saasRegistry,
+    activeBusinessId,
+    setEmployeeCertificateVisibility,
+    saveEmployeeCertificate,
   } = useDatabase();
   const isSuperAdmin =
     isMainAdmin ||
     (currentUserAccess?.status === 'approved' && currentUserAccess?.role === 'super_admin');
+  const getCertificateVisible = (emp: Employee): boolean => {
+    const regBizMap = saasRegistry.certificateAccess?.[activeBusinessId];
+    if (regBizMap && typeof regBizMap[emp.id] === 'boolean') {
+      return regBizMap[emp.id];
+    }
+    return Boolean(emp.certificateVisible);
+  };
   const canViewEmployeeCertificate = (emp: Employee) =>
-    isSuperAdmin || Boolean(emp.certificateVisible);
+    isSuperAdmin || getCertificateVisible(emp);
   const lang = db.settings.language;
   const t = translations[lang];
 
@@ -113,6 +124,15 @@ export const EmployeeManager: React.FC = () => {
   });
 
   const selectedEmployee = db.employees.find((e) => e.id === selectedEmpId);
+  const activeCertEmp: Employee | null = selectedCertEmp
+    ? (() => {
+        const liveEmp = db.employees.find((e) => e.id === selectedCertEmp.id) || selectedCertEmp;
+        return {
+          ...liveEmp,
+          certificateVisible: getCertificateVisible(liveEmp),
+        };
+      })()
+    : null;
 
   const handleOpenModal = (emp?: Employee) => {
     if (isReadOnly) return;
@@ -360,9 +380,7 @@ export const EmployeeManager: React.FC = () => {
 
   const handleSaveCertificateData = (employeeId: string, certData: any) => {
     if (isReadOnly) return;
-    updateEmployee(employeeId, {
-      experienceCertificate: certData,
-    });
+    void saveEmployeeCertificate(employeeId, certData);
     setSelectedCertEmp((prev) =>
       prev && prev.id === employeeId ? { ...prev, experienceCertificate: certData } : prev
     );
@@ -370,9 +388,7 @@ export const EmployeeManager: React.FC = () => {
 
   const handleToggleCertificateVisibility = (employeeId: string, nextVisible: boolean) => {
     if (!isSuperAdmin || isReadOnly) return;
-    updateEmployee(employeeId, {
-      certificateVisible: nextVisible,
-    });
+    void setEmployeeCertificateVisibility(employeeId, nextVisible);
     setSelectedCertEmp((prev) =>
       prev && prev.id === employeeId ? { ...prev, certificateVisible: nextVisible } : prev
     );
@@ -523,36 +539,36 @@ export const EmployeeManager: React.FC = () => {
                 <span>অভিজ্ঞতার সার্টিফিকেট</span>
               </button>
             )}
-            {isSuperAdmin && !isReadOnly && (
-              <button
-                type="button"
-                onClick={() =>
-                  handleToggleCertificateVisibility(
-                    selectedEmployee.id,
-                    !selectedEmployee.certificateVisible
-                  )
-                }
-                className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center space-x-1.5 border shadow-xs transition cursor-pointer ${
-                  selectedEmployee.certificateVisible
-                    ? 'bg-emerald-50 border-emerald-400 text-emerald-800 hover:bg-emerald-100'
-                    : 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100'
-                }`}
-                title={
-                  selectedEmployee.certificateVisible
-                    ? 'ম্যানেজমেন্ট ও মালিক এখন এই কর্মচারীর সার্টিফিকেট দেখতে পারবেন (লুকাতে ক্লিক করুন)'
-                    : 'শুধু সুপার অ্যাডমিন দেখতে পাচ্ছেন (অন্যদের জন্য দৃশ্যমান করতে ক্লিক করুন)'
-                }
-              >
-                {selectedEmployee.certificateVisible ? (
-                  <Eye className="w-4 h-4" />
-                ) : (
-                  <EyeOff className="w-4 h-4" />
-                )}
-                <span>
-                  {selectedEmployee.certificateVisible ? 'সার্টিফিকেট দৃশ্যমান' : 'সার্টিফিকেট লুকানো'}
-                </span>
-              </button>
-            )}
+            {isSuperAdmin && !isReadOnly && (() => {
+              const isCertVis = getCertificateVisible(selectedEmployee);
+              return (
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleToggleCertificateVisibility(selectedEmployee.id, !isCertVis)
+                  }
+                  className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center space-x-1.5 border shadow-xs transition cursor-pointer ${
+                    isCertVis
+                      ? 'bg-emerald-50 border-emerald-400 text-emerald-800 hover:bg-emerald-100'
+                      : 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100'
+                  }`}
+                  title={
+                    isCertVis
+                      ? 'ম্যানেজমেন্ট ও মালিক এখন এই কর্মচারীর সার্টিফিকেট দেখতে পারবেন (লুকাতে ক্লিক করুন)'
+                      : 'শুধু সুপার অ্যাডমিন দেখতে পাচ্ছেন (অন্যদের জন্য দৃশ্যমান করতে ক্লিক করুন)'
+                  }
+                >
+                  {isCertVis ? (
+                    <Eye className="w-4 h-4" />
+                  ) : (
+                    <EyeOff className="w-4 h-4" />
+                  )}
+                  <span>
+                    {isCertVis ? 'সার্টিফিকেট দৃশ্যমান' : 'সার্টিফিকেট লুকানো'}
+                  </span>
+                </button>
+              );
+            })()}
             {!isReadOnly && selectedEmployee.isActive && (
               <button
                 onClick={() => setEmpToResign(selectedEmployee)}
@@ -1153,10 +1169,10 @@ export const EmployeeManager: React.FC = () => {
           onCancel={() => setEmpToResign(null)}
         />
 
-        {selectedCertEmp && canViewEmployeeCertificate(selectedCertEmp) && (
+        {activeCertEmp && canViewEmployeeCertificate(activeCertEmp) && (
           <ExperienceCertificateModal
-            isOpen={!!selectedCertEmp}
-            employee={selectedCertEmp}
+            isOpen={!!activeCertEmp}
+            employee={activeCertEmp}
             settings={db.settings}
             isReadOnly={isReadOnly}
             isSuperAdmin={isSuperAdmin}
@@ -1356,7 +1372,7 @@ export const EmployeeManager: React.FC = () => {
                             প্রাক্তন কর্মী{emp.resignationDate ? ` • ${formatDate(emp.resignationDate, lang)}` : ''}
                           </span>
                         )}
-                        {emp.certificateVisible && (
+                        {getCertificateVisible(emp) && (
                           <span className="inline-flex items-center space-x-1 mt-1 ml-1 px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 text-[10px] font-bold">
                             <Award className="w-2.5 h-2.5 text-sky-600" />
                             <span>সার্টিফিকেট দৃশ্যমান</span>
@@ -1388,30 +1404,33 @@ export const EmployeeManager: React.FC = () => {
                           <Award className="w-3.5 h-3.5 text-sky-600" />
                         </button>
                       )}
-                      {isSuperAdmin && !isReadOnly && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleToggleCertificateVisibility(emp.id, !emp.certificateVisible);
-                          }}
-                          className={`p-1.5 rounded-md transition ${
-                            emp.certificateVisible
-                              ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
-                              : 'text-slate-400 hover:text-amber-700 hover:bg-amber-50'
-                          }`}
-                          title={
-                            emp.certificateVisible
-                              ? 'সার্টিফিকেট সবার জন্য দৃশ্যমান (লুকাতে ক্লিক করুন)'
-                              : 'সার্টিফিকেট লুকানো আছে (ম্যানেজমেন্ট/মালিকের জন্য দৃশ্যমান করতে ক্লিক করুন)'
-                          }
-                        >
-                          {emp.certificateVisible ? (
-                            <Eye className="w-3.5 h-3.5" />
-                          ) : (
-                            <EyeOff className="w-3.5 h-3.5" />
-                          )}
-                        </button>
-                      )}
+                      {isSuperAdmin && !isReadOnly && (() => {
+                        const isCertVis = getCertificateVisible(emp);
+                        return (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleCertificateVisibility(emp.id, !isCertVis);
+                            }}
+                            className={`p-1.5 rounded-md transition ${
+                              isCertVis
+                                ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
+                                : 'text-slate-400 hover:text-amber-700 hover:bg-amber-50'
+                            }`}
+                            title={
+                              isCertVis
+                                ? 'সার্টিফিকেট সবার জন্য দৃশ্যমান (লুকাতে ক্লিক করুন)'
+                                : 'সার্টিফিকেট লুকানো আছে (ম্যানেজমেন্ট/মালিকের জন্য দৃশ্যমান করতে ক্লিক করুন)'
+                            }
+                          >
+                            {isCertVis ? (
+                              <Eye className="w-3.5 h-3.5" />
+                            ) : (
+                              <EyeOff className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        );
+                      })()}
                       {!isReadOnly && emp.isActive && (
                         <button
                           onClick={(e) => {
@@ -1717,10 +1736,10 @@ export const EmployeeManager: React.FC = () => {
       />
 
       {/* Experience Certificate Modal */}
-      {selectedCertEmp && canViewEmployeeCertificate(selectedCertEmp) && (
+      {activeCertEmp && canViewEmployeeCertificate(activeCertEmp) && (
         <ExperienceCertificateModal
-          isOpen={!!selectedCertEmp}
-          employee={selectedCertEmp}
+          isOpen={!!activeCertEmp}
+          employee={activeCertEmp}
           settings={db.settings}
           isReadOnly={isReadOnly}
           isSuperAdmin={isSuperAdmin}

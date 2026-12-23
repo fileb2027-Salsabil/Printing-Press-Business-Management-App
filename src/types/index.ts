@@ -791,6 +791,7 @@ export interface SaaSRegistryState {
   paymentRequests?: SubscriptionPaymentRequest[];
   partyAccounts?: PartyPortalAccount[];
   staffAccounts?: AppUserAccess[];
+  certificateAccess?: Record<string, Record<string, boolean>>; // { [businessId]: { [employeeId]: boolean } }
   updatedAt: string;
 }
 

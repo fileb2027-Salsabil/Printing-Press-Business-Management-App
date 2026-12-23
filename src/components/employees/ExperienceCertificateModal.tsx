@@ -1845,6 +1845,14 @@ export const ExperienceCertificateModal: React.FC<ExperienceCertificateModalProp
     }
   }, [isOpen, employee.id]);
 
+  // If a non-super-admin or read-only user has the certificate open and Super Admin updates it live, refresh automatically
+  useEffect(() => {
+    if (!isOpen || !employee.experienceCertificate) return;
+    if (!isSuperAdmin || isReadOnly) {
+      setData({ ...employee.experienceCertificate });
+    }
+  }, [isOpen, isSuperAdmin, isReadOnly, employee.experienceCertificate?.updatedAt]);
+
   useEffect(() => {
     if (!isOpen) return;
     const updateScale = () => {

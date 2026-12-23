@@ -129,6 +129,7 @@ export function createDefaultSaaSRegistry(defaultShopName: string = 'মক্�
     paymentRequests: [],
     partyAccounts: [],
     staffAccounts: [],
+    certificateAccess: {},
     updatedAt: now,
   };
 }

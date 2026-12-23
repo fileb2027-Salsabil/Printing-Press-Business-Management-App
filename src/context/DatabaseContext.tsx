@@ -202,6 +202,8 @@ interface DatabaseContextType {
   addEmployee: (emp: Omit<Employee, 'id' | 'createdAt' | 'updatedAt'>) => Employee;
   updateEmployee: (id: string, updates: Partial<Employee>) => void;
   deleteEmployee: (id: string) => boolean;
+  setEmployeeCertificateVisibility: (employeeId: string, visible: boolean) => Promise<boolean>;
+  saveEmployeeCertificate: (employeeId: string, certData: any) => Promise<boolean>;
   // Attendance
   recordAttendance: (record: Omit<AttendanceRecord, 'id' | 'createdAt' | 'updatedAt'>) => AttendanceRecord;
   updateAttendance: (id: string, updates: Partial<AttendanceRecord>) => void;
@@ -614,6 +616,10 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           paymentRequests: Array.isArray(parsed.paymentRequests) ? parsed.paymentRequests : [],
           partyAccounts: Array.isArray(parsed.partyAccounts) ? parsed.partyAccounts : [],
           staffAccounts: Array.isArray(parsed.staffAccounts) ? parsed.staffAccounts : [],
+          certificateAccess:
+            parsed.certificateAccess && typeof parsed.certificateAccess === 'object'
+              ? parsed.certificateAccess
+              : {},
           updatedAt: parsed.updatedAt || new Date().toISOString(),
         };
       }
@@ -978,6 +984,10 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         paymentRequests: Array.isArray(data.paymentRequests) ? data.paymentRequests : [],
         partyAccounts: Array.isArray(data.partyAccounts) ? data.partyAccounts : [],
         staffAccounts: Array.isArray(data.staffAccounts) ? data.staffAccounts : [],
+        certificateAccess:
+          data.certificateAccess && typeof data.certificateAccess === 'object'
+            ? data.certificateAccess
+            : {},
         updatedAt: data.updatedAt || new Date().toISOString(),
       });
     };
@@ -4930,6 +4940,96 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     syncStaffEntryToRegistry(mergedEntry, 'upsert', uid).catch(() => {});
   };
 
+  const setEmployeeCertificateVisibility = useCallback(
+    async (employeeId: string, visible: boolean): Promise<boolean> => {
+      const allowed =
+        isMainAdmin ||
+        (currentUserAccess?.status === 'approved' && currentUserAccess?.role === 'super_admin');
+      if (!allowed || checkReadOnly()) return false;
+
+      const bizId = activeBusinessId;
+      const now = new Date().toISOString();
+
+      // 1. Update local employee state immediately & mirror ref
+      const nextState: DatabaseState = {
+        ...dbRef.current,
+        employees: dbRef.current.employees.map((e) =>
+          e.id === employeeId ? { ...e, certificateVisible: visible, updatedAt: now } : e
+        ),
+      };
+      dbRef.current = nextState;
+      setDb(nextState);
+
+      // 2. Push LIVE to saas_platform_registry (same instant real-time path as user permissions!)
+      const reg = saasRegistryRef.current;
+      const prevMap = reg.certificateAccess && typeof reg.certificateAccess === 'object'
+        ? reg.certificateAccess
+        : {};
+      const nextRegistry: SaaSRegistryState = {
+        ...reg,
+        certificateAccess: {
+          ...prevMap,
+          [bizId]: {
+            ...(prevMap[bizId] || {}),
+            [employeeId]: visible,
+          },
+        },
+        updatedAt: now,
+      };
+      const regOk = await persistRegistryUpdate(nextRegistry, true);
+
+      // 3. Also push active business DB chunks immediately (no 10s delay / no backup needed)
+      let dbOk = false;
+      if (currentUser) {
+        try {
+          const res = await pushDatabaseToCloud(nextState, currentUser, true, bizId);
+          dbOk = Boolean(res?.success);
+          if (res?.success) {
+            setCloudSyncStatus('synced');
+            setLastCloudSyncTime(res.updatedAt || now);
+          }
+        } catch {
+          dbOk = false;
+        }
+      }
+
+      return regOk || dbOk;
+    },
+    [isMainAdmin, currentUserAccess, activeBusinessId, currentUser, persistRegistryUpdate]
+  );
+
+  const saveEmployeeCertificate = useCallback(
+    async (employeeId: string, certData: any): Promise<boolean> => {
+      if (checkReadOnly()) return false;
+      const bizId = activeBusinessId;
+      const now = new Date().toISOString();
+
+      const nextState: DatabaseState = {
+        ...dbRef.current,
+        employees: dbRef.current.employees.map((e) =>
+          e.id === employeeId ? { ...e, experienceCertificate: certData, updatedAt: now } : e
+        ),
+      };
+      dbRef.current = nextState;
+      setDb(nextState);
+
+      if (currentUser) {
+        try {
+          const res = await pushDatabaseToCloud(nextState, currentUser, true, bizId);
+          if (res?.success) {
+            setCloudSyncStatus('synced');
+            setLastCloudSyncTime(res.updatedAt || now);
+            return true;
+          }
+        } catch {
+          return false;
+        }
+      }
+      return false;
+    },
+    [activeBusinessId, currentUser]
+  );
+
   const deleteUserAccess = (uid: string, targetBusinessId?: string): boolean => {
     if (guardReadOnly()) return false;
     const bizId = targetBusinessId || activeBusinessId;
@@ -6882,6 +6982,8 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       addEmployee,
       updateEmployee,
       deleteEmployee,
+      setEmployeeCertificateVisibility,
+      saveEmployeeCertificate,
       recordAttendance,
       updateAttendance,
       deleteAttendance,
@@ -7040,6 +7142,8 @@ export const DatabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       currentPartyAccount,
       canManagePartyPortal,
       signaturePrintPrefs,
+      setEmployeeCertificateVisibility,
+      saveEmployeeCertificate,
     ]
   );
 
