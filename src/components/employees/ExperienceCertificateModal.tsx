@@ -222,6 +222,7 @@ const SignatureSealBlock: React.FC<SignatureSealBlockProps> = ({
   const isBeside = sealPosition === 'beside';
   const isCenter = sealPosition === 'center' && showSeal && showSig;
   const isOverlap = sealPosition === 'overlap' && showSeal && showSig;
+  const isRight = data.signatureAlign === 'right';
 
   const sealPixelSize = isBeside ? 104 : isCenter ? 88 : 92;
 
@@ -257,13 +258,21 @@ const SignatureSealBlock: React.FC<SignatureSealBlockProps> = ({
     <div
       style={{
         display: 'flex',
-        alignItems: 'flex-end',
-        justifyContent: 'flex-start',
-        gap: showSeal && isBeside ? '56px' : '0px',
-        position: 'relative',
-        fontFamily: fontSans,
+        width: '100%',
+        justifyContent: isRight ? 'flex-end' : 'flex-start',
       }}
     >
+      <div
+        style={{
+          display: 'inline-flex',
+          flexDirection: isRight && isBeside ? 'row-reverse' : 'row',
+          alignItems: 'flex-end',
+          justifyContent: 'flex-start',
+          gap: showSeal && isBeside ? '56px' : '0px',
+          position: 'relative',
+          fontFamily: fontSans,
+        }}
+      >
       {/* Signature Column — shrink-wraps cleanly to owner name/title width */}
       <div
         style={{
@@ -404,6 +413,7 @@ const SignatureSealBlock: React.FC<SignatureSealBlockProps> = ({
           {sealNode}
         </div>
       )}
+      </div>
     </div>
   );
 };
@@ -473,6 +483,8 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
     );
 
   // Reusable non-wrapping Ref & Date row
+  const showRefLabel = data.showRefLabel !== false;
+  const showDateLabel = data.showDateLabel !== false;
   const refDateRow = (color = '#1e293b', mb = '20px') => (
     <div
       style={{
@@ -489,10 +501,12 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
       }}
     >
       <span style={{ whiteSpace: 'nowrap' }}>
-        {isBn ? 'স্মারক নং:' : 'Ref:'} {data.refNo}
+        {showRefLabel ? `${isBn ? 'স্মারক নং:' : 'Ref:'} ` : ''}
+        {data.refNo}
       </span>
       <span style={{ whiteSpace: 'nowrap' }}>
-        {isBn ? 'তারিখ:' : 'Date:'} {formattedIssueDate}
+        {showDateLabel ? `${isBn ? 'তারিখ:' : 'Date:'} ` : ''}
+        {formattedIssueDate}
       </span>
     </div>
   );
@@ -1872,6 +1886,9 @@ export const ExperienceCertificateModal: React.FC<ExperienceCertificateModalProp
       sealPosition: data.sealPosition,
       showHeader: data.showHeader !== false,
       showFooter: data.showFooter !== false,
+      signatureAlign: data.signatureAlign || 'left',
+      showRefLabel: data.showRefLabel !== false,
+      showDateLabel: data.showDateLabel !== false,
       includeAppreciationNote: Boolean(data.includeAppreciationNote),
       appreciationNote: getDefaultAppreciationNote(nextLang),
       introParagraph: buildDefaultIntroParagraph({
@@ -1899,6 +1916,9 @@ export const ExperienceCertificateModal: React.FC<ExperienceCertificateModalProp
       sealPosition: data.sealPosition,
       showHeader: data.showHeader !== false,
       showFooter: data.showFooter !== false,
+      signatureAlign: data.signatureAlign || 'left',
+      showRefLabel: data.showRefLabel !== false,
+      showDateLabel: data.showDateLabel !== false,
       includeAppreciationNote: Boolean(data.includeAppreciationNote),
       appreciationNote: getDefaultAppreciationNote(data.language),
       introParagraph: buildDefaultIntroParagraph({
@@ -2396,8 +2416,46 @@ ${styles}
                         <span>ফুটার: {data.showFooter !== false ? 'চালু' : 'বন্ধ'}</span>
                       </button>
                     </div>
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setData((prev) => ({
+                            ...prev,
+                            showRefLabel: prev.showRefLabel === false ? true : false,
+                          }))
+                        }
+                        className={`py-1.5 px-2 rounded-lg border text-[10.5px] font-bold flex items-center justify-center space-x-1 transition cursor-pointer ${
+                          data.showRefLabel !== false
+                            ? 'bg-sky-50 text-sky-800 border-sky-400'
+                            : 'bg-slate-100 text-slate-500 border-slate-300 hover:bg-slate-200/70'
+                        }`}
+                      >
+                        <span>
+                          {data.language === 'bn' ? 'স্মারক নং:' : 'Ref:'} লেখা {data.showRefLabel !== false ? 'আছে' : 'বাদ'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setData((prev) => ({
+                            ...prev,
+                            showDateLabel: prev.showDateLabel === false ? true : false,
+                          }))
+                        }
+                        className={`py-1.5 px-2 rounded-lg border text-[10.5px] font-bold flex items-center justify-center space-x-1 transition cursor-pointer ${
+                          data.showDateLabel !== false
+                            ? 'bg-sky-50 text-sky-800 border-sky-400'
+                            : 'bg-slate-100 text-slate-500 border-slate-300 hover:bg-slate-200/70'
+                        }`}
+                      >
+                        <span>
+                          {data.language === 'bn' ? 'তারিখ:' : 'Date:'} লেখা {data.showDateLabel !== false ? 'আছে' : 'বাদ'}
+                        </span>
+                      </button>
+                    </div>
                     <p className="text-[10.5px] text-slate-500 leading-relaxed">
-                      প্যাডে প্রিন্ট করতে চাইলে হেডার/ফুটার বন্ধ রাখুন — ওই জায়গা ফাঁকা থাকবে, কিন্তু মূল লেখা, সিল ও স্বাক্ষর ঠিকমতো প্রিন্ট ও PDF ডাউনলোড হবে।
+                      প্যাডে প্রিন্ট করতে চাইলে হেডার/ফুটার বা Ref:/Date: লেখা বন্ধ রাখুন — মূল লেখা, সংখ্যা/তারিখ, সিল ও স্বাক্ষর ঠিকমতো প্রিন্ট ও PDF ডাউনলোড হবে।
                     </p>
                   </div>
 
@@ -2470,6 +2528,36 @@ ${styles}
                           {opt.label}
                         </button>
                       ))}
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-100 space-y-1">
+                      <span className="block text-[10px] font-semibold text-slate-500">
+                        স্বাক্ষর ও সিলের অবস্থান (কাগজের পাশে)
+                      </span>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setData((prev) => ({ ...prev, signatureAlign: 'left' }))}
+                          className={`py-1.5 px-2 rounded-lg border text-[11px] font-bold transition cursor-pointer ${
+                            (data.signatureAlign || 'left') === 'left'
+                              ? 'bg-indigo-600 text-white border-indigo-600'
+                              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50'
+                          }`}
+                        >
+                          বাম পাশে
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setData((prev) => ({ ...prev, signatureAlign: 'right' }))}
+                          className={`py-1.5 px-2 rounded-lg border text-[11px] font-bold transition cursor-pointer ${
+                            data.signatureAlign === 'right'
+                              ? 'bg-indigo-600 text-white border-indigo-600'
+                              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50'
+                          }`}
+                        >
+                          ডান পাশে
+                        </button>
+                      </div>
                     </div>
 
                     {(data.sealAndSignatureMode === 'both' || data.sealAndSignatureMode === 'seal') && (
@@ -2654,6 +2742,15 @@ ${styles}
                           onChange={(e) => setData((p) => ({ ...p, refNo: e.target.value }))}
                           className="w-full border rounded-lg px-2 py-1.5 text-xs font-mono"
                         />
+                        <label className="mt-1 flex items-center space-x-1.5 text-[10px] font-semibold text-slate-600 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={data.showRefLabel !== false}
+                            onChange={(e) => setData((p) => ({ ...p, showRefLabel: e.target.checked }))}
+                            className="rounded border-slate-300"
+                          />
+                          <span>{data.language === 'bn' ? '"স্মারক নং:" লেখা দেখাও' : '"Ref:" লেখা দেখাও'}</span>
+                        </label>
                       </div>
                       <div>
                         <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">ইস্যুর তারিখ</label>
@@ -2663,6 +2760,15 @@ ${styles}
                           onChange={(e) => setData((p) => ({ ...p, issueDate: e.target.value }))}
                           className="w-full border rounded-lg px-2 py-1.5 text-xs"
                         />
+                        <label className="mt-1 flex items-center space-x-1.5 text-[10px] font-semibold text-slate-600 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={data.showDateLabel !== false}
+                            onChange={(e) => setData((p) => ({ ...p, showDateLabel: e.target.checked }))}
+                            className="rounded border-slate-300"
+                          />
+                          <span>{data.language === 'bn' ? '"তারিখ:" লেখা দেখাও' : '"Date:" লেখা দেখাও'}</span>
+                        </label>
                       </div>
                     </div>
                     <div>

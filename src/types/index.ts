@@ -281,6 +281,9 @@ export interface ExperienceCertificateData {
   autoSealBottomText: string;
   showHeader?: boolean;
   showFooter?: boolean;
+  signatureAlign?: 'left' | 'right';
+  showRefLabel?: boolean;
+  showDateLabel?: boolean;
   updatedAt?: string;
 }
 

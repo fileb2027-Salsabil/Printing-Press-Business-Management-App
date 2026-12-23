@@ -451,5 +451,8 @@ export function createDefaultCertificateData(
     autoSealBottomText: locationShort.slice(0, 26),
     showHeader: true,
     showFooter: true,
+    signatureAlign: 'left',
+    showRefLabel: true,
+    showDateLabel: true,
   };
 }
