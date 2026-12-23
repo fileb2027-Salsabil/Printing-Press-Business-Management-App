@@ -279,6 +279,8 @@ export interface ExperienceCertificateData {
   autoSealTopText: string;
   autoSealCenterText: string;
   autoSealBottomText: string;
+  showHeader?: boolean;
+  showFooter?: boolean;
   updatedAt?: string;
 }
 

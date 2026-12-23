@@ -43,6 +43,8 @@ import {
   MapPin,
   Phone,
   Mail,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 
 interface ExperienceCertificateModalProps {
@@ -425,6 +427,10 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
   const initials = getCompanyInitials(settings.nameEn || data.companyName || 'MP');
   const tenureText = calculateTenureLabel(data.fromDate, data.toDate, data.language);
   const nameLen = (data.companyName || '').length;
+  const showHeader = data.showHeader !== false;
+  const showFooter = data.showFooter !== false;
+  const headerVis: React.CSSProperties = { visibility: showHeader ? 'visible' : 'hidden' };
+  const footerVis: React.CSSProperties = { visibility: showFooter ? 'visible' : 'hidden' };
 
   const companyNameSize = isBn
     ? (nameLen > 24 ? '21px' : nameLen > 16 ? '24px' : '27px')
@@ -697,7 +703,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
           width="148"
           height="116"
           viewBox="0 0 148 116"
-          style={{ position: 'absolute', top: 0, right: 0, zIndex: 1 }}
+          style={{ position: 'absolute', top: 0, right: 0, zIndex: 1, ...headerVis }}
         >
           <polygon points="55,0 92,0 44,72 12,72" fill="#0e86d4" opacity="0.88" />
           <polygon points="94,0 148,0 148,40 86,90 52,90" fill="#084c9e" />
@@ -707,7 +713,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
 
         <div style={{ position: 'relative', zIndex: 2, padding: '24px 44px 0 44px' }}>
           {/* Header Letterhead */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '18px', paddingRight: '86px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '18px', paddingRight: '86px', ...headerVis }}>
             {logoBlock('linear-gradient(135deg, #0a2e63, #0284c7)', 76)}
             <div style={{ width: '2px', height: '80px', backgroundColor: '#0a2e63', opacity: 0.65, flexShrink: 0 }} />
             <div style={{ fontFamily: fontSans, flex: '1 1 auto', minWidth: 0 }}>
@@ -763,7 +769,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
             </div>
           </div>
 
-          <div style={{ height: '3px', backgroundColor: '#0284c7', marginTop: '14px', marginBottom: '16px' }} />
+          <div style={{ height: '3px', backgroundColor: '#0284c7', marginTop: '14px', marginBottom: '16px', ...headerVis }} />
 
           {refDateRow('#0f172a', '20px')}
 
@@ -832,7 +838,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
         </div>
 
         {/* Bottom Curved Wave Banner */}
-        <div style={{ position: 'relative', height: '116px', width: '100%', zIndex: 2, flexShrink: 0 }}>
+        <div style={{ position: 'relative', height: '116px', width: '100%', zIndex: 2, flexShrink: 0, ...footerVis }}>
           <svg
             viewBox="0 0 794 116"
             preserveAspectRatio="none"
@@ -928,7 +934,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
             ))}
 
             <div>
-              <div style={{ textAlign: 'center', marginBottom: '12px' }}>
+              <div style={{ textAlign: 'center', marginBottom: '12px', ...headerVis }}>
                 <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '8px' }}>
                   {logoBlock('linear-gradient(135deg, #8c621c, #d4af37)', 64)}
                 </div>
@@ -955,7 +961,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px', ...headerVis }}>
                 <div style={{ flex: 1, height: '1.5px', background: 'linear-gradient(to right, transparent, #b4832c)' }} />
                 <span style={{ color: '#b4832c', fontSize: '13px', lineHeight: 1 }}>◆</span>
                 <div style={{ flex: 1, height: '1.5px', background: 'linear-gradient(to left, transparent, #b4832c)' }} />
@@ -1011,6 +1017,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
                     fontStyle: 'italic',
                     color: '#8c621c',
                     fontFamily: isBn ? fontSans : "Georgia, serif",
+                    ...footerVis,
                   }}
                 >
                   “{data.footerTagline}”
@@ -1056,7 +1063,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
           }}
         >
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', paddingBottom: '18px', borderBottom: '1.5px solid #e2e8f0', marginBottom: '20px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', paddingBottom: '18px', borderBottom: '1.5px solid #e2e8f0', marginBottom: '20px', ...headerVis }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: '1 1 auto', minWidth: 0 }}>
                 {logoBlock('#0f172a', 58)}
                 <div style={{ fontFamily: fontSans, minWidth: 0 }}>
@@ -1129,7 +1136,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
               fontSans={fontSans}
             />
             {data.footerTagline && (
-              <div style={{ marginTop: '18px', paddingTop: '10px', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11.5px', lineHeight: 1.4, color: '#64748b', fontFamily: fontSans }}>
+              <div style={{ marginTop: '18px', paddingTop: '10px', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11.5px', lineHeight: 1.4, color: '#64748b', fontFamily: fontSans, ...footerVis }}>
                 <span style={{ fontStyle: 'italic' }}>{data.footerTagline}</span>
                 <span>{data.companyName}</span>
               </div>
@@ -1166,6 +1173,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
               justifyContent: 'space-between',
               gap: '16px',
               borderBottom: '5px solid #d4af37',
+              ...headerVis,
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: '1 1 auto', minWidth: 0 }}>
@@ -1247,6 +1255,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
               fontSize: '13px',
               lineHeight: 1.4,
               fontFamily: isBn ? fontSans : "Georgia, serif",
+              ...footerVis,
             }}
           >
             <span style={{ fontStyle: 'italic' }}>{data.footerTagline}</span>
@@ -1285,7 +1294,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
           }}
         >
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', borderBottom: '2px solid #6b1d2f', paddingBottom: '16px', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', borderBottom: '2px solid #6b1d2f', paddingBottom: '16px', marginBottom: '16px', ...headerVis }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: '1 1 auto', minWidth: 0 }}>
                 {logoBlock('#6b1d2f', 62)}
                 <div style={{ fontFamily: fontSans, minWidth: 0 }}>
@@ -1352,6 +1361,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
                   fontStyle: 'italic',
                   color: '#6b1d2f',
                   fontFamily: isBn ? fontSans : "Georgia, serif",
+                  ...footerVis,
                 }}
               >
                 {data.footerTagline}
@@ -1388,6 +1398,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
               alignItems: 'center',
               justifyContent: 'space-between',
               gap: '16px',
+              ...headerVis,
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: '1 1 auto', minWidth: 0 }}>
@@ -1407,7 +1418,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
             </div>
             {contactStack('#dbeafe', '235px', 'right')}
           </div>
-          <div style={{ height: '6px', background: 'linear-gradient(90deg, #9f7521 0%, #f1d483 50%, #9f7521 100%)' }} />
+          <div style={{ height: '6px', background: 'linear-gradient(90deg, #9f7521 0%, #f1d483 50%, #9f7521 100%)', ...headerVis }} />
 
           <div style={{ padding: '24px 48px 0 48px' }}>
             {refDateRow('#334155', '20px')}
@@ -1452,7 +1463,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
               fontSans={fontSans}
             />
           </div>
-          <div style={{ height: '4px', background: 'linear-gradient(90deg, #9f7521 0%, #f1d483 50%, #9f7521 100%)' }} />
+          <div style={{ height: '4px', background: 'linear-gradient(90deg, #9f7521 0%, #f1d483 50%, #9f7521 100%)', ...footerVis }} />
           <div
             style={{
               backgroundColor: '#0f2547',
@@ -1464,6 +1475,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
               fontSize: '12.5px',
               lineHeight: 1.4,
               fontFamily: isBn ? fontSans : "Georgia, serif",
+              ...footerVis,
             }}
           >
             <span style={{ fontStyle: 'italic', color: '#e6c26e' }}>{data.footerTagline}</span>
@@ -1490,17 +1502,17 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
         }}
       >
         {/* Top-left & bottom-right geometric triangles */}
-        <svg width="200" height="120" viewBox="0 0 200 120" style={{ position: 'absolute', top: 0, left: 0, zIndex: 0 }}>
+        <svg width="200" height="120" viewBox="0 0 200 120" style={{ position: 'absolute', top: 0, left: 0, zIndex: 0, ...headerVis }}>
           <polygon points="0,0 180,0 0,88" fill="#0f766e" opacity="0.14" />
           <polygon points="0,0 115,0 0,58" fill="#0891b2" opacity="0.22" />
         </svg>
-        <svg width="220" height="110" viewBox="0 0 220 110" style={{ position: 'absolute', bottom: 0, right: 0, zIndex: 0 }}>
+        <svg width="220" height="110" viewBox="0 0 220 110" style={{ position: 'absolute', bottom: 0, right: 0, zIndex: 0, ...footerVis }}>
           <polygon points="220,110 20,110 220,16" fill="#0f766e" opacity="0.14" />
           <polygon points="220,110 95,110 220,42" fill="#0891b2" opacity="0.24" />
         </svg>
 
         <div style={{ position: 'relative', zIndex: 2, padding: '32px 48px 0 48px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', paddingBottom: '16px', borderBottom: '2.5px solid #0f766e', marginBottom: '18px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', paddingBottom: '16px', borderBottom: '2.5px solid #0f766e', marginBottom: '18px', ...headerVis }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: '1 1 auto', minWidth: 0 }}>
               {logoBlock('linear-gradient(135deg, #0f766e, #0891b2)', 64)}
               <div style={{ fontFamily: fontSans, minWidth: 0 }}>
@@ -1556,7 +1568,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
             fontSans={fontSans}
           />
           {data.footerTagline && (
-            <div style={{ marginTop: '18px', paddingTop: '10px', borderTop: '1.5px solid #99f6e4', display: 'flex', justifyContent: 'space-between', fontSize: '12px', lineHeight: 1.4, color: '#0f766e', fontFamily: fontSans }}>
+            <div style={{ marginTop: '18px', paddingTop: '10px', borderTop: '1.5px solid #99f6e4', display: 'flex', justifyContent: 'space-between', fontSize: '12px', lineHeight: 1.4, color: '#0f766e', fontFamily: fontSans, ...footerVis }}>
               <span style={{ fontStyle: 'italic', fontWeight: 600 }}>{data.footerTagline}</span>
               <span>{data.companyPhone}</span>
             </div>
@@ -1582,17 +1594,17 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
         }}
       >
         {/* Top bar */}
-        <div style={{ height: '14px', width: '100%', background: 'linear-gradient(90deg, #1e1b4b 0%, #3730a3 55%, #6366f1 100%)' }} />
+        <div style={{ height: '14px', width: '100%', background: 'linear-gradient(90deg, #1e1b4b 0%, #3730a3 55%, #6366f1 100%)', ...headerVis }} />
 
         {/* Subtle ribbon emblem top-right */}
-        <svg width="70" height="96" viewBox="0 0 70 96" style={{ position: 'absolute', top: '14px', right: '42px', zIndex: 1 }}>
+        <svg width="70" height="96" viewBox="0 0 70 96" style={{ position: 'absolute', top: '14px', right: '42px', zIndex: 1, ...headerVis }}>
           <polygon points="0,0 70,0 70,92 35,70 0,92" fill="#312e81" />
           <circle cx="35" cy="34" r="18" fill="none" stroke="#c7d2fe" strokeWidth="2" />
           <text x="35" y="40" fill="#fde68a" fontSize="18" textAnchor="middle" fontWeight="900">★</text>
         </svg>
 
         <div style={{ padding: '24px 48px 0 48px', position: 'relative', zIndex: 2 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', paddingRight: '90px', paddingBottom: '16px', borderBottom: '1.5px solid #e0e7ff', marginBottom: '18px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', paddingRight: '90px', paddingBottom: '16px', borderBottom: '1.5px solid #e0e7ff', marginBottom: '18px', ...headerVis }}>
             {logoBlock('linear-gradient(135deg, #312e81, #6366f1)', 68)}
             <div style={{ fontFamily: fontSans, flex: '1 1 auto', minWidth: 0 }}>
               <div style={{ fontSize: companyNameSize, fontWeight: 800, color: '#1e1b4b', lineHeight: 1.38, marginBottom: '2px' }}>
@@ -1661,6 +1673,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
               fontSize: '12.5px',
               lineHeight: 1.4,
               fontFamily: isBn ? fontSans : "Georgia, serif",
+              ...footerVis,
             }}
           >
             <span style={{ fontStyle: 'italic' }}>{data.footerTagline}</span>
@@ -1698,7 +1711,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
         }}
       >
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', paddingBottom: '16px', borderBottom: '2px solid #1f2937', marginBottom: '18px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', paddingBottom: '16px', borderBottom: '2px solid #1f2937', marginBottom: '18px', ...headerVis }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: '1 1 auto', minWidth: 0 }}>
               {logoBlock('#1f2937', 62)}
               <div style={{ fontFamily: fontSans, minWidth: 0 }}>
@@ -1765,6 +1778,7 @@ const CertificateCanvas: React.FC<CertificateCanvasProps> = ({ data, settings, u
                 fontStyle: 'italic',
                 color: '#475569',
                 fontFamily: fontSans,
+                ...footerVis,
               }}
             >
               {data.footerTagline}
@@ -1856,6 +1870,8 @@ export const ExperienceCertificateModal: React.FC<ExperienceCertificateModalProp
       sealAndSignatureMode: data.sealAndSignatureMode,
       sealSource: data.sealSource,
       sealPosition: data.sealPosition,
+      showHeader: data.showHeader !== false,
+      showFooter: data.showFooter !== false,
       includeAppreciationNote: Boolean(data.includeAppreciationNote),
       appreciationNote: getDefaultAppreciationNote(nextLang),
       introParagraph: buildDefaultIntroParagraph({
@@ -1881,6 +1897,8 @@ export const ExperienceCertificateModal: React.FC<ExperienceCertificateModalProp
       sealAndSignatureMode: data.sealAndSignatureMode,
       sealSource: data.sealSource,
       sealPosition: data.sealPosition,
+      showHeader: data.showHeader !== false,
+      showFooter: data.showFooter !== false,
       includeAppreciationNote: Boolean(data.includeAppreciationNote),
       appreciationNote: getDefaultAppreciationNote(data.language),
       introParagraph: buildDefaultIntroParagraph({
@@ -2195,6 +2213,32 @@ ${styles}
             )}
             <button
               type="button"
+              onClick={() => setData((prev) => ({ ...prev, showHeader: prev.showHeader === false ? true : false }))}
+              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center space-x-1 border transition cursor-pointer ${
+                data.showHeader !== false
+                  ? 'bg-slate-800 border-slate-600 text-sky-200 hover:bg-slate-700'
+                  : 'bg-amber-500/20 border-amber-400/60 text-amber-200 hover:bg-amber-500/30'
+              }`}
+              title={data.showHeader !== false ? 'হেডার লেখা ও ডিজাইন চালু আছে (বন্ধ করতে ক্লিক করুন)' : 'হেডার বন্ধ আছে — প্রিন্ট/PDF-এ আসবে না'}
+            >
+              {data.showHeader !== false ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+              <span>হেডার</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setData((prev) => ({ ...prev, showFooter: prev.showFooter === false ? true : false }))}
+              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center space-x-1 border transition cursor-pointer ${
+                data.showFooter !== false
+                  ? 'bg-slate-800 border-slate-600 text-sky-200 hover:bg-slate-700'
+                  : 'bg-amber-500/20 border-amber-400/60 text-amber-200 hover:bg-amber-500/30'
+              }`}
+              title={data.showFooter !== false ? 'ফুটার লেখা ও ডিজাইন চালু আছে (বন্ধ করতে ক্লিক করুন)' : 'ফুটার বন্ধ আছে — প্রিন্ট/PDF-এ আসবে না'}
+            >
+              {data.showFooter !== false ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+              <span>ফুটার</span>
+            </button>
+            <button
+              type="button"
               onClick={handlePrintA4}
               className="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-bold flex items-center space-x-1 cursor-pointer"
             >
@@ -2301,6 +2345,60 @@ ${styles}
                         বাংলা ডেমো
                       </button>
                     </div>
+                  </div>
+
+                  {/* Header & Footer Print/PDF Visibility Toggles */}
+                  <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
+                    <span className="block font-bold text-slate-800">
+                      প্রিন্ট ও PDF-এ হেডার ও ফুটার
+                    </span>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setData((prev) => ({
+                            ...prev,
+                            showHeader: prev.showHeader === false ? true : false,
+                          }))
+                        }
+                        className={`py-2 px-2.5 rounded-lg border text-[11px] font-bold flex items-center justify-center space-x-1.5 transition cursor-pointer ${
+                          data.showHeader !== false
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-500 ring-1 ring-emerald-400/50'
+                            : 'bg-slate-100 text-slate-500 border-slate-300 hover:bg-slate-200/70'
+                        }`}
+                      >
+                        {data.showHeader !== false ? (
+                          <Eye className="w-3.5 h-3.5 shrink-0" />
+                        ) : (
+                          <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                        <span>হেডার: {data.showHeader !== false ? 'চালু' : 'বন্ধ'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setData((prev) => ({
+                            ...prev,
+                            showFooter: prev.showFooter === false ? true : false,
+                          }))
+                        }
+                        className={`py-2 px-2.5 rounded-lg border text-[11px] font-bold flex items-center justify-center space-x-1.5 transition cursor-pointer ${
+                          data.showFooter !== false
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-500 ring-1 ring-emerald-400/50'
+                            : 'bg-slate-100 text-slate-500 border-slate-300 hover:bg-slate-200/70'
+                        }`}
+                      >
+                        {data.showFooter !== false ? (
+                          <Eye className="w-3.5 h-3.5 shrink-0" />
+                        ) : (
+                          <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                        <span>ফুটার: {data.showFooter !== false ? 'চালু' : 'বন্ধ'}</span>
+                      </button>
+                    </div>
+                    <p className="text-[10.5px] text-slate-500 leading-relaxed">
+                      প্যাডে প্রিন্ট করতে চাইলে হেডার/ফুটার বন্ধ রাখুন — ওই জায়গা ফাঁকা থাকবে, কিন্তু মূল লেখা, সিল ও স্বাক্ষর ঠিকমতো প্রিন্ট ও PDF ডাউনলোড হবে।
+                    </p>
                   </div>
 
                   {/* 9 Designs Picker */}

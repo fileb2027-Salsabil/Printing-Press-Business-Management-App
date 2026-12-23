@@ -449,5 +449,7 @@ export function createDefaultCertificateData(
     autoSealTopText: (settings.nameEn || settings.name || 'COMPANY').toUpperCase().slice(0, 26),
     autoSealCenterText: initials.slice(0, 4),
     autoSealBottomText: locationShort.slice(0, 26),
+    showHeader: true,
+    showFooter: true,
   };
 }
